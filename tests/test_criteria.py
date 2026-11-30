@@ -1,6 +1,7 @@
 """Genre slug parsing from data/genres.json and the finer validator rules. Run: make test"""
 
 import json
+import re
 import tempfile
 import unittest
 from datetime import date, timedelta
@@ -229,6 +230,44 @@ class ShowDetails(unittest.TestCase):
             ),
             [],
         )
+
+
+class LookAheadRule(unittest.TestCase):
+    """#102: how far ahead a step looks is a search budget, never a filter. scrape-shows states the rule
+    once under «Rules while collecting», every collecting step (2.1–2.5) points to it, and its limit is the
+    validator's: a sourced show 2 × 366 days ahead validates, one day later it does not."""
+
+    SKILL = (ROOT / ".claude" / "skills" / "scrape-shows" / "SKILL.md").read_text(encoding="utf-8")
+    RULE = "**Look-ahead — one rule for every step.**"
+
+    def section(self, start, end):
+        return self.SKILL.split(start, 1)[1].split(end, 1)[0]
+
+    def steps(self):
+        body = self.section("## 2. Collect candidates", "Rules while collecting:")
+        parts = re.split(r"^(\d)\. ", body, flags=re.M)
+        return dict(zip(parts[1::2], parts[2::2]))
+
+    def test_rule_is_written_once_under_rules_while_collecting(self):
+        self.assertEqual(self.SKILL.count(self.RULE), 1)
+        self.assertIn(self.RULE, self.section("Rules while collecting:", "## 3. "))
+
+    def test_every_collecting_step_refers_to_it(self):
+        steps = self.steps()
+        self.assertEqual(sorted(steps), ["1", "2", "3", "4", "5"])
+        for n, text in steps.items():
+            self.assertIn("(**Look-ahead**)", text, f"step 2.{n} does not point to the Look-ahead rule")
+
+    def test_no_step_keeps_a_date_window(self):
+        for phrase in ("up to 6 months ahead", "take the next 6 months", "third month ahead"):
+            self.assertNotIn(phrase, self.SKILL)
+
+    def test_the_limit_is_the_validators(self):
+        self.assertIn("2 × 366 days", self.SKILL)
+        last, beyond = ((date.today() + timedelta(days=2 * 366 + n)).isoformat() for n in (0, 1))
+        self.assertEqual(V.check_shows(doc(show(date=last, id=f"{last}-dub-inc-bern")), False, ALLOWED), [])
+        errs = V.check_shows(doc(show(date=beyond, id=f"{beyond}-dub-inc-bern")), False, ALLOWED)
+        self.assertTrue(any("more than two years ahead" in e for e in errs), errs)
 
 
 class Keys(unittest.TestCase):
