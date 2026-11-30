@@ -69,7 +69,7 @@ headline at 200 % text size).
   (cleared on purpose: the runs read untrusted web pages). The amaise-account routines (`trig_01T3UeEu…`,
   `trig_016XrT…`, env "kusi") stopped after the run of 2026-11-26 (#72); they are not visible from the personal
   account — pause or delete them there so they never double-run. Fallback: `make cron-install` (launchd 07:10 on the
-  Mac, `scripts/scrape_if_stale.sh` scrapes only when `data/status.json` is older than 20 h).
+  Mac, `scripts/scrape_if_stale.sh` scrapes only when no scrape-shows run landed in the last 12 h).
 - **Monitoring:** `.github/workflows/watchdog.yml` + `scripts/check_freshness.py` (daily 08:17, 14:17 and 20:17 Zurich; max age 30 h since #58 — GitHub dropped both cron fires on 2026-10-13; when no run shows up,
   `gh workflow run watchdog.yml` fires it by hand, `make watchdog` runs the check locally): stale
   > 30 h or `status.json` ok:false → issue labelled `scraper-failed`; README badges. Skills write
