@@ -65,9 +65,7 @@
             class="linkish foot-install"
             aria-haspopup="dialog"
             onclick={() => install.show()}>{t("install.footLink")}</button
-          >
-          ·
-        {/if}<a href="mailto:info@jahgenda.ch" title={t("foot.mailTitle")}>info@jahgenda.ch</a> ·
+          >{" · "}{/if}<a href="mailto:info@jahgenda.ch" title={t("foot.mailTitle")}>info@jahgenda.ch</a> ·
         <a
           href="https://github.com/users/markusbaumg/projects/2"
           target="_blank"

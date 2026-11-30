@@ -198,6 +198,85 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
     await expect(star).toBeFocused();
     await expect(page.locator(".install-toast")).toBeVisible(); // Escape counts as «Später»
   });
+
+  test("the footer link reads «App installieren · info@jahgenda.ch», in French too", async ({ page }) => {
+    await useFixture(page, { install: true });
+    await openList(page);
+    const links = page.locator("#foot .foot-links:not(.foot-sub)");
+    await expect(links).toHaveText(/^App installieren · info@jahgenda\.ch · Roadmap · GitHub · /);
+    await page.goto("/?lang=fr");
+    await expect(page.locator("#list .show").first()).toBeVisible();
+    await expect(links).toHaveText(/^Installer l'app · info@jahgenda\.ch · Roadmap · GitHub · /);
+  });
+});
+
+// Back closes the sheet and stays on the page – also when the tap that opened it closed a Wo / Wann panel
+// on its way (the panel's entry goes first, then the sheet pushes its own), and over Meine Shows (the
+// sheet stacks: the list keeps its entry).
+test.describe("Back", { tag: "@phone" }, () => {
+  test.use({ userAgent: UA.ios18 });
+  test.beforeEach(async ({ page }) => {
+    await useFixture(page, { install: true });
+    await page.goto("about:blank"); // a real previous entry, so leaving the site would be observable
+    await openList(page);
+  });
+  const onSite = (page) => expect(page).toHaveURL(/127\.0\.0\.1:\d+\//);
+  const entry = (page) => page.evaluate(() => (history.state && history.state.overlay) || "");
+  // The sheet's own entry is written once the opening tap (and a panel's back()) is over.
+  const sheetEntry = (page) => expect.poll(() => entry(page)).toMatch(/^sheet:/);
+
+  test("with Wo open, the «App» pill: the panel closes, Back closes the sheet", async ({ page }) => {
+    await page.click("#toggle-where");
+    await expect(page.locator("#where-panel")).toBeVisible();
+    await pill(page).click();
+    await expect(sheet(page)).toBeVisible();
+    await expect(page.locator("#where-panel")).toBeHidden();
+    await sheetEntry(page);
+    await page.goBack();
+    await expect(sheet(page)).toBeHidden();
+    await onSite(page);
+    await expect(page.locator("#list .show").first()).toBeVisible();
+    await page.goBack(); // nothing left behind: the next Back leaves
+    await expect(page).toHaveURL("about:blank");
+  });
+
+  test("with Wann open, the footer link: Back closes the sheet", async ({ page }) => {
+    await page.click("#toggle-when");
+    await expect(page.locator("#when-panel")).toBeVisible();
+    await page.locator(".foot-install").click();
+    await expect(sheet(page)).toBeVisible();
+    await expect(page.locator("#when-panel")).toBeHidden();
+    await sheetEntry(page);
+    await page.goBack();
+    await expect(sheet(page)).toBeHidden();
+    await onSite(page);
+  });
+
+  test("over Meine Shows: Back or ✕ closes only the sheet, the list keeps its entry", async ({
+    page,
+    isMobile,
+  }) => {
+    await star(page, isMobile);
+    await expect(sheet(page)).toBeVisible(); // on its own after the first ★
+    await sheet(page).locator(".sheet-close").click();
+    await expect(sheet(page)).toBeHidden();
+    await page.click("#toggle-mine");
+    const list = page.locator("#list-title");
+    await expect(list).toBeVisible();
+    await pill(page).click();
+    await sheetEntry(page);
+    await page.goBack();
+    await expect(sheet(page)).toBeHidden();
+    await expect(list).toBeVisible();
+    await pill(page).click();
+    await sheetEntry(page);
+    await sheet(page).locator(".sheet-close").click();
+    await expect(sheet(page)).toBeHidden();
+    await expect.poll(() => entry(page)).toBe("mine");
+    await page.goBack(); // the list's own entry: Back closes the list and stays on the page
+    await expect(list).toBeHidden();
+    await onSite(page);
+  });
 });
 
 test.describe("iPhone Safari, iOS 26", { tag: "@phone" }, () => {

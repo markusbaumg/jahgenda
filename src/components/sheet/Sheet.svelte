@@ -8,7 +8,11 @@
    * sheet on phones, a centred 480 px dialog from 768 px (sheet.css).
    *
    * - Closes with ✕ (44 px), Escape, a tap on the scrim, a swipe down on the grabber or the title row, and
-   *   Back: opening pushes one history entry (src/stores/history.js), closing by hand takes it again.
+   *   Back: opening pushes one history entry of its own (src/stores/history.js), on top of whatever is
+   *   open under it (Meine Shows keeps its entry), and closing by hand takes it again. The entry is pushed
+   *   once the opening tap is over: that tap may also close a Wo / Wann panel (an outside click, handled
+   *   on the document after the sheet opened), whose history.back() must take the panel's entry, not the
+   *   sheet's.
    * - The scrim is the dialog itself: it swallows the whole tap – pointerdown and click stop there (the
    *   page's outside-click handlers never see them) and the sheet closes on the click, the tap's last
    *   event – so nothing under it is ever activated by the tap that closes the sheet.
@@ -40,11 +44,13 @@
   let opener = null;
   let shown = false; // shown and not yet cleaned up (the dialog may have been closed by the browser)
   let backClosed = false; // Back closed it: the entry is gone already
+  let pushTimer = 0; // the entry is pushed after the opening tap (see above)
   let scrimDown = false;
   let drag = $state(0); // px the sheet follows the finger down
   let swipe = $state(null);
 
-  nav.registerOverlay(`sheet:${uid}`, {
+  const entry = `sheet:${uid}`;
+  nav.registerOverlay(entry, {
     isOpen: () => shown,
     close: () => {
       backClosed = true;
@@ -65,7 +71,11 @@
     backClosed = false;
     drag = 0;
     if (!dialog.open) dialog.showModal();
-    nav.pushOverlay(`sheet:${uid}`);
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+      pushTimer = 0;
+      if (shown) nav.pushOverlay(entry, { stack: true });
+    });
     await tick();
     const body = panel && panel.querySelector(".sheet-body");
     if (body) body.scrollTop = 0;
@@ -77,7 +87,10 @@
     swipe = null;
     drag = 0;
     if (dialog.open) dialog.close();
-    if (!backClosed) nav.popOverlay();
+    if (pushTimer) {
+      clearTimeout(pushTimer); // closed before its entry was pushed: nothing to take back
+      pushTimer = 0;
+    } else if (!backClosed) nav.popOverlay(entry);
     backClosed = false;
     const back = opener;
     opener = null;
