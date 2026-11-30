@@ -110,7 +110,8 @@ dist/                                  The build (gitignored): what `make build`
 data/shows.json                        The shows. Written by the scraper.
 data/venues.json                       Venue database: coordinates, canton, programme URL, scrape flag, scraper notes.
 data/venues.web.json                   Derived by format_data.py: the venues trimmed to what the page reads (city, lat, lon, url).
-data/genres.json                       Allowed genre slugs with labels, in filter display order. Single source of truth.
+data/genres.json                       Allowed genre slugs with labels and style family (Reggae · Dub · Ska), in filter display order. Single source of truth.
+data/types.json                        Allowed event types of the optional show field `type` (concert, soundsystem, party, festival), same shape.
 data/artists.json                      Genre cache per act (Wikipedia / band website).
 data/runs.json                         One entry per scraper run (counts, failed sources, dropped candidates).
 data/slogans.json                      Taglines (stickers; the same list is inline in index.html for the header).
@@ -301,7 +302,8 @@ cloud run, also in summer when the cloud run starts at 07:07 (logs in `~/Library
   the last run said `ok: false` – the data stamp, links to the routines and the `scraper-failed` issues),
   **Läufe** (`#laeufe`: every run of `runs.json`, collapsible, with the per-source table), **Aussortiert**
   (`#aussortiert`), **Quellen & Venues** (`#quellen`), **Prompt & Regeln** (`#prompt`: SKILL.md, criteria.md,
-  bands.md and sources.json read from raw.githubusercontent.com) and **Genres** (`#genres`). `log.html` and
+  bands.md and sources.json read from raw.githubusercontent.com) and **Genres** (`#genres`: data/genres.json with
+  the style families, then the event types of data/types.json). `log.html` and
   `review.html` are redirects to `#laeufe` / `#aussortiert`, so old links and issues still land. The console is
   not linked from any public page, carries `noindex` (and `no-referrer`), is never precached by the service
   worker, and is deliberately _not_ listed in `robots.txt` (a `Disallow` line would advertise the URL to
@@ -369,6 +371,7 @@ make harvest      # suggest bands from festival line-ups
       "source_url": "https://www.dachstock.ch/events",
       "lat": 46.953,
       "lon": 7.4407,
+      "type": "concert",
       "genres": ["dub", "reggae"]
     }
   ]
@@ -389,9 +392,25 @@ make harvest      # suggest bands from festival line-ups
 | `tickets`    | no            | Ticket shop link                                                                     |
 | `source_url` | for `scraper` | Page where the show was found                                                        |
 | `lat`, `lon` | no            | Coordinates (from the venue), both or none                                           |
+| `type`       | no            | Event type, one slug from `data/types.json`; with `end_date` only `festival`         |
 | `genres`     | no            | Max. 3 slugs from `data/genres.json`                                                 |
 
 `source` is `mock` (sample data, the page shows a notice) or `scraper`.
+
+`type` is optional and never backfilled: the scraper sets it only when the event page says so, a human may
+set it by hand (a sound night with live MCs, a party billed as a concert), and a show without it stays valid –
+the page derives the type from the title. A range entry (`end_date`) can only be a `festival`.
+
+`data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
+"Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,
+`maps` tells the scraper what the slug covers. `family` groups the genres into the styles Reggae · Dub · Ska: a
+family is a genre whose own family is itself (`reggae`, `dub`, `ska`), every other genre names one, and only
+`festival` (a format, not a style) has none. The validator enforces all of it.
+
+`data/types.json` (human-owned, the same shape): `{ "note": "…", "types": [ { "slug": "soundsystem", "label":
+"Soundsystem & DJ", "maps": "sound-system session, selecta, DJ set, sound clash" } ] }` with the four types
+`concert` (Konzert), `soundsystem` (Soundsystem & DJ), `party` (Party) and `festival` (Festival), in filter
+order. The feeds (`make_ics.py`) add a show's `type` to its `CATEGORIES`.
 
 `data/venues.json`: `{ "venues": { "Dachstock": { "city": "Bern", "canton": "BE", "lat": 46.953, "lon": 7.4407,
 "url": "https://www.dachstock.ch/events", "scrape": true, "checked": "2026-10-15", "hint": "…" } } }` –
@@ -508,7 +527,8 @@ You can shape the agenda without touching code – four text files:
 1. `scraper/criteria.md` – what counts as reggae, which places abroad count.
 2. `scraper/bands.md` – move a band to _Included_ or _Excluded_; review the _Suggestions_ the harvester adds.
 3. `data/venues.json` – add a venue (name, city, canton, coordinates, programme URL).
-4. `data/genres.json` – allowed genre slugs, labels and filter order.
+4. `data/genres.json` – allowed genre slugs, labels, style families and filter order (and `data/types.json`,
+   the event types).
 
 Edit on GitHub, commit to `main`, done. The next scraper run picks it up; the validator stops anything
 that would break the page.

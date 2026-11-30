@@ -1,0 +1,25 @@
+{
+  "note": "Allowed event types for the optional show field `type`, in filter display order. The validator and the scraper read this file. A show without `type` is fine: the page derives it from the title. Edit here, nowhere else.",
+  "types": [
+    {
+      "slug": "concert",
+      "label": "Konzert",
+      "maps": "live band or artist on stage"
+    },
+    {
+      "slug": "soundsystem",
+      "label": "Soundsystem & DJ",
+      "maps": "sound-system session, selecta, DJ set, sound clash"
+    },
+    {
+      "slug": "party",
+      "label": "Party",
+      "maps": "party or club night billed as a party, no live act as the draw"
+    },
+    {
+      "slug": "festival",
+      "label": "Festival",
+      "maps": "festival, open air, weekender; always for a show with end_date"
+    }
+  ]
+}

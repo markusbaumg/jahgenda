@@ -78,6 +78,14 @@ def lineup(s):
     return out
 
 
+def categories(s):
+    """The genres (or «reggae»), led by the optional event type of data/types.json when the show has one
+    («party», «soundsystem» …; a type that is also a genre is named once)."""
+    genres = s.get("genres") or ["reggae"]
+    typ = s.get("type")
+    return list(dict.fromkeys([typ, *genres])) if typ else genres
+
+
 def vevent(s, stamp):
     uid = f"{s['id']}@jahgenda"
     d = s["date"].replace("-", "")
@@ -113,7 +121,7 @@ def vevent(s, stamp):
     lines.append(f"URL:{s.get('url') or SITE}")
     if isinstance(s.get("lat"), (int, float)) and isinstance(s.get("lon"), (int, float)):
         lines.append(f"GEO:{s['lat']};{s['lon']}")
-    lines.append("CATEGORIES:" + esc(",".join(s.get("genres") or ["reggae"])))
+    lines.append("CATEGORIES:" + esc(",".join(categories(s))))
     lines.append("END:VEVENT")
     return lines
 

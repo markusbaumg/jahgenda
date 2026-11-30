@@ -61,11 +61,11 @@ class GenresFile(unittest.TestCase):
     def test_slug_label_and_unknown_fields(self):
         doc = {
             "genres": [
-                {"slug": "reggae", "label": "Reggae", "maps": "reggae"},
-                {"slug": "Ska Punk", "label": "Ska-Punk"},
-                {"slug": "reggae", "label": ""},
-                {"slug": "dub", "label": "Dub", "maps": 3, "colour": "gold"},
-                {"label": "Roots"},
+                {"slug": "reggae", "label": "Reggae", "family": "reggae", "maps": "reggae"},
+                {"slug": "Ska Punk", "label": "Ska-Punk", "family": "reggae"},
+                {"slug": "reggae", "label": "", "family": "reggae"},
+                {"slug": "dub", "label": "Dub", "family": "reggae", "maps": 3, "colour": "gold"},
+                {"label": "Roots", "family": "reggae"},
             ]
         }
         errs = V.check_genres_file(doc)

@@ -1,49 +1,58 @@
 {
-  "note": "Allowed genre slugs in display order (reggae family → ska family → special). The validator, the scraper and the genre filter on the page all read this file. Edit here, nowhere else.",
+  "note": "Allowed genre slugs in display order (reggae family → ska family → special). The validator, the scraper and the genre filter on the page all read this file. Edit here, nowhere else. `family` groups the genres into the styles Reggae, Dub and Ska (a family is a genre whose own family is itself); every genre except `festival` (a format, not a style) belongs to one.",
   "genres": [
     {
       "slug": "reggae",
       "label": "Reggae",
+      "family": "reggae",
       "maps": "reggae in general, modern roots, reggae revival, lovers rock, Swiss-German reggae"
     },
     {
       "slug": "roots",
       "label": "Roots",
+      "family": "reggae",
       "maps": "roots reggae, Nyabinghi-flavoured roots, Rastafari reggae"
     },
     {
       "slug": "dub",
       "label": "Dub",
+      "family": "dub",
       "maps": "dub, dub techno from the sound-system scene, steppers"
     },
     {
       "slug": "soundsystem",
       "label": "Soundsystem",
+      "family": "dub",
       "maps": "sound-system sessions, sound clashes, selecta nights"
     },
     {
       "slug": "dancehall",
       "label": "Dancehall",
+      "family": "reggae",
       "maps": "dancehall, ragga, bashment"
     },
     {
       "slug": "rocksteady",
       "label": "Rocksteady",
+      "family": "ska",
       "maps": "rocksteady"
     },
     {
       "slug": "ska",
       "label": "Ska",
+      "family": "ska",
       "maps": "ska, 2-tone, third-wave ska, early reggae"
     },
     {
       "slug": "ska-punk",
       "label": "Ska-Punk",
+      "family": "ska",
       "maps": "ska-punk, ska-core"
     },
     {
       "slug": "nyabinghi",
       "label": "Nyabinghi",
+      "family": "reggae",
       "maps": "Nyabinghi drumming"
     },
     {

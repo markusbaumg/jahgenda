@@ -63,6 +63,16 @@ class Events(unittest.TestCase):
         self.assertIn("https://dachstock.ch/x\\nTickets: https://petzi.ch/t\\n", desc)
         self.assertTrue(desc.endswith("#2026-10-16-dub-collective-bern"))
 
+    def test_categories_lead_with_the_optional_type(self):
+        self.assertIn("CATEGORIES:party\\,dub\\,reggae", M.vevent(show(type="party"), STAMP))
+        # a type that is also a genre is named once; without genres the feed still says reggae
+        self.assertIn(
+            "CATEGORIES:soundsystem\\,dub",
+            M.vevent(show(type="soundsystem", genres=["soundsystem", "dub"]), STAMP),
+        )
+        self.assertIn("CATEGORIES:concert\\,reggae", M.vevent(show(type="concert", genres=[]), STAMP))
+        self.assertIn("CATEGORIES:reggae", M.vevent(show(genres=[]), STAMP))
+
     def test_show_without_time_is_an_all_day_event(self):
         lines = M.vevent(show(time="", acts=[]), STAMP)
         self.assertIn("DTSTART;VALUE=DATE:20261016", lines)

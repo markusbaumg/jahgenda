@@ -184,6 +184,14 @@ list from the acts:
 Never remove an artist. Keep `festivals`, `tour_checked` and the top-level `note` of existing entries.
 Only these fields are allowed per artist: `genres, source, checked, festivals, tour_checked`.
 
+5. **Event type (optional).** A show may carry `type`: one slug from `data/types.json` (`concert`,
+   `soundsystem`, `party`, `festival`; its `maps` column says what each covers). Set `type` only when the
+   event page says so – it names the event a «Konzert» / «live», a «Party» / «Clubnacht», a «Sound System
+   Session» / «Sound Clash» / «DJ-Set» – and that fits the type's `maps`. When unsure, leave it out – the
+   page derives it. Never guess a festival: `festival` only on a range entry with `end_date` (step 2.5),
+   and a range entry takes no other type (the validator rejects it). An existing show keeps its `type`
+   when you merge (a human may have set it), unless the event page now clearly names another one.
+
 ## 5. Merge and write
 
 1. **Merge candidates among themselves first.** Same date and same venue (compare after lowercasing and
@@ -223,9 +231,9 @@ Festival entries (with `end_date`) are NOT merged by date + venue but by the key
 
 Allowed fields per show — nothing else:
 `id, date, end_date, time, title, acts, days, venue, city, canton, url, tickets, source_url, lat, lon,
-genres`. `end_date` (last day, after `date`, at most 14 days later) marks a range entry — a festival, open
+type, genres`. `end_date` (last day, after `date`, at most 14 days later) marks a range entry — a festival, open
 air or weekender; `days` (`{"YYYY-MM-DD": ["Act", …]}`, only with `end_date`) lists the acts per day when
-the source names the day; both per design/festival-spec.md.
+the source names the day; both per design/festival-spec.md. `type` is optional (step 4.5).
 
 Write the files, then run `python3 scripts/format_data.py` — it sorts shows, artists and venues and fixes
 the layout, so you need not care about formatting.

@@ -36,6 +36,7 @@ SHOW_ORDER = [
     "source_url",
     "lat",
     "lon",
+    "type",
     "genres",
 ]
 ARTIST_ORDER = ["genres", "source", "checked", "festivals", "tour_checked"]

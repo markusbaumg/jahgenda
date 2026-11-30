@@ -14,8 +14,9 @@ layout. The site UI is German; code, docs and config are English.
 - **Skills own:** `data/shows.json`, `data/artists.json`, `data/runs.json`, `data/status.json` (heartbeat),
   `data/venues.web.json` (derived from `venues.json` by `scripts/format_data.py`; a skill that adds a venue commits it too). Humans may correct them;
   skills respect hand corrections (`"source": "manual"` in artists.json).
-- **Humans also own:** `data/genres.json` (allowed genre slugs, labels, filter order — single source of truth
-  for validator, scraper and page) and `public/store.js` (every client-side persistence goes through `window.jahStore`;
+- **Humans also own:** `data/genres.json` (allowed genre slugs, labels, style family, filter order — single source
+  of truth for validator, scraper and page), `data/types.json` (the event types of the optional show field `type`,
+  same shape) and `public/store.js` (every client-side persistence goes through `window.jahStore`;
   never call localStorage directly, so the backend can be swapped later).
 - **Shared:** `data/venues.json` – humans maintain venues (coordinates, programme URL, `scrape` flag),
   skills add new venues they encounter but do not change existing ones.
@@ -87,6 +88,11 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   reggae, ska, rocksteady, ska-punk, dub — dancehall is included, open question whether it stays. Nearby places abroad
   (criteria.md → Nearby) use country codes D/F/I/A/FL as `canton`. Every show needs `source_url` and a venue in
   `data/venues.json`. Optional `tickets` link. Festivals: spec in `design/festival-spec.md` (end_date + days).
+  Optional `type` (story S5 of the redesign): one slug of `data/types.json` (concert, soundsystem, party, festival),
+  set only when the event page says so, never backfilled; a show with `end_date` can only be `festival`; without
+  it the page derives the type from the title. Every genre except `festival` has a `family` in genres.json (a
+  genre whose own family is itself: reggae, dub, ska — the Was filter's styles); dancehall is Reggae (owner
+  decision 2026-11-30).
 - **UI decisions:** dark warm theme, red #d8342f / gold #f2b632 / green #1e8f4e; logo #10 (Swiss cross on
   stripes, `public/img/logo/jahgenda.svg`, served as `img/logo/jahgenda.svg`); "Jahgenda" is always one word ("Jah" cream, "genda" gold); tricolor stripe
   top and bottom; dense list with zebra rows; canton coats of arms (click = filter); views Liste | Kalender |

@@ -6,6 +6,7 @@
 export const DATA = {
   shows: "data/shows.json",
   genres: "data/genres.json",
+  types: "data/types.json", // the event types of the optional show field `type` (the Mischpult lists them)
   venuesWeb: "data/venues.web.json", // venues.json trimmed to what the agenda reads (format_data.py)
   venues: "data/venues.json",
   artists: "data/artists.json",
