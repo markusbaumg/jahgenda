@@ -1,9 +1,9 @@
-/* Calendar export (.ics, Google Calendar), the SBB timetable link, festival line-up text and the date
- * text of share messages. Everything that varies (the show's page URL, the clock) is an argument, so
- * tests/lib.test.mjs can pin the exact output. */
+/* Calendar export (.ics, Google Calendar), festival line-up text and the date text of share messages.
+ * Everything that varies (the show's page URL, the clock) is an argument, so tests/lib.test.mjs can pin
+ * the exact output. */
 import { pad2, parseDay, venueKey, safeUrl } from "./text.js";
 import { dow, dm as dayMonth, dayMonthYearFmt } from "./dates.js";
-import { t, getLocale } from "../i18n/core.js";
+import { t } from "../i18n/core.js";
 
 const SHOW_HOURS = 3; // shows have no end time in the data: a calendar entry lasts three hours
 
@@ -163,17 +163,4 @@ export function gcalUrl(show, opts) {
     details: description(show, url),
   });
   return `https://calendar.google.com/calendar/render?${p}`;
-}
-
-// SBB timetable link from the visitor's town to the show's town, arriving `lead` minutes before the
-// show (20:00 when the show has no time). Empty when there is no origin or it is the show's own town.
-export function sbbUrl(show, from, opts) {
-  const { lead = 60 } = opts || {};
-  if (!from || !show.city || from === show.city) return "";
-  const [h, m] = (show.time || "20:00").split(":").map(Number);
-  const day = parseDay(show.date);
-  const arrive = new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, m - lead);
-  const time = `${pad2(arrive.getHours())}:${pad2(arrive.getMinutes())}`;
-  const p = `von=${encodeURIComponent(from)}&nach=${encodeURIComponent(show.city)}&date=${show.date}&time=${encodeURIComponent(time)}&moment=ARRIVAL`;
-  return `https://www.sbb.ch/${getLocale()}?${p}`;
 }

@@ -1,4 +1,4 @@
-/* The button actions of a row (§3.6): Kalender (.ics); Google, Tickets, Infos and SBB are plain links.
+/* The button actions of a row (§3.6): Kalender (.ics); Google, Tickets and Infos are plain links.
  * Ported from app.js runAction(); an action resolves to the feedback word the row flashes next to the icon
  * ("" = say nothing). The calendar, the map and the Meine-Shows store reuse them, so they live in src/lib
  * (no component code; stores never import components). Teilen and Link are cut (2026-11-30). */

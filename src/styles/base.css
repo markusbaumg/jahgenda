@@ -8,8 +8,8 @@ html {
   /* Keeps focused/anchored content clear of the sticky filter bar. */
   scroll-padding-top: calc(var(--bar-h, 64px) + 40px);
 }
-/* The hidden attribute wins over every display rule below (a .where-radius { display: flex } once
-   showed radius chips the script had hidden). */
+/* The hidden attribute wins over every display rule below (a panel row with display: flex once
+   showed chips the script had hidden). */
 [hidden] {
   display: none !important;
 }
@@ -69,7 +69,6 @@ body::after {
 /* Tabular numerals wherever a date or time appears. */
 .date,
 .meta time,
-.dist,
 .cal-num,
 .popup-shows time {
   font-variant-numeric: tabular-nums;

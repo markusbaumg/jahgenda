@@ -7,9 +7,9 @@
    * loadLeaflet(). Leaflet owns the DOM inside #map; Svelte renders #map-rest. */
   import DayGroup from "../DayGroup.svelte";
   import { onMount } from "svelte";
-  import { agenda, isFestival } from "../../stores/agenda.svelte.js";
+  import { isFestival } from "../../stores/agenda.svelte.js";
   import { views, LEAFLET, LEAFLET_SRI } from "../../stores/views.svelte.js";
-  import { escape, distanceKm } from "../../lib/index.js";
+  import { escape } from "../../lib/index.js";
   import { CANTONS } from "../../lib/regions.js";
   import { dow, dm } from "../../lib/dates.js";
   import { nShows } from "../../stores/filters.svelte.js";
@@ -30,9 +30,10 @@
   const touch = typeof matchMedia === "function" && matchMedia("(hover: none)").matches; // zoom bottom right, popups sized for a thumb
   const rest = $derived(shows.filter((s) => !hasPos(s)));
   const anyFestival = $derived(shows.some(isFestival));
-  const here = $derived(agenda.here);
-  const coarse = touch;
-  const geoHintId = $derived(coarse ? (rest.find(hasPos) || {}).id || "" : "");
+  // Two venues closer than ~120 m (the rooms of one house) share a pin. At that scale a flat-earth
+  // approximation is plenty: one degree of latitude is 111.2 km, a degree of longitude shrinks with cos(lat).
+  const samePlace = (a, b) =>
+    Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180)) * 111.2 < 0.12;
 
   // --- Leaflet on demand ------------------------------------------------------------------------
   let leafletLoading = null;
@@ -232,7 +233,7 @@
       )
       .join("")}</ul>`;
 
-  function renderMap(visible, marks, here) {
+  function renderMap(visible, marks) {
     const L = window.L;
     if (!map) createMap();
     markerLayer.clearLayers();
@@ -251,7 +252,7 @@
     }
     const places = [];
     for (const v of venues.values()) {
-      const near = places.find((p) => distanceKm(p.s, v.s) < 0.12);
+      const near = places.find((p) => samePlace(p.s, v.s));
       if (near) near.venues.push(v);
       else places.push({ s: v.s, venues: [v] });
     }
@@ -293,35 +294,20 @@
       points.push([s.lat, s.lon]);
       if (CANTONS[s.canton]) swiss.push([s.lat, s.lon]);
     }
-    if (here) {
-      // Your own position: Google's blue dot with a soft halo.
-      const youIcon = L.divIcon({
-        className: "you-icon",
-        html: `<span class="halo"></span><span class="dot"></span>`,
-        iconSize: [22, 22],
-        iconAnchor: [11, 11],
-        popupAnchor: [0, -12],
-      });
-      L.marker([here.lat, here.lon], { icon: youIcon, zIndexOffset: 1000, title: t("map.you") })
-        .bindPopup(t("map.youHere"))
-        .addTo(markerLayer);
-      points.push([here.lat, here.lon]);
-    }
     map.invalidateSize();
-    // The frame fits Switzerland (plus the own position); the few venues just across the border are still
-    // on the map, but they do not zoom the whole country out to Strasbourg and Munich.
-    const frame = swiss.length ? swiss.concat(here ? [[here.lat, here.lon]] : []) : points;
+    // The frame fits Switzerland; the few venues just across the border are still on the map, but they
+    // do not zoom the whole country out to Strasbourg and Munich.
+    const frame = swiss.length ? swiss : points;
     if (frame.length) map.fitBounds(frame, { padding: [40, 40], maxZoom: 12 });
     else map.setView([46.8, 8.2], 7);
     layoutPins();
   }
 
-  // Draw whenever the map is on screen and its input changes (filters, marks, the own position).
+  // Draw whenever the map is on screen and its input changes (filters, marks).
   $effect(() => {
     if (!active || !mapEl) return;
     const visible = shows;
     const m = marks;
-    const h = here;
     if (!leafletReady) {
       if (map) return; // (never: the map exists only once Leaflet is in)
       if (!online) {
@@ -337,7 +323,7 @@
       );
       return;
     }
-    renderMap(visible, m, h);
+    renderMap(visible, m);
   });
 
   onMount(() => {
@@ -389,14 +375,12 @@
           ><span class="pin-mini">{@html legendPin("going")}</span>{t("map.legendGoing")}</span
         >{#if anyFestival}{" "}<span class="legend-item"
             ><span class="pin-mini">{@html legendPin("festival")}</span>{t("map.legendFestival")}</span
-          >{/if}{#if here}{" "}<span class="legend-item"
-            ><span class="pin-mini you"></span>{t("map.legendYou")}</span
           >{/if}
       </p>
       {#if rest.length}
         <section>
           <h2 class="month">{t("map.noPosition")}</h2>
-          <div class="shows"><DayGroup items={rest} {geoHintId} /></div>
+          <div class="shows"><DayGroup items={rest} /></div>
         </section>
       {/if}
     {/if}

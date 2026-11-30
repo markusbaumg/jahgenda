@@ -116,13 +116,6 @@
   const anyGoing = $derived(shows.some(going));
   // The feed of the one chosen canton (jahgenda-<code>.ics), else all shows.
   const feedRegion = $derived(agenda.filters.cantons.size === 1 ? [...agenda.filters.cantons][0] : "");
-  // On a touch screen the «Distanz & Zug anzeigen» placeholder stands once (as in the list).
-  const coarse = typeof matchMedia === "function" && matchMedia("(hover: none)").matches;
-  const geoHintId = $derived(
-    coarse
-      ? (selected.find((s) => typeof s.lat === "number" && typeof s.lon === "number") || {}).id || ""
-      : "",
-  );
 
   function nav(step) {
     const t = todayStart();
@@ -258,7 +251,7 @@
     <section class="cal-day">
       <h2 class="month">{longDayFmt.format(parseDay(selDay))}</h2>
       {#if selected.length}
-        <div class="shows"><DayGroup items={selected} {geoHintId} /></div>
+        <div class="shows"><DayGroup items={selected} /></div>
       {:else}
         <p class="cal-empty">{t("cal.emptyDay")}</p>
       {/if}

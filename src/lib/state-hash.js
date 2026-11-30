@@ -1,14 +1,13 @@
 /* The pure halves of the filter state in the URL hash, split out of the stores (review #50) so
  * tests/state-hash.test.mjs can pin them with node --test, a fixed clock and no DOM:
  *   - quickRange: the quick picks Heute · Morgen · Wochenende · 7 Tage as [from, to];
- *   - isStateHash / encodeFilters / decodeFilters: #q=…&g=…&f=…&wo=ZH,BE&r=25&wann=…&past=1;
+ *   - isStateHash / encodeFilters / decodeFilters: #q=…&g=…&f=…&wo=ZH,BE&wann=…&past=1;
  * The filter store (src/stores/filters.svelte.js) applies the results to its state. Old list links (#m=…)
  * are no state hash; src/lib/hash.js dropListLink strips them (sharing is cut, 2026-11-30). */
 import { todayStart, addDays } from "./dates.js";
 
 // The quick picks of the Wann panel, in the hash as wann=<kind>.
 export const QUICK_KINDS = ["today", "tomorrow", "weekend", "7"];
-export const RADII = [10, 25, 50];
 // A search term from a URL is cut here; longer input is not a search but a pasted text.
 export const Q_MAX = 80;
 
@@ -29,10 +28,10 @@ export const isStateHash = (h) => STATE_HASH.test(h) && !/(^#?|&)(mine|m)=/.test
 
 /**
  * The filter state as hash parameters (without "#"); "" for no filter. Parameters appear in a fixed
- * order: q, g, f, wo, r, wann, past. `months` are month keys («2026-10») already in calendar order;
- * they win over `quick`. `radius` only counts with a known position (`here`).
- * @param {{q?: string, genre?: string, format?: string, cantons?: Iterable<string>, radius?: number,
- *   here?: boolean, months?: string[], quick?: string, past?: boolean}} s
+ * order: q, g, f, wo, wann, past. `months` are month keys («2026-10») already in calendar order;
+ * they win over `quick`.
+ * @param {{q?: string, genre?: string, format?: string, cantons?: Iterable<string>, months?: string[],
+ *   quick?: string, past?: boolean}} s
  */
 export function encodeFilters(s) {
   const p = new URLSearchParams();
@@ -42,7 +41,6 @@ export function encodeFilters(s) {
   if (s.format) p.set("f", s.format);
   const cantons = [...(s.cantons || [])];
   if (cantons.length) p.set("wo", cantons.join(","));
-  if (s.here && s.radius) p.set("r", String(s.radius));
   if (s.months && s.months.length) p.set("wann", s.months.join(","));
   else if (s.quick) p.set("wann", s.quick);
   if (s.past) p.set("past", "1");
@@ -50,13 +48,14 @@ export function encodeFilters(s) {
 }
 
 /**
- * A state hash read back; anything unknown is dropped (a typed or old link never breaks the page).
- * Returns null when the hash is no state hash (a show link, a list link, nothing).
+ * A state hash read back; anything unknown is dropped (a typed or old link never breaks the page) –
+ * so is the old distance radius r= (the position feature is gone). Returns null when the hash is no
+ * state hash (a show link, a list link, nothing).
  * @param {string} hash location.hash, with or without "#"
  * @param {{genres?: string[], formats?: string[], isRegion?: (code: string) => boolean,
  *   monthKeys?: string[]}} known the values the page knows today
- * @returns {null | {q: string, genre: string, format: string, cantons: string[], radius: number|null,
- *   quick: string, months: string[], past: boolean}}
+ * @returns {null | {q: string, genre: string, format: string, cantons: string[], quick: string,
+ *   months: string[], past: boolean}}
  */
 export function decodeFilters(
   hash,
@@ -66,7 +65,6 @@ export function decodeFilters(
   const p = new URLSearchParams(String(hash).replace(/^#/, ""));
   const g = p.get("g") || "";
   const fm = p.get("f") || "";
-  const r = Number(p.get("r"));
   const wann = p.get("wann") || "";
   const quick = QUICK_KINDS.includes(wann) ? wann : "";
   const known = new Set(monthKeys);
@@ -75,7 +73,6 @@ export function decodeFilters(
     genre: genres.includes(g) ? g : "",
     format: formats.includes(fm) ? fm : "",
     cantons: (p.get("wo") || "").split(",").filter((c) => c && isRegion(c)),
-    radius: RADII.includes(r) ? r : null,
     quick,
     months: quick || !wann ? [] : wann.split(",").filter((k) => known.has(k)),
     past: p.get("past") === "1",

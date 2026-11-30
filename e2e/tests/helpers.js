@@ -132,7 +132,7 @@ const results = (page) => page.locator("#results-live");
 // The count on a chip («Ska 2») carries its unit as screen-reader text (", 2 Shows"), so the
 // accessible name still contains the visible words. Matches the whole <small>.
 const chipCount = (n) => new RegExp(`^, ${n} Show${n === 1 ? "" : "s"}$`);
-// The active-filter pill of one dimension (q, genre, format, canton, radius, month, range) on the results row.
+// The active-filter pill of one dimension (q, genre, format, canton, month, range) on the results row.
 const pill = (page, kind, value) =>
   page.locator(`#results .fpill[data-remove="${kind}"]${value ? `[data-value="${value}"]` : ""}`);
 

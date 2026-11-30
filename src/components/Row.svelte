@@ -4,7 +4,7 @@
    * stack. The markup is the row template of app.js renderShow(), element for element. */
   import Icon from "./Icon.svelte";
   import { agenda } from "../stores/agenda.svelte.js";
-  import { safeUrl, venueKey, gcalUrl, sbbUrl, distanceKm, formatKm } from "../lib/index.js";
+  import { safeUrl, venueKey, gcalUrl } from "../lib/index.js";
   import { fold } from "../lib/search.js";
   import { ABROAD, regionName, cantonLabel } from "../lib/regions.js";
   import { createFlasher } from "../stores/feedback.svelte.js";
@@ -22,13 +22,11 @@
   let {
     show: s,
     index = 0, // position in the list: the first ten rows enter one --stagger apart (§4)
-    geoHint = true, // may this row carry the «Distanz & Zug anzeigen» placeholder (one per pass on touch)
   } = $props();
 
   const url = $derived(safeUrl(s.url));
   const tickets = $derived(safeUrl(s.tickets));
   const q = $derived(agenda.filters.q.trim().toLowerCase());
-  const here = $derived(agenda.here);
   const mark = $derived(mine.mark(s.id));
   const starWord = $derived(mine.starWord(s.id));
   // Genres are muted words at the end of the meta line; the active genre chip is not repeated.
@@ -51,9 +49,6 @@
   const long = $derived(s.acts.length >= LINEUP_FROM);
   const preview = $derived(long ? extra.slice(0, LINEUP_PREVIEW) : extra);
   const venueUrl = $derived(agenda.venueSites[venueKey(s.venue)] || "");
-  const hasGeo = $derived(typeof s.lat === "number" && typeof s.lon === "number");
-  const km = $derived(here && hasGeo ? formatKm(distanceKm(here, s)) : "");
-  const sbb = $derived(sbbUrl(s, agenda.homeCity));
   const showUrl = () => linkOf(s);
   const isHighlighted = $derived(highlighted() === s.id);
 
@@ -102,8 +97,8 @@
     if (pressing) e.preventDefault();
   }
 
-  // The coat of arms (toggles that canton in the Wo filter, results kept in view) and «Distanz & Zug
-  // anzeigen» (asks for the position) are handled by one delegated listener on #list (UrlState.svelte).
+  // The coat of arms (toggles that canton in the Wo filter, results kept in view) is handled by one
+  // delegated listener on #list (UrlState.svelte).
 
   // Text with the search hit split out (first occurrence, case-insensitive) for a <mark>.
   function hitParts(text, q) {
@@ -125,32 +120,6 @@
 
 {#snippet extNote()}
   <span class="ext-mark" aria-hidden="true">↗</span><span class="sr">{t("row.external")}</span>
-{/snippet}
-
-{#snippet dist()}
-  {#if hasGeo}
-    {#if !here}
-      <!-- No position yet: a placeholder that only shows on hover and asks for it (gone once declined).
-           The separator travels with the button (both only show on hover), so no lone «·» ends the line. -->
-      {#if !agenda.geoDeclined && geoHint}
-        <span class="geo-hint"
-          >{" · "}<button type="button" class="geo-ask" title={t("row.geoAskTitle")}>{t("row.geoAsk")}</button
-          ></span
-        >
-      {/if}
-    {:else}
-      {" · "}<span class="dist" title={t("row.dist")}
-        >{km}{#if sbb}<a
-            class="sbb"
-            href={sbb}
-            target="_blank"
-            rel="noopener"
-            title={t("row.sbbTitle", { from: agenda.homeCity, to: s.city })}
-            aria-label={t("row.sbbAria", { to: s.city })}>SBB</a
-          >{/if}</span
-      >
-    {/if}
-  {/if}
 {/snippet}
 
 <li
@@ -180,8 +149,6 @@
     {:else if s._end && !s.acts.length}
       <p class="acts none">{t("lineup.soon")}</p>
     {/if}
-    <!-- With a known position the distance sits before the genres (§3.6); the hover-only placeholder
-         that asks for the position goes last, so its invisible width leaves no hole in the line. -->
     <p class="meta">
       {#if nDays}<span class="ndays">{t("n.days", { n: nDays })}</span>{" · "}{/if}{#if s.time}<time
           >{s.time}</time
@@ -191,10 +158,8 @@
           target="_blank"
           rel="noopener"
           title={t("row.venueLink", { venue: s.venue })}>{s.venue}</a
-        >{:else}{s.venue}{/if}{" · "}{s.city}{#if here}{@render dist()}{/if}{#each genreWords as g}{" · "}<span
-          class="genre">{g}</span
-        >{/each}{#if s._past}{" · "}<span class="vorbei">{t("row.past")}</span
-        >{/if}{#if !here}{@render dist()}{/if}
+        >{:else}{s.venue}{/if}{" · "}{s.city}{#each genreWords as g}{" · "}<span class="genre">{g}</span
+        >{/each}{#if s._past}{" · "}<span class="vorbei">{t("row.past")}</span>{/if}
     </p>
   </div>
   <div class="side">
@@ -285,14 +250,6 @@
           aria-label={t("row.infoAria", { title: s.title })}
           title={t("row.infoTitle")}
           ><Icon name="event" /><span class="lbl">{t("row.info")}</span>{@render extNote()}</a
-        >{/if}{#if sbb}<a
-          class="act sbb-act"
-          href={sbb}
-          target="_blank"
-          rel="noopener"
-          aria-label={t("row.sbbActAria", { to: s.city, title: s.title })}
-          title={t("row.sbbTitle", { from: agenda.homeCity, to: s.city })}
-          ><Icon name="train" /><span class="lbl">SBB</span>{@render extNote()}</a
         >{/if}
     </div>
   </div>

@@ -2,7 +2,7 @@
  * genre labels, the filters and the visible list. Ported from the IIFE state in app.js (init(),
  * matchesFilters, isVisible). Everything the components render comes from here; the data files stay
  * the scraper's contract (CLAUDE.md), nothing is invented in the browser. */
-import { parseDay, shortId, distanceKm, venueKey } from "../lib/index.js";
+import { parseDay, shortId, venueKey } from "../lib/index.js";
 import { fold, searchText, matchesSearch } from "../lib/search.js";
 import { todayStart, setTimeFlags, monthStart, addDays } from "../lib/dates.js";
 import { t } from "../i18n/core.js";
@@ -30,7 +30,6 @@ function createAgenda() {
   let genreOrder = $state.raw([]); // slugs in display order (from data/genres.json)
   let genreLabel = $state.raw({}); // slug → label
   let venueSites = $state.raw({}); // normalised venue name → website/programme URL
-  let venuePlaces = $state.raw([]); // {city, lat, lon} per known venue
   let dataUpdated = $state(0); // Date.parse of data.updated
   let dataSource = $state("");
   let lastLoaded = $state(0); // Date.now() of the last successful load (the quiet reload after 1 h)
@@ -41,9 +40,6 @@ function createAgenda() {
     window.addEventListener("online", () => (online = true));
     window.addEventListener("offline", () => (online = false));
   }
-  let here = $state.raw(null); // { lat, lon } once the visitor shares their location
-  let homeCity = $state("");
-  let geoDeclined = $state(false);
   let today = $state.raw(todayStart());
   // The list mode (★ Meine Shows, src/stores/marks.svelte.js): a source that returns null (the agenda)
   // or { ids: { id: state } } – then exactly those shows are the list, the filters are bypassed (not
@@ -55,7 +51,6 @@ function createAgenda() {
   const filters = $state({
     q: "",
     cantons: new Set(),
-    radius: 0, // km; 0 = no distance filter, only applies once the position is known
     genre: "",
     format: "", // "" or "festival"
     months: new Set(), // "YYYY-M" keys of the Wann panel
@@ -84,11 +79,9 @@ function createAgenda() {
   function matchesFilters(s, o = {}) {
     const q = fold("q" in o ? o.q : filters.q.trim());
     const cs = "cantons" in o ? o.cantons : filters.cantons;
-    const radius = "radius" in o ? o.radius : filters.radius;
     const genre = "genre" in o ? o.genre : filters.genre;
     const format = "format" in o ? o.format : filters.format;
     if (cs.size && !cs.has(s.canton)) return false;
-    if (radius && here && typeof s.lat === "number" && distanceKm(here, s) > radius) return false;
     if (genre && !s.genres.includes(genre)) return false;
     if (format && !s.genres.includes(format)) return false;
     return !q || matchesSearch(s, q);
@@ -105,8 +98,7 @@ function createAgenda() {
         filters.format ||
         filters.q.trim() ||
         filters.months.size ||
-        filters.range ||
-        (here && filters.radius),
+        filters.range,
     ),
   );
   const pastCount = $derived(shows.filter((s) => s._past).length);
@@ -127,28 +119,16 @@ function createAgenda() {
   const countWith = (o) => shows.filter((s) => isVisible(s, o)).length;
   const findShow = (token) => shows.find((s) => s._short === token) || shows.find((s) => s.id === token);
 
-  // The town nearest to the user's position (from the venue list) – the "von" of the SBB timetable link.
-  function updateHomeCity() {
-    if (!here || !venuePlaces.length) return;
-    const near = venuePlaces.map((p) => ({ p, km: distanceKm(here, p) })).sort((a, b) => a.km - b.km)[0];
-    homeCity = near && near.km < 60 ? near.p.city : "";
-  }
-
-  // Venue sites and places arrive after the shows (venues.web.json is optional for the page).
+  // Venue sites arrive after the shows (venues.web.json is optional for the page).
   function loadVenues() {
     return tryJson(DATA.venuesWeb)
       .then((v) => {
         const sites = {};
-        const places = [];
         for (const [name, info] of Object.entries((v && v.venues) || {})) {
           if (!info) continue;
           if (/^https?:\/\//i.test(info.url || "")) sites[venueKey(name)] = info.url;
-          if (typeof info.lat === "number" && typeof info.lon === "number" && info.city)
-            places.push({ city: info.city, lat: info.lat, lon: info.lon });
         }
         venueSites = sites;
-        venuePlaces = places;
-        updateHomeCity();
       })
       .catch(() => {
         /* venues.json is optional for the page */
@@ -271,9 +251,6 @@ function createAgenda() {
     get venueSites() {
       return venueSites;
     },
-    get venuePlaces() {
-      return venuePlaces;
-    },
     get dataUpdated() {
       return dataUpdated;
     },
@@ -289,22 +266,6 @@ function createAgenda() {
     /** { text, note, stale, offline }: the stamp line of the footer and, when stale or offline, the note. */
     get stamp() {
       return stamp;
-    },
-    get here() {
-      return here;
-    },
-    set here(v) {
-      here = v;
-      updateHomeCity();
-    },
-    get homeCity() {
-      return homeCity;
-    },
-    get geoDeclined() {
-      return geoDeclined;
-    },
-    set geoDeclined(v) {
-      geoDeclined = v;
     },
     get today() {
       return today;

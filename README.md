@@ -23,7 +23,7 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - festivals as one multi-day entry (card with line-up by day, «läuft» while it runs)
 - filters by canton (click a coat of arms to filter) and genre, full-text search
 - genre chips per show, acts line for multi-band bills, canton coats of arms / country flags
-- "In Kalender" (.ics) and Google Calendar per show; nearest-show hint from your location
+- "In Kalender" (.ics) and Google Calendar per show
 - installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
   the exact steps for that browser comes once on the first visit – after the first ★ – and the «App» pill in
   the header opens it any time)
@@ -71,8 +71,8 @@ src/stores/install.svelte.js           Install: when the sheet opens on its own 
 src/stores/history.js                  Back button (panels, Meine Shows, views, calendar/map jumps) and scroll restoration.
 src/stores/live.svelte.js              Live regions: the results line (#results-live) and the feedback words (#feedback).
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
-src/lib/hash.js / text.js / geo.js     … split by topic: hashes and the hash parser, text/date helpers, distances.
-src/lib/calendar.js                    … .ics / Google Calendar / SBB links, festival line-up text.
+src/lib/hash.js / text.js              … split by topic: hashes and the hash parser, text/date helpers.
+src/lib/calendar.js                    … .ics / Google Calendar links, festival line-up text.
 src/lib/dates.js / regions.js          … the formatters (in the page language) and calendar arithmetic; cantons, nearby places, region groups.
 src/lib/search.js                      … search folding, aliases, the haystack per show.
 src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
@@ -149,16 +149,13 @@ Search (band, club, town — accents, umlauts and the spoken short names fold: g
 one genre chip (order and labels from `data/genres.json`; the count on every chip is what a tap on it yields
 under the other filters), and two dropdown panels hanging from the sticky toolbar — only one is open at a
 time, closed with ×, Escape, the button, a tap outside or the Back button. The active filters live in the
-URL hash (`#q=…&g=ska&f=festival&wo=ZH,BE&r=25&wann=weekend`), so a filtered view survives a reload and can be
+URL hash (`#q=…&g=ska&f=festival&wo=ZH,BE&wann=weekend`), so a filtered view survives a reload and can be
 bookmarked (there is no share button for it):
 
 - **Wo** — cantons are multi-select chips with counts, grouped Deutschschweiz · Romandie · Ticino · Grenznah
   (D/F/I/A/FL), cantons without an upcoming show left out; the canton badge in a row toggles the same filter.
-  **Mein Standort** asks the browser for the position (only on a tap – on start just silently when the
-  browser already allows it; never stored or sent anywhere) and enables a radius (10/25/50 km), distances in
-  every row with a hover-only **SBB** badge (timetable from the nearest town in `venues.json` to the show's
-  town, arrival one hour before the show — `lib.sbbUrl`, tested; also an «SBB» action in the row for touch
-  screens) and a «Distanz & Zug anzeigen» placeholder while the position is unknown.
+  There is no distance or train feature (cut on 2026-11-30): the page never asks for the position, and an
+  old `r=` radius in a link is dropped (`tests/no-geo.test.mjs` and `e2e/tests/no-geo.spec.js` guard this).
 - **Wann** — Heute / Morgen / Dieses Wochenende / 7 Tage, or any set of months picked on a clickable month
   histogram (bars = number of shows after the other filters; past months dimmed and switching past shows on).
   The badge in the toolbar names the active choice; nothing is stored across visits. Past shows can also be
@@ -192,16 +189,14 @@ and "Heute", the month in the display face on the tricolor rule, today with a go
 show (genre colour, «★» and green for «Ich gehe»); on the phone it becomes a compact grid with dots and the
 list of the tapped day below. The map (rounded frame) loads Leaflet 1.9.4 and OpenStreetMap tiles on first
 open only – offline it says «Karte braucht Netz» and points to the list – shows one striped pin per venue
-(popup with the shows there; gold centre = festival, star = «Ich gehe»), your own location on request, and
-shows without coordinates below under "Ohne Standort". A tap on a show in the calendar or the map jumps to
-its row in the list.
+(popup with the shows there; gold centre = festival, star = «Ich gehe») and shows without coordinates
+below under "Ohne Standort". A tap on a show in the calendar or the map jumps to its row in the list.
 
 **Motion and performance** (`design/ui-revamp.md` §4): every duration is a token (`--t-1` … `--t-4`,
 `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top
 stripe draws in once on load, the first ten rows enter staggered after a filter change (inside a view
 transition where the browser has one, else an opacity dip), the fader / echo on marking, a gold hairline
-under a stuck month head, the pulsing ring while the position is being located, the sheets that slide up
-with the skank ease and can be swiped down. Month sections use `content-visibility: auto`; the
+under a stuck month head, the sheets that slide up with the skank ease and can be swiped down. Month sections use `content-visibility: auto`; the
 canton coats of arms are svgo-optimised and the service worker precaches only the ones that occur in
 `data/shows.json`; the display face is a 9 KB self-hosted subset, preloaded. `prefers-contrast: more` and
 `forced-colors` get their own rules, and at 200 % zoom (viewports under 500 px high) the bar unsticks.
@@ -438,7 +433,8 @@ desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium; the specs tagg
 install sheet, `install.spec.js`) also run on «Android 360» (Chromium 360×780, touch) and «iPhone WebKit»
 (the iPhone 13 in WebKit). One spec per area – list, search and
 genre chips, the Wo and Wann panels, the three views (the map really loads Leaflet), Meine Shows with
-`.ics` download, old list links going silent, the phone layout of the row actions, mocked geolocation, every page loading without console errors, and the
+`.ics` download, old list links going silent, the phone layout of the row actions, a spy that the page never
+touches `navigator.geolocation`, every page loading without console errors, and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
 «Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on
 each of its tabs). The interaction tests run against a fixture served in place of `data/shows.json`, so they
@@ -516,11 +512,6 @@ You can shape the agenda without touching code – four text files:
 
 Edit on GitHub, commit to `main`, done. The next scraper run picks it up; the validator stops anything
 that would break the page.
-
-## Location
-
-The distance feature asks the browser for your location. It is used only in the browser and never
-stored or sent anywhere. The same goes for the "Meine Shows" marks (localStorage only).
 
 ## Meine Shows (personal list)
 

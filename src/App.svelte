@@ -8,7 +8,7 @@
   import Footer from "./components/Footer.svelte";
   import { agenda } from "./stores/agenda.svelte.js";
   // M1: the filter bar, the results row, the past footer and the URL / history glue (which also wires the
-  // rows' canton badge and «Distanz & Zug anzeigen», and the silent autoLocate after the data is in).
+  // rows' canton badge).
   import FilterBar from "./components/filters/FilterBar.svelte";
   import ResultsRow from "./components/filters/ResultsRow.svelte";
   import PastFoot from "./components/filters/PastFoot.svelte";

@@ -1,6 +1,6 @@
 <script>
   /* The Wo toggle in the toolbar: the pin, the word «Wo» and a badge naming the real filters
-   * («ZH · BE», «4 Kantone», «≤ 25 km»); a known position only lights the pin up (.located). */
+   * («ZH · BE», «4 Kantone»). */
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui } from "../../stores/filters.svelte.js";
   import { t } from "../../i18n/i18n.svelte.js";
@@ -11,7 +11,6 @@
     const parts = [];
     if (codes.length > 3) parts.push(t("n.cantons", { n: codes.length }));
     else if (codes.length) parts.push(codes.join(" · "));
-    if (agenda.here && f.radius) parts.push(`≤ ${f.radius} km`);
     return parts.join(" · ");
   });
 </script>
@@ -20,8 +19,7 @@
   type="button"
   id="toggle-where"
   class="icon-btn where"
-  class:located={Boolean(agenda.here)}
-  aria-pressed={String(Boolean(f.cantons.size || (agenda.here && f.radius)))}
+  aria-pressed={String(Boolean(f.cantons.size))}
   aria-expanded={String(ui.openPanel === "where")}
   aria-controls="where-panel"
   aria-label={t("where.aria", { label: label || t("where.all") })}

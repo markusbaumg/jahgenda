@@ -1,24 +1,14 @@
 /* The filter store (story #33 M1): everything the filter bar, the Wo / Wann panels, the results row and
  * the empty state share on top of the agenda store – the open panel, the view, the time dimension (quick
- * picks, months, past shows), the position (Mein Standort, radius, nearest show), the active-filter
- * dimensions with their counts, and the filter state in the URL hash. Ported from the IIFE sections of
- * app.js (activeDims, removeFilter, the Wo / Wann sections, filterParams / readFilterHash /
- * applyStateHash, setPanel, setView, locate). The filter values themselves live in agenda.filters; a Set
- * in there is always replaced, never mutated, so every reader re-runs. */
+ * picks, months, past shows), the active-filter dimensions with their counts, and the filter state in the
+ * URL hash. Ported from the IIFE sections of app.js (activeDims, removeFilter, the Wo / Wann sections,
+ * filterParams / readFilterHash / applyStateHash, setPanel, setView). The filter values themselves live in
+ * agenda.filters; a Set in there is always replaced, never mutated, so every reader re-runs. */
 import { flushSync } from "svelte";
 import { agenda, FORMAT_LABEL } from "./agenda.svelte.js";
-import { distanceKm, parseHash as parseHashLib } from "../lib/index.js";
+import { parseHash as parseHashLib } from "../lib/index.js";
 import { quickRange, isStateHash, encodeFilters, decodeFilters } from "../lib/state-hash.js";
-import {
-  todayStart,
-  sameDay,
-  monthStart,
-  monthFmt,
-  monthNameFmt,
-  shortMonthFmt,
-  dow,
-  dm,
-} from "../lib/dates.js";
+import { todayStart, sameDay, monthStart, monthFmt, monthNameFmt, shortMonthFmt, dm } from "../lib/dates.js";
 import { t } from "../i18n/core.js";
 import { CANTONS, ABROAD, shortRegion } from "../lib/regions.js";
 import { quietScroll } from "../lib/scroll.js";
@@ -69,7 +59,7 @@ export function monthSpan(visible) {
 export { quickRange, isStateHash };
 
 // --- Hash helpers -----------------------------------------------------------------------------------
-// Filter state in the URL: #q=…&g=…&f=…&wo=ZH,BE&r=25&wann=weekend|today|7|2026-10,2026-11&past=1&view=…
+// Filter state in the URL: #q=…&g=…&f=…&wo=ZH,BE&wann=weekend|today|7|2026-10,2026-11&past=1&view=…
 // The page's view of a hash: a show token never contains "=" (q=… is a filter, not a show).
 export const parseHash = (hash = location.hash) =>
   parseHashLib(
@@ -101,12 +91,6 @@ function createFilterUi() {
   let pastAuto = false; // past shows were switched on by a choice that reaches into the past
   let filterTouched = false; // the change follows a filter tap (not a deep-link landing)
   let hashRead = false;
-
-  // Position: the «Mein Standort» button, the status line under it (text or the nearest show).
-  let locating = $state(false);
-  let located = $state(false);
-  let geoText = $state("");
-  let geoNear = $state.raw(null); // { s, km, when } – the closest upcoming show
 
   // Every month from the first show (or today) to the last show.
   const monthList = $derived.by(() => {
@@ -208,10 +192,9 @@ function createFilterUi() {
   const clearCantons = () => (f.cantons = new Set());
   const setGenre = (g) => (f.genre = g);
   const setFormat = (v) => (f.format = v);
-  const setRadius = (km) => (f.radius = km);
 
   // Each active filter as a removable dimension: what it is, how to name it, and what removing it yields.
-  // In a stable order (search, genre, cantons, radius, time) – the pills; the empty state sorts by yield.
+  // In a stable order (search, genre, cantons, time) – the pills; the empty state sorts by yield.
   const dims = $derived.by(() => {
     if (agenda.loadState !== "ready" || listMode) return [];
     const out = [];
@@ -231,8 +214,6 @@ function createFilterUi() {
       rest.delete(c);
       out.push({ kind: "canton", value: c, label: shortRegion(c), count: countWith({ cantons: rest }) });
     }
-    if (agenda.here && f.radius)
-      out.push({ kind: "radius", label: `≤ ${f.radius} km`, count: countWith({ radius: 0 }) });
     if (f.months.size)
       for (const d of monthList.filter((d) => f.months.has(monthKey(d)))) {
         const rest = new Set(f.months);
@@ -255,7 +236,6 @@ function createFilterUi() {
     if (kind === "genre") setGenre("");
     if (kind === "format") setFormat("");
     if (kind === "canton") toggleCanton(value);
-    if (kind === "radius") setRadius(0);
     if (kind === "month") {
       const next = new Set(f.months);
       next.delete(value);
@@ -266,7 +246,6 @@ function createFilterUi() {
   }
   function clearFilters() {
     f.cantons = new Set();
-    f.radius = 0;
     f.q = "";
     f.genre = "";
     f.format = "";
@@ -285,14 +264,13 @@ function createFilterUi() {
         : FORMAT_LABEL[f.format]
       : genreWord;
     const what = q ? t("empty.q", { q: qLabel(q) }) : "";
-    // Where: «im Tessin», «in Bern und in Zürich», «in 4 Kantonen», «im Umkreis von 25 km».
+    // Where: «im Tessin», «in Bern und in Zürich», «in 4 Kantonen».
     const codes = [...f.cantons];
     let where = "";
     if (codes.length === 1) where = t("empty.inRegion", { code: codes[0], name: shortRegion(codes[0]) });
     else if (codes.length && codes.length <= 3)
       where = t("empty.inRegions", { regions: codes.map((code) => ({ code, name: shortRegion(code) })) });
     else if (codes.length) where = t("empty.inCantons", { n: codes.length });
-    if (agenda.here && f.radius) where += t("empty.radius", { km: f.radius });
     // When: «heute», «am Wochenende», «im November», «in den gewählten Monaten», «vom 16.10. bis 20.10.».
     let when = "";
     if (quick) when = t(`empty.when.${quick}`);
@@ -328,8 +306,6 @@ function createFilterUi() {
       genre: f.genre,
       format: f.format,
       cantons: f.cantons,
-      radius: f.radius,
-      here: Boolean(agenda.here),
       months: monthList.map(monthKey).filter((k) => f.months.has(k)),
       quick: f.range ? quickActive() : "",
       past: f.showPast && !pastAuto,
@@ -362,7 +338,6 @@ function createFilterUi() {
     f.genre = h.genre;
     f.format = h.format;
     f.cantons = new Set([...f.cantons, ...h.cantons]);
-    if (h.radius) f.radius = h.radius; // applies once the position is known
     if (h.quick) setRange(...quickRange(h.quick));
     else if (h.months.length) {
       f.months = new Set([...f.months, ...h.months]);
@@ -582,71 +557,6 @@ function createFilterUi() {
     applyFilter(clearFilters);
   }
 
-  // --- Position ---------------------------------------------------------------------------------------
-  // Ask the browser for the position: the Wo button and the placeholder in every row; on start only
-  // silently, when the browser already allows it (never a permission prompt the visitor did not ask for).
-  // The position is only used in this browser tab; it is never stored or sent anywhere.
-  const hasGeo = () => typeof navigator !== "undefined" && "geolocation" in navigator;
-  function locate(opts = {}) {
-    const silent = Boolean(opts.silent);
-    if (locating || !hasGeo()) return;
-    locating = true;
-    if (!silent) {
-      geoText = "geo.searching"; // keys of src/i18n: the getter says them in the page's language
-      geoNear = null;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        locating = false;
-        agenda.here = { lat: pos.coords.latitude, lon: pos.coords.longitude };
-        agenda.geoDeclined = false;
-        located = true;
-        // Closest upcoming show (never a past one), as a link into the list.
-        const near = agenda.shows
-          .filter((s) => !s._past && typeof s.lat === "number")
-          .map((s) => ({ s, km: distanceKm(agenda.here, s) }))
-          .sort((a, b) => a.km - b.km)[0];
-        if (near) {
-          geoNear = {
-            ...near,
-            when: `${dow(near.s._day)} ${near.s._day.getDate()}.${near.s._day.getMonth() + 1}.`,
-          };
-          geoText = "";
-        } else {
-          geoNear = null;
-          geoText = "geo.foundNoShow";
-        }
-      },
-      (err) => {
-        locating = false;
-        // 1 = the browser (or the visitor) blocks the position: the row placeholders go, the panel says
-        // how to get it back. Anything else (timeout, no fix) is transient: the row placeholders stay.
-        const blocked = err && err.code === 1;
-        if (blocked) agenda.geoDeclined = true;
-        if (!silent) {
-          geoNear = null;
-          geoText = blocked ? "geo.blocked" : "geo.unavailable";
-        }
-        // Asked from a row: the message lives in the Wo panel (next to «Mein Standort», which it names).
-        if (opts.fromRow && !openPanel) setPanel("where");
-      },
-      { enableHighAccuracy: false, timeout: 10000, maximumAge: 600000 },
-    );
-  }
-  // On start: silently when permission was granted before – nothing else. A browser that has never been
-  // asked waits for a tap; one that said no is left alone.
-  function autoLocate() {
-    if (!hasGeo() || !agenda.shows.length) return;
-    if (!navigator.permissions || !navigator.permissions.query) return;
-    navigator.permissions
-      .query({ name: "geolocation" })
-      .then((p) => {
-        if (p.state === "granted") locate({ silent: true });
-        else if (p.state === "denied") agenda.geoDeclined = true;
-      })
-      .catch(() => {});
-  }
-
   return {
     get view() {
       return view;
@@ -666,22 +576,9 @@ function createFilterUi() {
     get resultsText() {
       return resultsText;
     },
-    get locating() {
-      return locating;
-    },
-    get located() {
-      return located;
-    },
-    get geoText() {
-      return geoText ? t(geoText) : "";
-    },
-    get geoNear() {
-      return geoNear;
-    },
     get lastFilterAt() {
       return lastFilterAt;
     },
-    hasGeo,
     monthLabel,
     rangeActive,
     quickActive,
@@ -694,7 +591,6 @@ function createFilterUi() {
     clearCantons,
     setGenre,
     setFormat,
-    setRadius,
     emptyHeadline,
     applyFilter,
     keepFocus,
@@ -711,8 +607,6 @@ function createFilterUi() {
     fitPanel,
     setView,
     scrollUnderBar,
-    locate,
-    autoLocate,
   };
 }
 
