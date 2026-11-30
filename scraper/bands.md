@@ -23,240 +23,239 @@ Setting: **Search suggestions automatically: yes**
 - Seeed — in since 2026-11-30 (owner)
 - Culcha Candela — in since 2026-11-30 (owner)
 - Jan Delay — in since 2026-11-30 (owner)
+- 8°6 Crew — ska; in since 2026-11-30 (#100)
+- Akeem Garrison — roots, reggae; in since 2026-11-30 (#100)
+- Alpha Blondy — reggae; in since 2026-11-30 (#100)
+- Alpha Steppa — dub; in since 2026-11-30 (#100)
+- Ammoye — reggae; in since 2026-11-30 (#100)
+- Anthony B — reggae, roots; in since 2026-11-30 (#100)
+- Ashkabad — dub; in since 2026-11-30 (#100)
+- Aswad — reggae; in since 2026-11-30 (#100)
+- Atili — dub; in since 2026-11-30 (#100)
+- Babylon Circus — ska, reggae; in since 2026-11-30 (#100)
+- Bad Manners — ska; in since 2026-11-30 (#100)
+- Bam Bam Soundsystem — soundsystem, dub; in since 2026-11-30 (#100)
+- Barrington Levy — reggae, dancehall; in since 2026-11-30 (#100)
+- Basement Roots — reggae, rocksteady; in since 2026-11-30 (#100)
+- Bazil — reggae, dancehall; in since 2026-11-30 (#100)
+- Beenie Man — dancehall; in since 2026-11-30 (#100)
+- B.I.D Hi-Fi — soundsystem, reggae, ska; in since 2026-11-30 (#100)
+- Black Uhuru — reggae, dub; in since 2026-11-30 (#100)
+- Brain Damage — dub; in since 2026-11-30 (#100)
+- Breakfast Mood — reggae; in since 2026-11-30 (#100)
+- Burning Spear — roots, reggae; in since 2026-11-30 (#100)
+- Bush Doctors Sound System — soundsystem, dub; in since 2026-11-30 (#100)
+- Busy Signal — dancehall, reggae; in since 2026-11-30 (#100)
+- Cali P — dancehall, reggae; in since 2026-11-30 (#100)
+- Call Me Malcolm — ska-punk; in since 2026-11-30 (#100)
+- Canastron — ska, rocksteady; in since 2026-11-30 (#100)
+- Catbite — ska, ska-punk; in since 2026-11-30 (#100)
+- Channel One Sound System — soundsystem, roots, dub; in since 2026-11-30 (#100)
+- Charly Black — dancehall; in since 2026-11-30 (#100)
+- Chuck Fenda — reggae, dancehall; in since 2026-11-30 (#100)
+- Clinton Fearon — reggae, roots; in since 2026-11-30 (#100)
+- Collie Buddz — reggae, dancehall; in since 2026-11-30 (#100)
+- Collie Herb — reggae, dancehall; in since 2026-11-30 (#100)
+- Culture — roots, reggae; the Jamaican roots band; in since 2026-11-30 (#100)
+- David Rodigan — soundsystem, reggae, dancehall; in since 2026-11-30 (#100)
+- De Strangers — roots, dub; in since 2026-11-30 (#100)
+- Dexta Daps — dancehall, reggae; in since 2026-11-30 (#100)
+- DiscoBalls — ska; in since 2026-11-30 (#100)
+- Dub Invaders — reggae; in since 2026-11-30 (#100)
+- Dubkasm — dub, roots; in since 2026-11-30 (#100)
+- Dub Spencer & Trance Hill — dub, reggae; in since 2026-11-30 (#100)
+- Easy Star All-Stars — reggae, ska, dub; in since 2026-11-30 (#100)
+- Echo Minott — reggae, dancehall; in since 2026-11-30 (#100)
+- Eek-A-Mouse — reggae, dancehall; in since 2026-11-30 (#100)
+- Eesah — reggae; in since 2026-11-30 (#100)
+- Elijah Salomon — reggae, roots; in since 2026-11-30 (#100)
+- Errol Dunkley — rocksteady, reggae; in since 2026-11-30 (#100)
+- Etana — reggae; in since 2026-11-30 (#100)
+- Famara — reggae; in since 2026-11-30 (#100)
+- Fast Food Orchestra — ska, reggae, rocksteady; in since 2026-11-30 (#100)
+- Fleuve Congo — ska, reggae; in since 2026-11-30 (#100)
+- Fyahbwoy — reggae; in since 2026-11-30 (#100)
+- Ganjaman — reggae; in since 2026-11-30 (#100)
+- General Levy — dancehall; in since 2026-11-30 (#100)
+- Goulamas'K — ska-punk, ska; in since 2026-11-30 (#100)
+- Green Valley — reggae, dancehall; in since 2026-11-30 (#100)
+- Inner Circle — reggae; in since 2026-11-30 (#100)
+- Iration Steppas — dub, soundsystem; in since 2026-11-30 (#100)
+- Irie Révoltés — reggae, ska, dancehall; in since 2026-11-30 (#100)
+- Israel Vibration — roots, reggae; in since 2026-11-30 (#100)
+- Jah9 — roots, reggae, dub; in since 2026-11-30 (#100)
+- Jahcoustix — reggae; in since 2026-11-30 (#100)
+- Jah Lil — reggae, roots; in since 2026-11-30 (#100)
+- Jahneration — reggae; in since 2026-11-30 (#100)
+- Jamaram — reggae; in since 2026-11-30 (#100)
+- Jesse Royal — reggae, roots; in since 2026-11-30 (#100)
+- Joe Ariwa — dub, reggae; in since 2026-11-30 (#100)
+- Joe Yorke — reggae, rocksteady, dub; in since 2026-11-30 (#100)
+- Johnny Clarke — roots, reggae; in since 2026-11-30 (#100)
+- Jonah Dan — dub, roots, nyabinghi; in since 2026-11-30 (#100)
+- Julian Marley — reggae; in since 2026-11-30 (#100)
+- Junior Kelly — reggae, roots; in since 2026-11-30 (#100)
+- Justice Rivah Sound System — soundsystem, dub, reggae; in since 2026-11-30 (#100)
+- Kalles Kaviar — ska, rocksteady, reggae; in since 2026-11-30 (#100)
+- Ken Boothe — rocksteady, ska, reggae; in since 2026-11-30 (#100)
+- Khalia — reggae, dancehall; in since 2026-11-30 (#100)
+- Kumar Fyah — reggae, roots; in since 2026-11-30 (#100)
+- Ky-Mani Marley — reggae; in since 2026-11-30 (#100)
+- Le Birrette — ska, rocksteady, reggae; in since 2026-11-30 (#100)
+- Lila Iké — reggae; in since 2026-11-30 (#100)
+- Little Lion Sound — soundsystem, reggae, dancehall; in since 2026-11-30 (#100)
+- Los Billtones — ska, reggae; in since 2026-11-30 (#100)
+- Luciano — roots, reggae; the Jamaican singer, not the techno DJ; in since 2026-11-30 (#100)
+- Lyricson — reggae, dancehall; in since 2026-11-30 (#100)
+- Macka B — reggae, roots; in since 2026-11-30 (#100)
+- Mad Caddies — ska-punk, reggae; in since 2026-11-30 (#100)
+- Mad Professor — dub, reggae; in since 2026-11-30 (#100)
+- Mango Wood — ska, rocksteady, reggae; in since 2026-11-30 (#100)
+- Manudigital — dancehall, reggae; in since 2026-11-30 (#100)
+- Marcia Griffiths — roots, reggae; in since 2026-11-30 (#100)
+- Marcus Gad — roots, reggae; in since 2026-11-30 (#100)
+- Marley's Ghost — reggae, roots; Bob Marley tribute (criteria.md: tribute acts); in since 2026-11-30 (#100)
+- Mellow Mood — reggae, dub, rocksteady; in since 2026-11-30 (#100)
+- Misty in Roots — roots, reggae; in since 2026-11-30 (#100)
+- Miwata — reggae; in since 2026-11-30 (#100)
+- Morgan Heritage — reggae, roots; in since 2026-11-30 (#100)
+- Morodo — reggae, dancehall, roots; in since 2026-11-30 (#100)
+- Mortimer — reggae, roots; the Jamaican singer; in since 2026-11-30 (#100)
+- Mr. Vegas — dancehall, reggae; in since 2026-11-30 (#100)
+- Mr. Williamz — reggae, dancehall; in since 2026-11-30 (#100)
+- Music Monks — reggae, dancehall; Seeed tribute (criteria.md: tribute acts); in since 2026-11-30 (#100)
+- Nadia McAnuff — roots, reggae; in since 2026-11-30 (#100)
+- Nai-Jah — reggae, dub; in since 2026-11-30 (#100)
+- Naomi Cowan — reggae; in since 2026-11-30 (#100)
+- Nattali Rize — reggae; in since 2026-11-30 (#100)
+- Neville Staple — ska; in since 2026-11-30 (#100)
+- Nguru — ska, ska-punk, reggae; in since 2026-11-30 (#100)
+- Nosliw — reggae, dancehall; in since 2026-11-30 (#100)
+- O.B.F — dub, soundsystem; in since 2026-11-30 (#100)
+- Omani Sound System — soundsystem, dub; in since 2026-11-30 (#100)
+- Omar Perry — reggae, dub; in since 2026-11-30 (#100)
+- Open Season — reggae, ska, rocksteady; in since 2026-11-30 (#100)
+- Original Koffee — reggae; in since 2026-11-30 (#100)
+- Panteón Rococó — ska; in since 2026-11-30 (#100)
+- Paolo Baldini — dub, reggae, roots; in since 2026-11-30 (#100)
+- Patrice — reggae; Patrice Bart-Williams; in since 2026-11-30 (#100)
+- Pedestrians — reggae, ska; the reggae band from Baden; in since 2026-11-30 (#100)
+- Phenomden — reggae; in since 2026-11-30 (#100)
+- Pow Pow Movement — soundsystem, dancehall, reggae; in since 2026-11-30 (#100)
+- Prince Jamo — reggae, roots; in since 2026-11-30 (#100)
+- Protoje — reggae; in since 2026-11-30 (#100)
+- Queen Omega — reggae, roots, dancehall; in since 2026-11-30 (#100)
+- Ras Sherby — reggae, dub; in since 2026-11-30 (#100)
+- Refrigerators — ska; in since 2026-11-30 (#100)
+- Richie Campbell — reggae, dancehall; in since 2026-11-30 (#100)
+- Romain Virgo — reggae; in since 2026-11-30 (#100)
+- Root Block Sound — soundsystem, reggae; in since 2026-11-30 (#100)
+- Samora — reggae, dancehall; the Swiss reggae singer; in since 2026-11-30 (#100)
+- Samory I — roots, reggae; in since 2026-11-30 (#100)
+- Samuel Blaser Routes — ska, reggae; tribute to Don Drummond & The Skatalites (criteria.md: tribute acts); in since 2026-11-30 (#100)
+- Sara Lugo — reggae; in since 2026-11-30 (#100)
+- Shaggy — reggae, dancehall; in since 2026-11-30 (#100)
+- Shenseea — dancehall; in since 2026-11-30 (#100)
+- Sika Rlion — dancehall, reggae; in since 2026-11-30 (#100)
+- Silly Walks Discotheque — soundsystem, reggae, dancehall; in since 2026-11-30 (#100)
+- Sinai Sound System — soundsystem, dub; in since 2026-11-30 (#100)
+- Sinsemilia — reggae, ska; in since 2026-11-30 (#100)
+- Skarabaeus & Ensemble Semblant — reggae, rocksteady, ska; in since 2026-11-30 (#100)
+- Skarface — ska-punk, ska; in since 2026-11-30 (#100)
+- Skassapunka — ska-punk, ska, reggae; in since 2026-11-30 (#100)
+- Skip Marley — reggae; in since 2026-11-30 (#100)
+- Soul Explicit — soundsystem, reggae; in since 2026-11-30 (#100)
+- Soul Rebel Sound — soundsystem, reggae, dancehall; in since 2026-11-30 (#100)
+- Spice — dancehall; the Jamaican dancehall artist; in since 2026-11-30 (#100)
+- Sr. Wilson — reggae, dancehall, dub; in since 2026-11-30 (#100)
+- Steel Alive — dub; in since 2026-11-30 (#100)
+- Steel Pulse — roots, reggae; in since 2026-11-30 (#100)
+- Sto zvířat — ska, rocksteady, reggae; in since 2026-11-30 (#100)
+- Stylo G — dancehall; in since 2026-11-30 (#100)
+- Subsanity Soundsystem — dub, soundsystem; in since 2026-11-30 (#100)
+- Supersonic Sound — soundsystem, reggae; the German reggae sound since 1998; in since 2026-11-30 (#100)
+- Tarrus Riley — reggae; in since 2026-11-30 (#100)
+- The Aggrolites — reggae, ska; in since 2026-11-30 (#100)
+- The Busters — ska; in since 2026-11-30 (#100)
+- The Cimarons — roots, reggae, dub; in since 2026-11-30 (#100)
+- The Congos — roots, reggae; in since 2026-11-30 (#100)
+- The Gladiators — roots, reggae; in since 2026-11-30 (#100)
+- The Hotknives — ska; in since 2026-11-30 (#100)
+- The Locos — ska-punk; in since 2026-11-30 (#100)
+- The Meditations — roots, reggae, dub; in since 2026-11-30 (#100)
+- The Mighty Roots — reggae; Collie Herb's band; in since 2026-11-30 (#100)
+- The Scrucialists — reggae, roots, dub; in since 2026-11-30 (#100)
+- The Selecter — ska; in since 2026-11-30 (#100)
+- The Slackers — ska, rocksteady, reggae; in since 2026-11-30 (#100)
+- The Toasters — ska; in since 2026-11-30 (#100)
+- The Troublemakers — ska-punk, ska; the ska band from Parma (IT); in since 2026-11-30 (#100)
+- The Upsessions — ska, rocksteady, reggae; in since 2026-11-30 (#100)
+- The Wailers — reggae; The Wailers Band; in since 2026-11-30 (#100)
+- Third World — reggae; in since 2026-11-30 (#100)
+- Tiken Jah Fakoly — reggae; in since 2026-11-30 (#100)
+- Todos Destinos — ska-punk; in since 2026-11-30 (#100)
+- Tóke — reggae; in since 2026-11-30 (#100)
+- Treesha — reggae; in since 2026-11-30 (#100)
+- Tribal Seeds — reggae; in since 2026-11-30 (#100)
+- Tryo — reggae; in since 2026-11-30 (#100)
+- Twinkle Brothers — roots, reggae; in since 2026-11-30 (#100)
+- Two Tone Club — ska, rocksteady; in since 2026-11-30 (#100)
+- Umberto Echo — dub; in since 2026-11-30 (#100)
+- Vanupié — reggae; in since 2026-11-30 (#100)
+- Vibronics — dub, soundsystem, reggae; in since 2026-11-30 (#100)
+- Vybz Kartel — dancehall, reggae; in since 2026-11-30 (#100)
+- Wading Birds Sound System — soundsystem, roots, dub; in since 2026-11-30 (#100)
+- Warrior Sound — soundsystem, dancehall, reggae; in since 2026-11-30 (#100)
+- Waskabi — ska, ska-punk, reggae; in since 2026-11-30 (#100)
+- Yaniss Odua — reggae, dancehall; in since 2026-11-30 (#100)
+- Yellowman — dancehall, reggae; in since 2026-11-30 (#100)
+- Zaï — dub, roots; in since 2026-11-30 (#100)
+- Zion Step — reggae; in since 2026-11-30 (#100)
+- Zongo Sound — dub, roots; in since 2026-11-30 (#100)
 
 ## Excluded
 
-(none right now)
+- Los Fastidios — out since 2026-11-30 (#100): Oi!/street punk, ska only as an influence, no horns (criteria.md: punk that uses ska occasionally); shows they only support stay (Café Mokka 23.04.2027)
+- TASHEENO — out since 2026-11-30 (#100): electronic dance/dub crossover («Dance Music inna different style», musicexport.at: Electronic), not from the reggae sound-system scene (criteria.md Dub); Coupole Biel writes «Tacheeno»
 
 ## Suggestions
 
-- 8°6 Crew — ska, found via L'Usine
-- Akeem Garrison — roots, reggae, found via Grabenhalle
-- Basement Roots — reggae, rocksteady, found via Kulturhaus Fruchthof
 - BB House Band — ska, found via Schüür
-- Brain Damage — dub, found via Château Rouge
-- Breakfast Mood — reggae, found via KUFA
-- Cali P — dancehall, reggae, found via Coupole
-- Call Me Malcolm — ska-punk, found via Gaswerk
-- Canastron — ska, rocksteady, found via Royal
-- Channel One Sound System — soundsystem, roots, dub, found via L'Usine
-- De Strangers — roots, dub, found via Ebullition
 - DJ Smo — dancehall, soundsystem, found via Nachtzug
-- Dub Spencer & Trance Hill — dub, reggae, found via Sous Soul
 - Dubioza Kolektiv — ska, reggae, dub, found via Kammgarn
-- Dubkasm — dub, roots, found via L'Usine
-- Elijah Salomon — reggae, roots, found via KUFA
-- Fleuve Congo — ska, reggae, found via Hacienda
-- Goulamas'K — ska-punk, ska, found via L'Usine
-- Jahcoustix — reggae, found via Kulturfabrik Kofmehl
-- Jahneration — reggae, found via Bikini Test
-- Jamaram — reggae, found via Jazzhaus Freiburg
-- Joe Yorke — reggae, rocksteady, dub, found via Sommercasino
-- Jonah Dan — dub, roots, nyabinghi, found via L'Usine
-- Kalles Kaviar — ska, rocksteady, reggae, found via Royal
-- Le Birrette — ska, rocksteady, reggae, found via Oxil
-- Mad Professor — dub, reggae, found via Kaserne
-- Mango Wood — ska, rocksteady, reggae, found via Oxil
-- Marley's Ghost — reggae, roots, found via Gaswerk Eventbar
-- Mortimer — reggae, roots, found via Kammgarn
 - Mother Dubber — dub, found via Kaserne
-- Mr. Williamz — reggae, dancehall, found via L'Usine
-- O.B.F — dub, soundsystem, found via L'Usine
-- Open Season — reggae, ska, rocksteady, found via Schüür
-- Paolo Baldini — dub, reggae, roots, found via Sommercasino
-- Pedestrians — reggae, ska, found via Salzhaus
-- Phenomden — reggae, found via X-TRA
 - Rakoon — dub, found via Bikini Test
-- Ras Sherby — reggae, dub, found via L'Usine
 - Redubtion — dub, soundsystem, found via Fri-Son
-- Refrigerators — ska, found via Jazzhaus Freiburg
-- Root Block Sound — soundsystem, reggae, found via Coupole
 - Santosh Aerthott — ska, rocksteady, found via Mühle Hunziken
-- Sinai Sound System — soundsystem, dub, found via L'Usine
-- Sinsemilia — reggae, ska, found via Château Rouge
 - Sir Jean — dub, found via Château Rouge
-- Skarface — ska-punk, ska, found via L'Usine
-- Soul Explicit — soundsystem, reggae, found via Le Brise Glace
-- Soul Rebel Sound — soundsystem, reggae, dancehall, found via ISC Club
-- Sr. Wilson — reggae, dancehall, dub, found via Sommercasino
-- Steel Alive — dub, found via Le Brise Glace
-- Subsanity Soundsystem — dub, soundsystem, found via Kraftfeld
-- The Busters — ska, found via Jazzhaus Freiburg
 - The Falling Dice — ska-punk, found via Mundwerk
-- The Scrucialists — reggae, roots, dub, found via X-TRA
-- The Slackers — ska, rocksteady, reggae, found via L'Usine
-- The Troublemakers — ska-punk, ska, found via Oxil
-- The Upsessions — ska, rocksteady, reggae, found via Oxil
-- Todos Destinos — ska-punk, found via Ebullition
-- Tryo — reggae, found via Château Rouge
-- Two Tone Club — ska, rocksteady, found via Schüür
-- Tóke — reggae, found via X-TRA
-- Umberto Echo — dub, found via Royal
-- Vanupié — reggae, found via Château Rouge
-- Vibronics — dub, soundsystem, reggae, found via L'Usine
-- Wading Birds Sound System — soundsystem, roots, dub, found via Le Romandie
-- Waskabi — ska, ska-punk, reggae, found via Jazzkantine
-- Zaï — dub, roots, found via Le Romandie
-- Zion Step — reggae, found via Mahogany Hall
 - Skaboom — ska-punk, ska, found via Dynamo
-- Famara — reggae, found via Kulturkarussell Rössli
-- Los Billtones — ska, reggae, found via Albani
 - Golden Roots Soundsystem — soundsystem, roots, dub, found via Cafete
 - Forrest Children Sound System — soundsystem, dancehall, dub, found via Rümpeltum
 - Boundless Vibes Hifi — soundsystem, reggae, found via Kuppel
 - Ironworks Dread — dub, roots, found via Le Groove
 - Radio Rhum Reggae — soundsystem, reggae, dub, found via Bikini Test
-- Queen Omega — reggae, roots, dancehall · No Logo 2026, Reggae Jam 2026, Rototom 2026, Summerjam 2026, Plein-les-Watts 2025, Reeds 2024, Summerjam 2024
-- Burning Spear — roots, reggae · Chiemsee 2026, Mighty Sounds 2026, Plein-les-Watts 2026, Summerjam 2026, Rototom 2025, Reggae Jam 2024
-- Ky-Mani Marley — reggae · Chiemsee 2026, Summerjam 2026, Rototom 2025, Plein-les-Watts 2024, Summerjam 2024
-- Little Lion Sound — soundsystem, reggae, dancehall · Reggae Jam 2026, Ruhr Reggae Summer 2026, Plein-les-Watts 2024, Rototom 2024
-- Mr. Vegas — dancehall, reggae · Chiemsee 2026, Rototom 2026, Summerjam 2025, Plein-les-Watts 2024
-- Romain Virgo — reggae · Ruhr Reggae Summer 2026, Reggae Jam 2024, Rototom 2024, Summerjam 2024
-- Samora — reggae, dancehall · Reeds 2026, Reggae Jam 2026, Summerjam 2026, Reggae Jam 2024, Summerjam 2024
-- Busy Signal — dancehall, reggae · Reggae Jam 2024, Rototom 2024, Summerjam 2024
-- Culture — roots, reggae · Plein-les-Watts 2026, Summerjam 2026, Rototom 2025
-- Etana — reggae · Summerjam 2025, Reggae Jam 2024, Rototom 2024
-- Jah Lil — reggae, roots · Reggae Jam 2024, Rototom 2024, Summerjam 2024
-- Jesse Royal — reggae, roots · Reeds 2025, Rototom 2024, Summerjam 2024
-- Khalia — reggae, dancehall · Reggae Jam 2024, Rototom 2024, Summerjam 2024
 - L'Entourloop — reggae, dub, dancehall · Reeds 2025, Rototom 2025, Summerjam 2024
-- Luciano — roots, reggae · Rototom 2026, Summerjam 2026, Reggae Jam 2024
-- Nattali Rize — reggae · No Logo 2026, Plein-les-Watts 2026, Rototom 2024
-- Pow Pow Movement — soundsystem, dancehall, reggae · Reggae Jam 2026, Ruhr Reggae Summer 2026, Summerjam 2025
-- Protoje — reggae · Rototom 2026, Ruhr Reggae Summer 2026, Summerjam 2026
-- Silly Walks Discotheque — soundsystem, reggae, dancehall · Chiemsee 2026, Reggae Jam 2026, Rototom 2025
-- Spice — dancehall · Chiemsee 2026, Summerjam 2026, Rototom 2025
-- Steel Pulse — roots, reggae · Rototom 2025, Plein-les-Watts 2024, Summerjam 2024
-- Tarrus Riley — reggae · Reeds 2026, Reggae Jam 2026, Rototom 2025
-- Treesha — reggae · Chiemsee 2026, Plein-les-Watts 2026, Summerjam 2026
-- Warrior Sound — soundsystem, dancehall, reggae · Reggae Jam 2026, Ruhr Reggae Summer 2026, Rototom 2025
-- Beenie Man — dancehall · Summerjam 2025, Rototom 2024, Summerjam 2024
-- Julian Marley — reggae · Summerjam 2026, Rototom 2025, Summerjam 2024
-- Lila Iké — reggae · Chiemsee 2026, Summerjam 2026, Summerjam 2024
-- Miwata — reggae · Ruhr Reggae Summer 2026, Summerjam 2025, Summerjam 2024
-- Barrington Levy — reggae, dancehall · Plein-les-Watts 2026, Summerjam 2026
-- Bazil — reggae, dancehall · No Logo 2026, Reggae Jam 2026
-- Charly Black — dancehall · Rototom 2026, Summerjam 2026
-- Collie Buddz — reggae, dancehall · Plein-les-Watts 2024, Summerjam 2024
-- The Congos — roots, reggae · Summerjam 2026, Rototom 2024
-- Eesah — reggae · Reeds 2025, Summerjam 2025
-- General Levy — dancehall · Reggae Jam 2026, Rototom 2024
-- Inner Circle — reggae · Reggae Jam 2026, Summerjam 2025
-- Irie Révoltés — reggae, ska, dancehall · Mighty Sounds 2025, Summerjam 2025
-- Israel Vibration — roots, reggae · Plein-les-Watts 2026, Rototom 2026
-- Johnny Clarke — roots, reggae · Plein-les-Watts 2024, Rototom 2024
-- Kumar Fyah — reggae, roots · Rototom 2025, Summerjam 2025
-- Macka B — reggae, roots · Chiemsee 2026, Rototom 2026
-- Marcus Gad — roots, reggae · No Logo 2026, Rototom 2024
-- Morgan Heritage — reggae, roots · Rototom 2025, Summerjam 2025
-- Nadia McAnuff — roots, reggae · Rototom 2025, Plein-les-Watts 2024
-- Nosliw — reggae, dancehall · Reggae Jam 2026, Summerjam 2026
-- Omar Perry — reggae, dub · Rototom 2026, Plein-les-Watts 2025
-- Original Koffee — reggae · Summerjam 2026, Rototom 2025
-- Samory I — roots, reggae · Reggae Jam 2024, Summerjam 2024
-- Sara Lugo — reggae · Lakesplash 2026, Reggae Jam 2024
-- Shenseea — dancehall · Rototom 2026, Summerjam 2025
-- Sika Rlion — dancehall, reggae · Plein-les-Watts 2025, Rototom 2024
-- Stylo G — dancehall · Reggae Jam 2026, Rototom 2024
-- Third World — reggae · Rototom 2025, Summerjam 2025
-- Tiken Jah Fakoly — reggae · Ruhr Reggae Summer 2026, Rototom 2025
-- Fast Food Orchestra — ska, reggae, rocksteady · Mighty Sounds 2026, Mighty Sounds 2025, Mighty Sounds 2024
-- Alpha Blondy — reggae · Rototom 2026, Rototom 2024
-- Ganjaman — reggae · Reggae Jam 2026, Reggae Jam 2024
-- Iration Steppas — dub, soundsystem · Rototom 2026, Rototom 2025
-- Junior Kelly — reggae, roots · Summerjam 2026, Summerjam 2025
-- Twinkle Brothers — roots, reggae · Rototom 2026, Rototom 2024
 - Peek-A-Boo — ska, found via Kammgarn
 - Roots Treatment — roots, dub, soundsystem, found via Neubad
 - Domb Vibration Sound System — soundsystem, dub, reggae, found via Rocking Chair
-- David Rodigan — soundsystem, reggae, dancehall, found via Alte Kaserne Zürich
-- Joe Ariwa — dub, reggae, found via Alte Kaserne Zürich
 - Mal Élevé — reggae, dancehall, ska, found via Dachstock
-- Prince Jamo — reggae, roots, found via Le Groove
-- Zongo Sound — dub, roots, found via Le Groove
 - Jô — reggae, dancehall, found via Le Rez-Usine
 - Derrick Sound — soundsystem, dancehall, reggae, found via Le Rez-Usine
 - Riders Connection — reggae, found via Schüür
 - Ami Warning — reggae, found via Rössli
-- Collie Herb — reggae, dancehall, found via KultA
-- The Mighty Roots — reggae, found via KultA
 - Curly Bird — reggae, found via KultA
 - Mo'Fyah Sound — soundsystem, reggae, found via KultA
 - Rootical Youths Sound System — soundsystem, roots, dub, found via Ned
-- Nguru — ska, ska-punk, reggae, found via CUADRO22
-- Skassapunka — ska-punk, ska, reggae, found via Sedel
 - Straight Sound — soundsystem, dancehall, found via Le Groove
 - Unity Sound System — soundsystem, dancehall, reggae, found via Le Groove
-- B.I.D Hi-Fi — soundsystem, reggae, ska, found via Jumeaux Jazz Club
-- Supersonic Sound — soundsystem, reggae, found via Jumeaux Jazz Club
 - Camaro Involtaire — ska, found via Jazzhaus Freiburg
 - MAGIC! — reggae, found via Mühle Hunziken
-- Samuel Blaser Routes — ska, reggae, found via Moods
 - Buzz — reggae, found via Moods
-- Yaniss Odua — reggae, dancehall, found via Le Brise Glace
-- Omani Sound System — soundsystem, dub, found via Le Brise Glace
 - Wise Up Hi-Fi — soundsystem, roots, found via Cafete
-- Lyricson — reggae, dancehall, found via Le Météore
-- Manudigital — dancehall, reggae, found via Coupole
 - Famos175 — dub, reggae, found via Cafete
 - Bloody Soundsystem — soundsystem, dub, found via Cafete
-- Bush Doctors Sound System — soundsystem, dub, found via Ned
-- Justice Rivah Sound System — soundsystem, dub, reggae, found via Rümpeltum
-- Atili — dub, found via Gaskessel
-- Bam Bam Soundsystem — soundsystem, dub, found via Gaskessel
 - Quatre in Toulouse — ska, found via Café Mokka
-- Los Fastidios — ska-punk, ska, found via Café Mokka
-- TASHEENO — dub, reggae, found via Coupole
-- Skarabaeus & Ensemble Semblant — reggae, rocksteady, ska, found via Knecht Ruprecht
 - La Substance — reggae, found via Le Brise Glace
-- Richie Campbell — reggae, dancehall, found via Le Rez-Usine
-- Ashkabad — dub, found via Bikini Test
-- Alpha Steppa — dub, found via Bikini Test
-- Nai-Jah — reggae, dub, found via Bikini Test
 - Limitless Soundsystem — soundsystem, reggae, dub, found via Kuppel
 - Claasilisque — dancehall, soundsystem, found via Kuppel
-- Music Monks — reggae, dancehall (Seeed-Tribute), found via Club Vaudeville
-- Clinton Fearon — reggae, roots, found via Noumatrouff
-- The Wailers — reggae · Rototom 2025, Rototom 2024
-- Ammoye — reggae · Reggae Jam 2026
-- Anthony B — reggae, roots · Chiemsee 2026
-- Aswad — reggae · Rototom 2025
-- Babylon Circus — ska, reggae · Mighty Sounds 2025
-- Bad Manners — ska · Rototom 2024
-- Black Uhuru — reggae, dub · Rototom 2024
-- Catbite — ska, ska-punk · Mighty Sounds 2025
-- Chuck Fenda — reggae, dancehall · Lakesplash 2026
-- Dexta Daps — dancehall, reggae · Summerjam 2026
-- DiscoBalls — ska · Mighty Sounds 2026
-- Dub Invaders — reggae · Chiemsee 2026
-- Easy Star All-Stars — reggae, ska, dub · Rototom 2025
-- Echo Minott — reggae, dancehall · Reggae Jam 2026
-- Eek-A-Mouse — reggae, dancehall · Rototom 2025
-- Errol Dunkley — rocksteady, reggae · Reggae Jam 2026
-- Fyahbwoy — reggae · Rototom 2024
-- Green Valley — reggae, dancehall · Rototom 2024
-- Jah9 — roots, reggae, dub · Summerjam 2025
-- Ken Boothe — rocksteady, ska, reggae · Rototom 2025
-- Mad Caddies — ska-punk, reggae · Mighty Sounds 2025
-- Marcia Griffiths — roots, reggae · Rototom 2025
-- Mellow Mood — reggae, dub, rocksteady · Rototom 2025
-- Misty in Roots — roots, reggae · Rototom 2025
-- Morodo — reggae, dancehall, roots · Rototom 2025
-- Naomi Cowan — reggae · Rototom 2024
-- Neville Staple — ska · Chiemsee 2026
-- Panteón Rococó — ska · Mighty Sounds 2024
-- Patrice — reggae · Chiemsee 2026
-- Shaggy — reggae, dancehall · Rototom 2025
-- Skip Marley — reggae · Rototom 2024
-- Sto zvířat — ska, rocksteady, reggae · Mighty Sounds 2024
-- The Aggrolites — reggae, ska · Mighty Sounds 2026
-- The Cimarons — roots, reggae, dub · Rototom 2025
-- The Gladiators — roots, reggae · Rototom 2024
-- The Hotknives — ska · Mighty Sounds 2024
-- The Locos — ska-punk · Mighty Sounds 2024
-- The Meditations — roots, reggae, dub · Rototom 2025
-- The Selecter — ska · Mighty Sounds 2026
-- The Toasters — ska · Mighty Sounds 2025
-- Tribal Seeds — reggae · Rototom 2025
-- Vybz Kartel — dancehall, reggae · Summerjam 2025
-- Yellowman — dancehall, reggae · Lakesplash 2026
