@@ -25,7 +25,10 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - genre chips per show, acts line for multi-band bills, canton coats of arms / country flags
 - "In Kalender" (.ics) and Google Calendar per show. On an iPhone or iPad, online, "In Kalender" opens the
   show's own file `ics/<id>.ics` (a blob download is unreliable in the installed app); offline and everywhere
-  else the page builds the file itself
+  else the page builds the file itself. The data has no end time, so an entry ends by a rule (#97): an
+  all-night show – a start at 22:00 or later, or `type` soundsystem or party – ends at 04:00 the next morning;
+  a start after midnight (00:00–03:59) and every other show last 3 h; a show without a time is all-day. The
+  page, the feeds and the per-show files share it (`src/lib/calendar.js`, `scripts/make_ics.py`)
 - installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
   the exact steps for that browser comes once on the first visit – after the first ★ – and the «App» pill in
   the header opens it any time)
@@ -84,8 +87,9 @@ src/lib/dates.js / regions.js          … the formatters (in the page language)
 src/lib/search.js                      … search folding, aliases, the haystack per show.
 src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
 src/lib/festival.js                    … festival rules: day count, calendar days, ghost months, line-up by day / «Tag offen».
+src/lib/show.js                        … a show's own flags: isSoldOut (#98: the row's «Ausverkauft», a muted Tickets link).
 src/lib/actions.js                     … the row actions (.ics – on an iPhone ics/<id>.ics –, the show link) – rows and the Meine-Shows store use them.
-src/lib/scroll.js                      … scrolls the page makes itself (deep links, view switches, a calendar day).
+src/lib/scroll.js                      … scrolls the page makes itself (deep links, a tab tapped again, a calendar day).
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, star echo); a contract test checks components render them.
 src/lib/share.js                       … copy to the clipboard (1 s timeout), for every copy button (sharing is cut; a test guards it).
@@ -331,7 +335,7 @@ cloud run, also in summer when the cloud run starts at 07:07 (logs in `~/Library
 ### When a run fails
 
 - **Nothing breaks.** A failed run commits nothing; the page keeps showing the last good state
-  («Aktualisiert vor 2 Tagen» in the footer; after three days «Zuletzt aktualisiert am 26. Nov. – manches ist
+  («Aktualisiert vor 2 Tagen» at the list end; after three days «Zuletzt aktualisiert am 26. Nov. – manches ist
   vielleicht nicht mehr aktuell», also above the list). The browser hides past shows anyway.
 - **Where to look:** https://claude.ai/code/routines → routine → last run → log. Or the Mischpult's «Läufe» tab
   (`mischpult.html#laeufe`) if the run got as far as writing `data/runs.json`.
@@ -401,6 +405,7 @@ make harvest      # suggest bands from festival line-ups
 | `canton`     | yes           | Canton code (`ZH`) or country code `D`, `F`, `I`, `A`, `FL` for nearby places abroad |
 | `url`        | no            | Event page                                                                           |
 | `tickets`    | no            | Ticket shop link                                                                     |
+| `sold_out`   | no            | `true` when the ticket or event page says sold out; absent = on sale, never `false`  |
 | `source_url` | for `scraper` | Page where the show was found                                                        |
 | `lat`, `lon` | no            | Coordinates (from the venue), both or none                                           |
 | `type`       | no            | Event type, one slug from `data/types.json`; with `end_date` only `festival`         |
@@ -413,6 +418,12 @@ show that has none. A human may set it by hand (a sound night with live MCs, a p
 scraper never changes or removes an existing `type`. A show without it stays valid – the page derives the type
 from the title. A range entry (`end_date`) can only be a `festival`.
 
+`sold_out` is optional and only ever `true`: the scraper sets it when the show's ticket or event page says
+sold out («ausverkauft», «complet», «sold out») and drops the field once that page sells tickets again; a
+run that did not open either page leaves it as it is. The word never goes into the `title`. The page then
+says «Ausverkauft» / «Complet» / «Sold out» in the row, and the Tickets link stays (waiting lists, resale)
+but is no longer the green call to action. «Letzte Tickets» / «low tickets» is not sold out.
+
 `data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
 "Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,
 `maps` tells the scraper what the slug covers. `family` groups the genres into the styles Reggae · Dub · Ska: a
@@ -422,7 +433,8 @@ family is a genre whose own family is itself (`reggae`, `dub`, `ska`), every oth
 `data/types.json` (human-owned, the same shape): `{ "note": "…", "types": [ { "slug": "soundsystem", "label":
 "Soundsystem & DJ", "maps": "sound-system session, selecta, DJ set, sound clash" } ] }` with the four types
 `concert` (Konzert), `soundsystem` (Soundsystem & DJ), `party` (Party) and `festival` (Festival), in filter
-order. The feeds (`make_ics.py`) add a show's `type` to its `CATEGORIES`.
+order. The feeds (`make_ics.py`) add a show's `type` to its `CATEGORIES`; a `soundsystem` or `party` show's
+calendar entry runs to 04:00 the next morning (#97).
 
 `data/venues.json`: `{ "venues": { "Dachstock": { "city": "Bern", "canton": "BE", "lat": 46.953, "lon": 7.4407,
 "url": "https://www.dachstock.ch/events", "scrape": true, "checked": "2026-10-15", "hint": "…" } } }` –
@@ -513,7 +525,7 @@ The agenda speaks German, French and English (story #48); the owners' console (`
 `review.html` only redirect there) and the stickers stay German.
 
 - **Which language:** `?lang=fr|en|de` (the hreflang alternates in `index.html`) → the visitor's choice in
-  the DE · FR · EN switch (footer bar, saved in jahStore under `lang`) → on the first visit the first of the
+  the DE · FR · EN switch (Info sheet, saved in jahStore under `lang`) → on the first visit the first of the
   browser's languages (`navigator.languages`, in its order) that is `de*`, `fr*` or `en*` – «it-CH, en-GB» gets
   English → German. The URL hash (filters, show links) never
   carries the language, so every link works in every language.

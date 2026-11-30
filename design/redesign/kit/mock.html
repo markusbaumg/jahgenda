@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Jahgenda redesign mock</title>
+<!--
+  Static mock of the redesign target (PLAN §3 wireframes, §5 ideas, §5.7 words), NOT the app.
+  shoot.cjs injects today's data/shows.json, data/genres.json and the query decides the screen:
+    ?s=<state>&lang=de|en&mode=browser|app|safari|inapp&os=ios|android&stamp=<ISO>&img=<path to public/img/>
+  Leaflet (Karte only) comes from unpkg; the tiles are OpenStreetMap's, as in the app.
+-->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<style>
+:root {
+  color-scheme: dark;
+  --bg:#14110e; --surface:#221c17; --surface-2:#2a2219; --line:#766759; --line-soft:#2e2822;
+  --text:#f3ead8; --muted:#bcae98; --faint:#7d7060;
+  --red:#d8342f; --gold:#f2b632; --green:#1e8f4e; --red-text:#ff7a6e; --green-text:#4fd08a;
+  --on-gold:#14110e; --on-green:#041008; --on-red:#fffaf5;
+  --gold-tint: rgba(242,182,50,.14);
+  --font-display: JahDisplay, Impact, "Arial Narrow Bold", sans-serif;
+  --safe-top: 0px; --safe-bottom: 0px; --chrome-top: 0px; --chrome-bottom: 0px;
+  --bar: 48px; --tabs: 56px; --col: 600px;
+}
+html.sa { --safe-top: 47px; --safe-bottom: 34px; }
+html.safari { --chrome-bottom: 64px; --safe-bottom: 0px; }
+html.android { --safe-top: 28px; --safe-bottom: 16px; }
+/* An in-app browser (Instagram …) draws the system status bar and its own bar above the page. */
+html.inapp { --chrome-top: 91px; --safe-top: 0px; }
+html.inapp.android { --chrome-top: 76px; --safe-top: 0px; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
+body { min-height: 100vh; }
+button { font: inherit; color: inherit; }
+.app { max-width: var(--col); margin: 0 auto; position: relative; min-height: 100vh; padding-top: var(--chrome-top); padding-bottom: calc(var(--tabs) + var(--safe-bottom) + var(--chrome-bottom) + 8px); }
+@media (min-width: 700px) { body { background: #0d0b09; } .app { background: var(--bg); box-shadow: 0 0 0 1px var(--line-soft); } }
+/* device chrome that is not the page: status bar, in-app browser bar, iOS 26 Safari's bottom bar */
+.statusbar { height: var(--safe-top); overflow: hidden; background: var(--bg); position: sticky; top: var(--chrome-top); z-index: 30; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px 10px 34px; font-weight: 650; font-size: 15px; }
+html.android .statusbar { padding: 0 16px 6px; font-size: 13px; align-items: center; }
+.statusbar svg { height: 12px; }
+.inapp-chrome { position: fixed; top: 0; left: 0; right: 0; height: var(--chrome-top); z-index: 80; background: #f4f1ec; color: #1c1c1c; display: flex; flex-direction: column; }
+.inapp-chrome .sys { flex: 1; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 28px 10px 34px; font: 650 15px system-ui, sans-serif; }
+html.android .inapp-chrome .sys { align-items: center; padding: 0 16px; font-size: 13px; }
+.inapp-chrome .sys svg { height: 12px; }
+.inappbar { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; font: 600 15px/1 system-ui, sans-serif; border-bottom: 1px solid #ddd6cc; }
+html.android .inappbar { height: 48px; }
+.inappbar small { display: block; font-weight: 400; font-size: 11px; color: #666; margin-top: 2px; text-align: center; }
+.inappbar .more { font-size: 18px; letter-spacing: 1px; padding: 5px 8px; border-radius: 10px; box-shadow: 0 0 0 3px var(--gold); }
+.topstripe { position: absolute; top: 0; left: 0; right: 0; z-index: 5; }
+.safaribar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--chrome-bottom); z-index: 80; background: #0b0a09; display: flex; align-items: center; gap: 10px; padding: 6px 14px 14px; }
+.safaribar .b { width: 44px; height: 44px; border-radius: 22px; background: #2b2b2d; color: #eee; display: grid; place-items: center; font-size: 20px; }
+.safaribar .url { flex: 1; height: 44px; border-radius: 22px; background: #2b2b2d; color: #eee; display: flex; align-items: center; justify-content: center; font: 500 16px system-ui, sans-serif; }
+.safaribar .more { box-shadow: 0 0 0 2px #0b0a09, 0 0 0 4px var(--gold); letter-spacing: 1px; }
+.stripe { display: flex; height: 4px; } .stripe i { flex: 1; } .stripe i:nth-child(1){background:var(--red)} .stripe i:nth-child(2){background:var(--gold)} .stripe i:nth-child(3){background:var(--green)}
+/* header: lockup, «App» pill (browser only), «ⓘ Info» (A8), tagline as shipped (#77), slogan */
+.head { padding: 24px 16px 14px; }
+.head-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.logo { display: flex; align-items: baseline; gap: 10px; margin: 0; font-family: var(--font-display); font-weight: 400; font-size: min(38.4px, calc((100vw - 166px) / 5.25)); line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.logo img { width: 1em; height: 1em; border-radius: .2em; align-self: center; }
+.logo .g { color: var(--gold); }
+.hbtns { display: flex; gap: 6px; flex: none; }
+.pill { display: inline-flex; align-items: center; gap: 5px; height: 34px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.pill.apppill { border-color: var(--gold); }
+.pill svg { width: 17px; height: 17px; }
+.tag { margin: 10px 0 0; font-size: 13px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.dots { display: inline-flex; gap: 3px; margin: 0 4px; } .dots i { width: 4px; height: 4px; border-radius: 50%; background: var(--red); } .dots i:nth-child(2){background:var(--gold)} .dots i:nth-child(3){background:var(--green)}
+.slogan { margin: 8px 0 0; font-size: 15px; color: var(--muted); }
+/* the one sticky filter line (48 px): Suche · Wann · Wo · Was */
+.fbar { position: sticky; top: calc(var(--chrome-top) + var(--safe-top)); z-index: 20; background: var(--bg); height: var(--bar); display: flex; align-items: center; gap: 6px; padding: 0 16px; border-bottom: 1px solid var(--line-soft); }
+.fbar.stuck { box-shadow: 0 6px 12px rgba(0,0,0,.35); }
+.chip { height: 38px; border-radius: 19px; border: 1px solid var(--line); background: none; color: var(--text); font-weight: 600; font-size: 15px; padding: 0 12px; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; flex: none; min-width: 0; }
+.chip svg { width: 17px; height: 17px; flex: none; }
+.chip .car { color: var(--muted); font-size: 10px; flex: none; }
+.chip .val { overflow: hidden; text-overflow: ellipsis; }
+.chip.on { background: var(--gold); color: var(--on-gold); border-color: var(--gold); flex: 0 1 auto; }
+.chip.on.keep { flex-shrink: 0; }
+.chip.icon { width: 38px; padding: 0; justify-content: center; }
+.chip.on .car { color: var(--on-gold); }
+.resline { padding: 8px 16px; font-size: 14px; color: var(--muted); border-bottom: 1px solid var(--line-soft); line-height: 1.5; }
+.resline b { color: var(--text); }
+.resline a { color: var(--gold); text-decoration: none; font-weight: 700; white-space: nowrap; }
+.note-line { padding: 12px 16px 0; font-size: 14px; color: var(--muted); display: flex; gap: 8px; align-items: flex-start; }
+.note-line svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--gold); }
+/* list */
+.month { padding: 22px 16px 6px; display: flex; align-items: baseline; gap: 8px; }
+.month h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 30px; line-height: 1; color: var(--gold); text-transform: uppercase; }
+.month span { font-weight: 700; letter-spacing: .12em; color: var(--muted); font-size: 14px; }
+.mrule { height: 3px; margin: 0 16px 4px; background: linear-gradient(90deg,var(--red) 33.3%,var(--gold) 33.3% 66.6%,var(--green) 66.6%); }
+.daystrip { position: sticky; top: calc(var(--chrome-top) + var(--safe-top) + var(--bar)); z-index: 10; background: var(--bg); height: 32px; display: flex; align-items: center; gap: 6px; padding: 0 16px; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); border-bottom: 1px solid var(--line-soft); }
+.daystrip .we { color: var(--red-text); }
+.daystrip .wk { margin-left: auto; color: var(--red-text); font-size: 11px; }
+.row { display: block; position: relative; padding: 10px 40px 11px 16px; border-bottom: 1px solid var(--line-soft); color: inherit; text-decoration: none; }
+.row .t { font-size: 16px; font-weight: 650; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.row .m { margin-top: 3px; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.row .m time { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.row .m .v { overflow: hidden; text-overflow: ellipsis; }
+.crest { width: 13px; height: 16px; flex: 0 0 auto; object-fit: contain; vertical-align: -2px; }
+.row .a { margin-top: 2px; font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.kind { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); border: 1px solid rgba(242,182,50,.55); border-radius: 4px; padding: 1px 5px; flex: 0 0 auto; }
+.kind.party { color: var(--text); border-color: var(--line); }
+.kind.festival { background: var(--gold); color: var(--on-gold); border-color: var(--gold); }
+.chev { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 22px; }
+.row.plan::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 4px; border-radius: 0 3px 3px 0; background: var(--gold); }
+.row.plan .t::after { content: " ✓"; color: var(--gold); }
+.row.fest { margin: 8px 12px; border: 0; border-radius: 10px; background: var(--surface); padding-top: 14px; overflow: hidden; }
+.row.fest::after { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: linear-gradient(90deg,var(--red) 33.3%,var(--gold) 33.3% 66.6%,var(--green) 66.6%); }
+.endline { text-align: center; color: var(--muted); font-size: 14px; padding: 28px 16px 14px; line-height: 1.9; }
+.endline a { color: var(--gold); font-weight: 700; text-decoration: none; }
+.endline .st { color: var(--faint); font-size: 13px; }
+/* tab bar: Liste · Karte · Kalender · Mein Plan */
+.tabs { position: fixed; bottom: var(--chrome-bottom); left: 0; right: 0; margin: 0 auto; max-width: var(--col); z-index: 40; display: flex; justify-content: center; background: var(--bg); border-top: 1px solid var(--line-soft); padding-bottom: var(--safe-bottom); }
+.tabs nav { display: flex; width: 100%; max-width: var(--col); }
+.tabs .tb { flex: 1; min-width: 0; height: var(--tabs); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; color: var(--muted); font-size: 11.5px; font-weight: 650; position: relative; white-space: nowrap; }
+.tabs .tb svg { width: 24px; height: 24px; }
+.tabs .tb.on { color: var(--gold); }
+.tabs .tb.on::before { content: ""; position: absolute; top: 0; left: 28%; right: 28%; height: 3px; border-radius: 0 0 3px 3px; background: var(--gold); }
+.tabs .tb .n { position: absolute; top: 5px; left: calc(50% + 7px); min-width: 17px; height: 17px; border-radius: 9px; background: var(--gold); color: var(--on-gold); font-size: 11px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; }
+/* sheets: bottom sheet on a phone, centred dialog (max 480 px) on desktop */
+.scrim { position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 50; }
+.sheet { position: fixed; left: 0; right: 0; bottom: var(--chrome-bottom); z-index: 60; margin: 0 auto; max-width: var(--col); background: var(--surface); border-radius: 16px 16px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.5); max-height: calc(100vh - var(--chrome-top) - var(--chrome-bottom) - var(--safe-top) - 10px); display: flex; flex-direction: column; }
+.sh-top { padding: 8px 16px 0; flex: none; }
+.sh-body { padding: 0 16px 8px; overflow: auto; flex: 1 1 auto; min-height: 0; }
+.sh-foot { padding: 10px 16px calc(14px + var(--safe-bottom)); flex: none; border-top: 1px solid var(--line-soft); }
+.sh-foot.plain { border-top: 0; padding-top: 0; }
+.sh-body:last-child { padding-bottom: calc(14px + var(--safe-bottom)); }
+@media (min-width: 700px) { .sheet { bottom: auto; top: 50%; transform: translateY(-50%); border-radius: 16px; max-width: 480px; max-height: 86vh; } .grab { display: none; } }
+.grab { width: 40px; height: 5px; border-radius: 3px; background: var(--line); margin: 0 auto 6px; }
+.sh-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 4px; }
+.sh-head h3 { margin: 0; font-size: 20px; line-height: 1.25; }
+.x { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: var(--muted); font-size: 24px; flex: none; }
+.opt { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 8px 0; border-bottom: 1px solid var(--line-soft); font-size: 17px; }
+.opt .l small { color: var(--muted); font-size: 14px; font-weight: 400; }
+.opt .towns { display: block; color: var(--muted); font-size: 13.5px; font-weight: 400; margin-top: 1px; }
+.opt .c { color: var(--muted); font-size: 15px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.opt.on { color: var(--gold); font-weight: 700; }
+.opt.on .c::after { content: "  ✓"; color: var(--gold); }
+.opt.dim, .opt.dim .c, .opt.dim small, .opt.dim .towns { color: var(--faint); }
+.mrow { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--line-soft); }
+.mrow .lab { font-size: 17px; flex: none; }
+.mrow .track { display: flex; gap: 8px; overflow: hidden; flex: 1; min-width: 0; -webkit-mask-image: linear-gradient(90deg, #000 80%, transparent); mask-image: linear-gradient(90deg, #000 80%, transparent); }
+.mrow .chip { height: 40px; }
+.mrow .more { color: var(--muted); flex: none; }
+.lnk { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 50px; border-bottom: 1px solid var(--line-soft); color: var(--text); font-size: 16px; }
+.lnk .g { color: var(--muted); flex: none; }
+.lnk.gold, .lnk.gold .g { color: var(--gold); }
+.grp { margin: 14px 0 6px; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pills .chip { height: 44px; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 6px; height: 50px; padding: 0 10px; border-radius: 12px; border: 1px solid var(--line); background: none; color: var(--text); font-weight: 700; font-size: 15.5px; width: 100%; white-space: nowrap; }
+.btn.pri { background: var(--gold); border-color: var(--gold); color: var(--on-gold); }
+.btn.green { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.btn.on { border-color: var(--gold); color: var(--gold); background: var(--gold-tint); }
+.btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.d-when { font-size: 14px; font-weight: 750; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.d-title { font-size: 22px; line-height: 1.22; font-weight: 800; margin: 4px 0 6px; }
+.d-venue { color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.d-acts { margin: 10px 0 2px; font-size: 15px; }
+.d-genres { font-size: 14px; color: var(--muted); }
+.fnote { margin: 12px 0 2px; font-size: 13.5px; color: var(--muted); }
+/* install sheet (K) */
+.ihead { display: flex; gap: 12px; align-items: center; }
+.ihead img { width: 48px; height: 48px; border-radius: 11px; flex: none; }
+.lead { margin: 10px 0 4px; font-size: 16px; }
+.steps { margin: 6px 0 0; padding: 0; list-style: none; counter-reset: s; }
+.steps li { counter-increment: s; position: relative; padding: 10px 0 10px 40px; font-size: 16px; line-height: 1.45; border-bottom: 1px solid var(--line-soft); }
+.steps li::before { content: counter(s); position: absolute; left: 0; top: 9px; width: 28px; height: 28px; border-radius: 14px; background: var(--gold); color: var(--on-gold); font-weight: 800; display: grid; place-items: center; font-size: 14px; }
+.steps .sub { display: block; color: var(--muted); font-size: 14.5px; margin-top: 3px; }
+.glyph { display: inline-grid; place-items: center; min-width: 28px; height: 22px; padding: 0 4px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--line); vertical-align: -4px; margin: 0 2px; font-weight: 800; letter-spacing: 1px; font-size: 13px; line-height: 1; }
+.glyph svg { width: 16px; height: 16px; }
+.tip { margin: 12px 0 2px; font-size: 14.5px; color: var(--muted); }
+.toast { position: fixed; left: 16px; right: 16px; bottom: calc(var(--tabs) + var(--safe-bottom) + var(--chrome-bottom) + 10px); z-index: 45; max-width: 568px; margin: 0 auto; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 13px 14px; font-size: 15px; box-shadow: 0 8px 24px rgba(0,0,0,.45); }
+/* calendar (H) */
+.cal { padding: 10px 12px 4px; }
+.cal-h { display: flex; justify-content: space-between; align-items: center; padding: 0 2px 6px; }
+.cal-h h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 28px; color: var(--gold); text-transform: uppercase; }
+.ib { width: 44px; height: 44px; border-radius: 22px; border: 1px solid var(--line); background: none; color: var(--text); display: grid; place-items: center; font-size: 20px; }
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+.grid .wd { font-size: 11px; font-weight: 800; color: var(--muted); padding: 4px 0; letter-spacing: .08em; }
+.grid .wd.we { color: var(--red-text); }
+.grid .d { height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.grid .d.out { color: var(--faint); }
+.grid .d.we { color: var(--red-text); }
+.grid .d::after { content: ""; width: 6px; height: 6px; border-radius: 3px; margin-top: 3px; }
+.grid .d.has::after { background: var(--gold); }
+.grid .d.sel { background: var(--gold); color: var(--on-gold); }
+.grid .d.sel::after { background: var(--on-gold); }
+.grid .d.today { box-shadow: inset 0 0 0 2px var(--muted); }
+.dayline { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line-soft); border-bottom: 1px solid var(--line-soft); font-weight: 700; font-size: 15px; }
+.dayline a { color: var(--gold); text-decoration: none; font-weight: 700; white-space: nowrap; }
+/* map (I) */
+#map { height: calc(100vh - var(--chrome-top) - var(--safe-top) - 4px - var(--bar) - var(--tabs) - var(--safe-bottom) - var(--chrome-bottom)); background: var(--surface); }
+.leaflet-tile-pane { filter: brightness(.75) contrast(1.1) saturate(.8); }
+.leaflet-container { font: inherit; }
+.pin-icon, .cluster-icon { background: none; border: 0; }
+.pin-icon svg { display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.pin-icon b { position: absolute; top: -6px; right: -9px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #f3ead8; color: #14110e; font-size: 11px; font-weight: 800; line-height: 15px; text-align: center; border: 2px solid #14110e; }
+.cluster-icon { display: grid; place-items: center; }
+.cluster-icon span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #14110e; border: 3px solid var(--gold); box-shadow: 0 0 0 2px #14110e, 0 2px 4px rgba(0,0,0,.6); }
+.cluster-icon b { color: #f3ead8; font-size: 13.5px; font-weight: 800; }
+.leaflet-control-attribution { background: rgba(20,17,14,.8) !important; color: var(--muted) !important; font-size: 10px !important; }
+.leaflet-control-attribution a { color: var(--muted) !important; }
+.leaflet-bar { border: 1px solid var(--line) !important; box-shadow: none !important; }
+.leaflet-bar a { width: 40px !important; height: 40px !important; line-height: 40px !important; background: var(--surface) !important; color: var(--text) !important; border-color: var(--line-soft) !important; }
+/* Mein Plan (G) */
+.ph { padding: 8px 16px 4px; }
+.ph h2 { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 32px; text-transform: uppercase; line-height: 1.1; }
+.ph h2 .g { color: var(--gold); }
+.ph p { margin: 4px 0 0; color: var(--muted); font-size: 14.5px; }
+.card { margin: 12px 16px; background: var(--surface); border-radius: 12px; padding: 12px 14px 6px; border-left: 4px solid var(--gold); }
+.card .cd { font-size: 13px; font-weight: 800; color: var(--gold); text-transform: uppercase; letter-spacing: .06em; }
+.card .t { font-size: 17px; font-weight: 750; margin: 4px 0 2px; line-height: 1.25; }
+.card .m { color: var(--muted); font-size: 14.5px; display: flex; gap: 6px; align-items: center; }
+.card .btn { height: 44px; font-size: 14.5px; }
+.card .rm { display: flex; justify-content: flex-end; }
+.card .rm span { color: var(--muted); font-size: 14.5px; font-weight: 650; padding: 12px 0 8px 16px; }
+.plan-note { margin: 4px 16px 0; color: var(--muted); font-size: 14px; }
+.empty { text-align: center; padding: 34px 28px; color: var(--muted); }
+.empty svg { width: 46px; height: 46px; color: var(--gold); }
+.empty b { display: block; color: var(--text); font-size: 18px; margin: 10px 0 6px; }
+.empty p { margin: 8px 0 0; font-size: 15.5px; }
+/* Info sheet (J) */
+.installcard { margin: 8px 0 4px; padding: 12px; border-radius: 12px; background: var(--gold-tint); border: 1px solid rgba(242,182,50,.45); display: flex; gap: 12px; align-items: center; }
+.installcard img { width: 44px; height: 44px; border-radius: 10px; }
+.installcard b { display: block; }
+.installcard span { color: var(--muted); font-size: 14px; }
+.installcard .go { margin-left: auto; color: var(--gold); font-weight: 700; font-size: 14.5px; white-space: nowrap; }
+.about { text-align: center; }
+.about h4 { font-size: 13px; letter-spacing: .1em; text-transform: uppercase; color: var(--gold); margin: 20px 0 16px; display: flex; align-items: center; gap: 10px; justify-content: center; }
+.about h4::after { content: ""; width: 42px; height: 3px; background: linear-gradient(90deg,var(--red) 33.3%,var(--gold) 33.3% 66.6%,var(--green) 66.6%); }
+.about img { width: 128px; height: 128px; border-radius: 50%; object-fit: cover; border: 2px solid var(--gold); box-shadow: 0 0 0 4px var(--surface),0 0 0 6px var(--green),0 0 0 8px var(--surface),0 0 0 10px var(--red); display: block; margin: 0 auto; }
+.about .hd { font-size: 19px; font-weight: 800; margin: 20px 0 4px; }
+.about p { text-align: left; color: var(--muted); font-size: 15px; line-height: 1.5; margin: 10px 0; }
+.about .made { text-align: center; color: var(--text); }
+.about .made .heart { color: var(--red-text); }
+.lang { display: flex; gap: 6px; }
+.lang .chip { height: 44px; min-width: 48px; justify-content: center; }
+.lnk .sub { display: block; color: var(--muted); font-size: 14px; }
+.lnk a, .mail { color: var(--gold); text-decoration: none; font-weight: 650; }
+.stamp { text-align: center; color: var(--muted); font-size: 13.5px; padding: 14px 0 4px; }
+</style>
+</head>
+<body>
+<div class="app" id="app"></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+"use strict";
+const P = new URLSearchParams(location.search);
+const S = P.get("s") || "list";
+const L10N = P.get("lang") || "de";
+const MODE = P.get("mode") || "browser"; // browser (App pill) | app (installed) | safari (iOS 26 bar drawn) | inapp
+const OS = P.get("os") || "ios";
+const IMG = P.get("img") || "../../../public/img/";
+const TODAY = "2026-11-30";
+const DATA = window.JAH || { shows: [], genres: [], updated: "" };
+const STAMP = P.get("stamp") || DATA.updated;
+const root = document.documentElement;
+root.lang = L10N === "en" ? "en-GB" : "de-CH";
+const desktop = innerWidth >= 700;
+if (!desktop) root.classList.add(OS === "android" ? "android" : "sa");
+if (MODE === "safari") root.classList.add("safari");
+if (MODE === "inapp") root.classList.add("inapp");
+document.head.insertAdjacentHTML("beforeend", `<style>@font-face { font-family: JahDisplay; src: url("${IMG}fonts/jahdisplay.woff2") format("woff2"); }</style>`);
+
+/* ---------- words (PLAN §5.7; install words as shipped in S1, src/i18n) ---------- */
+const W = {
+  de: {
+    tabs: ["Liste", "Karte", "Kalender", "Mein Plan"], info: "Info", app: "App", country: "Schweiz",
+    slogan: "Jah weiss, wo's lauft.", search: "Suche", when: "Wann", where: "Wo", what: "Was",
+    weekend: "Dieses Wochenende", weekendShort: "Wochenende", with: "mit", lineup: "Line-up folgt",
+    end: (n) => `Das sind alle ${n} Shows.`, aboutLink: "Über Jahgenda · Kontakt ›",
+    today: (t) => `Aktualisiert heute um ${t}`, stale: (d) => `Zuletzt aktualisiert am ${d} – manches ist vielleicht nicht mehr aktuell`,
+    shows: (n) => `${n} ${n === 1 ? "Show" : "Shows"}`, reset: "Zurücksetzen",
+    whenQ: "Wann?", whereQ: "Wo?", whatQ: "Was?", wAll: "Alle kommenden Shows", wToday: "Heute", w30: "Nächste 30 Tage",
+    until: (d) => `bis ${d}`, month: "Monat", pickDay: "Bestimmter Tag? Im Kalender wählen",
+    allCH: "Ganze Schweiz",
+    regions: { zuerich: "Zürich", bern: "Bern & Solothurn", basel: "Basel & Aargau", zentral: "Zentralschweiz", ost: "Ostschweiz", romandie: "Romandie", tessin: "Tessin" },
+    art: "Art", stil: "Stil", all: "Alle",
+    kinds: { concert: "Konzert", soundsystem: "Soundsystem & DJ", party: "Party", festival: "Festival" },
+    tag: { soundsystem: "Soundsystem", party: "Party", festival: "Festival" }, days: (n) => `${n} Tage`,
+    showN: (n) => `${n} Shows anzeigen`,
+    tickets: "Tickets ↗", infos: "Infos ↗", plan: "＋ In meinen Plan", planned: "✓ In deinem Plan", cal: "In meinen Kalender",
+    organiser: "Infos beim Veranstalter", share: "Teilen", onMap: "Auf der Karte zeigen",
+    foot: "Von KI gesammelt – bitte beim Veranstalter prüfen.", standFoot: (d) => `Stand ${d} – `,
+    planHead: ["Mein ", "Plan"], planCount: (n, app) => `${n} Shows · nur in ${app ? "dieser App" : "diesem Browser"}`,
+    remove: "Entfernen", inDays: (n) => (n === 0 ? "Heute" : n === 1 ? "Morgen" : `In ${n} Tagen`),
+    safariNote: "Gespeichert in Safari – die installierte App hat ihren eigenen Plan.",
+    emptyTitle: "Noch nichts geplant.", emptyText: "Tippe in der Liste auf eine Show und dann auf «＋ In meinen Plan».",
+    emptyApp: "Was du im Browser geplant hast, bleibt im Browser.",
+    calDay: (d, n) => `${d} · ${n} Shows`, wholeMonth: "✕ Ganzer Monat",
+    infoTitle: "Jahgenda", card: "Jahgenda als App", cardSub: "Eigenes Icon, geht auch offline", cardGo: "So geht's ›",
+    aboutTitle: "Über Jahgenda", aboutHead: "Für die Reggae-Community. Von uns.",
+    p1: "Hallo zäme, wir sind Kusi und Seraina. Die Reggae-Szene schenkt uns seit Jahren die besten Abende: gute Musik, gute Leute, gute Vibes. Irgendwann haben wir uns gefragt, warum man ewig suchen muss, um zu wissen, wo am Wochenende was läuft. Jetzt steht es hier: alle Reggae-, Dub- und Ska-Shows der Schweiz an einem Ort, gratis, ohne Login, ohne Werbung. Je mehr Leute den Weg in die Clubs finden, desto länger bleibt unsere Szene lebendig.",
+    p2: "Das Sammeln übernehmen KI-Agenten für uns, jede Nacht. Sie sind fleissig, aber nicht unfehlbar – wirf vor der Show kurz einen Blick auf die Seite des Clubs. Fehlt eine Show oder stimmt etwas nicht? Schreib uns, wir freuen uns über jeden Tipp.",
+    made: 'Mit <span class="heart">♥</span> gemacht – ein Herzensprojekt von Kusi &amp; Seraina',
+    subscribe: "Kalender abonnieren", subscribeSub: "Apple/Outlook · Google · Adresse kopieren",
+    missing: "Show fehlt oder falsch?", language: "Sprache",
+    iTitle: "Jahgenda als App aufs iPhone", iTitleAndroid: "Jahgenda als App",
+    iLead: "Eigenes Icon, ganzer Bildschirm, geht auch offline.", iInSafari: "So geht's in Safari:",
+    iStepMore: "Tippe unten rechts auf {more}, dann auf Teilen {share}",
+    iRescueMore: "Kein {more} unten rechts? Öffne jahgenda.ch zuerst in Safari.",
+    iStepAdd: "Wähle «Zum Home-Bildschirm» {add}", iStepAddHint: "(evtl. etwas nach unten scrollen)",
+    iStepWebApp: "«Als Web-App öffnen» an lassen und oben rechts «Hinzufügen» tippen",
+    iTip: "Tipp: zuerst installieren, dann planen – was du in Safari planst, kommt nicht mit in die App.",
+    iInappIos: "Hier drin geht das nicht. Tippe auf {more} und dann «In Safari öffnen».",
+    iInappAndroid: "Hier drin geht das nicht. Tippe auf {menu} und dann «In Chrome öffnen».",
+    iAndroid: "Jahgenda als App – eigenes Icon, geht auch offline.",
+    later: "Später", ok: "Verstanden", install: "Installieren", copy: "Link kopieren",
+    toast: "Jederzeit wieder: oben auf «App» tippen.", inappLabel: "In-App-Browser",
+    dow: ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"],
+    mon: ["Jan.", "Feb.", "März", "Apr.", "Mai", "Juni", "Juli", "Aug.", "Sept.", "Okt.", "Nov.", "Dez."],
+    monL: ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"],
+    monChip: ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"],
+    wd: ["MO", "DI", "MI", "DO", "FR", "SA", "SO"],
+  },
+  en: {
+    tabs: ["List", "Map", "Calendar", "My plan"], info: "Info", app: "App", country: "Switzerland",
+    slogan: "Jah knows where it's at.", search: "Search", when: "When", where: "Where", what: "What",
+    weekend: "This weekend", weekendShort: "Weekend", with: "with", lineup: "Line-up to follow",
+    end: (n) => `That's all ${n} shows.`, aboutLink: "About · Contact ›",
+    today: (t) => `Updated today at ${t}`, stale: (d) => `Last updated on ${d} – some details may be out of date`,
+    shows: (n) => `${n} ${n === 1 ? "show" : "shows"}`, reset: "Reset",
+    whenQ: "When?", whereQ: "Where?", whatQ: "What?", wAll: "All upcoming shows", wToday: "Today", w30: "Next 30 days",
+    until: (d) => `until ${d}`, month: "Month", pickDay: "A specific day? Pick it in the calendar",
+    allCH: "All of Switzerland",
+    regions: { zuerich: "Zurich", bern: "Bern & Solothurn", basel: "Basel & Aargau", zentral: "Central Switzerland", ost: "Eastern Switzerland", romandie: "Romandy", tessin: "Ticino" },
+    art: "Type", stil: "Style", all: "All",
+    kinds: { concert: "Concert", soundsystem: "Sound system & DJ", party: "Party", festival: "Festival" },
+    tag: { soundsystem: "Sound system", party: "Party", festival: "Festival" }, days: (n) => `${n} days`,
+    showN: (n) => `Show ${n} shows`,
+    tickets: "Tickets ↗", infos: "Info ↗", plan: "＋ Add to my plan", planned: "✓ In your plan", cal: "Add to calendar",
+    organiser: "More info from the organiser", share: "Share", onMap: "Show on map",
+    foot: "Collected by AI – please check with the organiser.", standFoot: (d) => `As of ${d} – `,
+    planHead: ["My ", "plan"], planCount: (n, app) => `${n} shows · only in this ${app ? "app" : "browser"}`,
+    remove: "Remove", inDays: (n) => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`),
+    safariNote: "Saved in Safari – the installed app keeps its own plan.",
+    emptyTitle: "Nothing planned yet.", emptyText: "Tap a show in the list, then “＋ Add to my plan”.",
+    emptyApp: "What you planned in the browser stays in the browser.",
+    calDay: (d, n) => `${d} · ${n} shows`, wholeMonth: "✕ Whole month",
+    infoTitle: "Jahgenda", card: "Jahgenda as an app", cardSub: "Its own icon, works offline too", cardGo: "How ›",
+    aboutTitle: "About Jahgenda", aboutHead: "For the reggae community. From us.",
+    p1: "Hi everyone, we're Kusi and Seraina. For years, the reggae scene has given us our best nights out: good music, good people, good vibes. At some point we wondered why it takes ages to find out what's on at the weekend. Now it's all here: every reggae, dub and ska show in Switzerland in one place – free, no login, no ads. The more people find their way into the clubs, the longer our scene stays alive.",
+    p2: "The collecting is done for us by AI agents, every night. They work hard, but they're not perfect – have a quick look at the club's page before you go. Missing a show, or something's not right? Write to us – every tip helps.",
+    made: 'Made with <span class="heart">♥</span> – a passion project by Kusi &amp; Seraina',
+    subscribe: "Subscribe to the calendar", subscribeSub: "Apple/Outlook · Google · Copy address",
+    missing: "Show missing or wrong?", language: "Language",
+    iTitle: "Get Jahgenda as an app on your iPhone", iTitleAndroid: "Jahgenda as an app",
+    iLead: "Its own icon, full screen, works offline too.", iInSafari: "Here's how in Safari:",
+    iStepMore: "Tap {more} at the bottom right, then Share {share}",
+    iRescueMore: "No {more} at the bottom right? Open jahgenda.ch in Safari first.",
+    iStepAdd: "Choose “Add to Home Screen” {add}", iStepAddHint: "(you may have to scroll down a little)",
+    iStepWebApp: "Leave “Open as Web App” on and tap “Add” at the top right",
+    iTip: "Tip: install first, then plan – what you plan in Safari doesn't come along into the app.",
+    iInappIos: "This doesn't work in here. Tap {more}, then “Open in Safari”.",
+    iInappAndroid: "This doesn't work in here. Tap {menu}, then “Open in Chrome”.",
+    iAndroid: "Jahgenda as an app – its own icon, works offline too.",
+    later: "Later", ok: "Got it", install: "Install", copy: "Copy link",
+    toast: "Any time: tap “App” at the top.", inappLabel: "In-app browser",
+    dow: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+    mon: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    monL: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+    monChip: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+    wd: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"],
+  },
+};
+const T = W[L10N];
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+/* ---------- dates (EN «Fri 4 Dec», never numeric) ---------- */
+const d = (iso) => new Date(iso + "T12:00:00");
+const addDays = (iso, n) => { const x = d(iso); x.setDate(x.getDate() + n); return x.toISOString().slice(0, 10); };
+const dayDiff = (a, b) => Math.round((d(b) - d(a)) / 864e5);
+const dayLabel = (iso, withDow = true) => {
+  const x = d(iso), w = withDow ? T.dow[x.getDay()] + " " : "";
+  return L10N === "en" ? `${w}${x.getDate()} ${T.mon[x.getMonth()]}` : `${w}${x.getDate()}. ${T.mon[x.getMonth()]}`;
+};
+const rangeLabel = (a, b) => {
+  const x = d(a), y = d(b), same = x.getMonth() === y.getMonth();
+  if (L10N === "en") return `${T.dow[x.getDay()]} ${x.getDate()}${same ? "" : " " + T.mon[x.getMonth()]} – ${T.dow[y.getDay()]} ${y.getDate()} ${T.mon[y.getMonth()]}`;
+  return `${T.dow[x.getDay()]} ${x.getDate()}.${same ? "" : " " + T.mon[x.getMonth()]}–${T.dow[y.getDay()]} ${y.getDate()}. ${T.mon[y.getMonth()]}`;
+};
+const stampDate = STAMP.slice(0, 10), stampTime = STAMP.slice(11, 16);
+const stale = dayDiff(stampDate, TODAY) > 3;
+const stampText = stale ? T.stale(dayLabel(stampDate, false)) : T.today(stampTime);
+// The coming weekend: Mon–Thu → the next Fr–So; Fr–So → today to Sunday (PLAN §5.4).
+const dowToday = d(TODAY).getDay();
+const WE_FROM = dowToday >= 1 && dowToday <= 4 ? addDays(TODAY, 5 - dowToday) : TODAY;
+const WE_TO = addDays(TODAY, (7 - dowToday) % 7);
+const UNTIL30 = addDays(TODAY, 29);
+const isWeekendDay = (iso) => iso >= WE_FROM && iso <= WE_TO;
+
+/* ---------- type (PLAN §5.2, title-only rules), style family (data/genres.json), region (§5.3) ---------- */
+const FEST = /\b(festival|open ?air|weekender)\b/i;
+const PARTY = /\b(after)?part(y|ies)\b|soir[ée]e|clubnacht|dancehall (mood|night)|\bbash\b/i;
+const SOUND = /sound ?system|selecta|hi-?fi\b|sound ?clash|\bdjs?\b|dub (club|arena|session)|rub-?a-?dub/i;
+function typeOf(s) {
+  if (["concert", "soundsystem", "party", "festival"].includes(s.type)) return s.type;
+  const t = s.title, g = s.genres || [];
+  if (s.end_date || g.includes("festival") || FEST.test(t)) return "festival";
+  if (PARTY.test(t)) return "party";
+  if (SOUND.test(t) || (g.includes("soundsystem") && !/\blive\b/i.test(t))) return "soundsystem";
+  return "concert";
+}
+const FAMILY = Object.fromEntries(DATA.genres.filter((g) => g.family).map((g) => [g.slug, g.family]));
+const GLABEL = Object.fromEntries(DATA.genres.map((g) => [g.slug, g.label]));
+const CANTON_REGION = { ZH: "zuerich", BE: "bern", SO: "bern", BS: "basel", BL: "basel", AG: "basel", LU: "zentral", ZG: "zentral", SZ: "zentral", UR: "zentral", OW: "zentral", NW: "zentral", SG: "ost", TG: "ost", SH: "ost", AR: "ost", AI: "ost", GL: "ost", GR: "ost", GE: "romandie", VD: "romandie", NE: "romandie", JU: "romandie", FR: "romandie", VS: "romandie", TI: "tessin" };
+// The plan's town table, plus Mulhouse / Saint-Louis / Weil am Rhein next to Basel (owner call taken in the PR).
+const ABROAD_TOWN = { "Freiburg im Breisgau": "basel", "Lörrach": "basel", "Weil am Rhein": "basel", "Mulhouse": "basel", "Saint-Louis": "basel", "Konstanz": "ost", "Lindau": "ost", "Bregenz": "ost", "Dornbirn": "ost", "Feldkirch": "ost", "Vaduz": "ost", "Schaan": "ost", "Annemasse": "romandie", "Annecy": "romandie", "Évian": "romandie", "Como": "tessin" };
+const ABROAD_CODE = { D: "basel", A: "ost", FL: "ost", F: "romandie", I: "tessin" };
+const regionOf = (s) => CANTON_REGION[s.canton] || ABROAD_TOWN[s.city] || ABROAD_CODE[s.canton] || "?";
+const SHORT_TOWN = { "Freiburg im Breisgau": "Freiburg i. Br.", "Biel/Bienne": "Biel" };
+
+const shows = DATA.shows
+  .filter((s) => (s.end_date || s.date) >= TODAY)
+  .map((s) => ({ ...s, kind: typeOf(s), region: regionOf(s), fams: [...new Set((s.genres || []).map((g) => FAMILY[g]).filter(Boolean))] }))
+  .sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")) || a.title.localeCompare(b.title));
+const PLAN = new Set(shows.filter((s) => /^15 Years Dubtopia$/.test(s.title) || /Goulamas'K/.test(s.title)).map((s) => s.id));
+const appMode = MODE === "app";
+const planShown = S === "planempty" ? [] : shows.filter((s) => PLAN.has(s.id));
+const byId = (re) => shows.find((s) => re.test(s.title));
+const overlaps = (s, a, b) => s.date <= b && (s.end_date || s.date) >= a;
+const count = (f) => shows.filter(f).length;
+
+/* ---------- icons ---------- */
+const svg = (p, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${p}</svg>`;
+const ico = {
+  list: svg('<path d="M8 6h13M8 12h13M8 18h13M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+  map: svg('<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/>'),
+  cal: svg('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>'),
+  plan: svg('<path d="M5 21V4h11l-1.5 4L16 12H5"/>'),
+  info: svg('<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/>'),
+  search: svg('<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', 'stroke-width="2.4"'),
+  clock: svg('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
+  share: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M12 2 7.5 6.5l1.4 1.4L11 5.8V15h2V5.8l2.1 2.1 1.4-1.4zM5 10h4v2H7v9h10v-9h-2v-2h4v13H5z"/></svg>',
+  add: '<svg viewBox="0 0 24 24"><path fill="currentColor" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm0 2v14h14V5zm6 3h2v3h3v2h-3v3h-2v-3H8v-2h3z"/></svg>',
+};
+const crest = (c) => `<img class="crest" src="${IMG}cantons/${c}.svg" alt="">`;
+const glyphs = { more: '<span class="glyph">•••</span>', menu: '<span class="glyph">⋮</span>', share: `<span class="glyph">${ico.share}</span>`, add: `<span class="glyph">${ico.add}</span>` };
+const rich = (s) => esc(s).replace(/\{(more|menu|share|add)\}/g, (_, k) => glyphs[k]);
+
+/* ---------- building blocks ---------- */
+function chrome() {
+  let out = "";
+  if (desktop) return out;
+  out += `<div class="statusbar"><span>9:41</span>${SYS}</div>`;
+  return out;
+}
+const SYS = '<svg viewBox="0 0 70 12" fill="currentColor"><rect x="0" y="7" width="3" height="5" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/><path d="M33 3.5a10 10 0 0 1 13 0l-1.6 1.7a7.6 7.6 0 0 0-9.8 0zM35.6 6.4a6 6 0 0 1 7.8 0l-1.6 1.7a3.6 3.6 0 0 0-4.6 0zM39.5 11.5l-1.8-1.8a2.6 2.6 0 0 1 3.6 0z"/><rect x="51" y="1" width="16" height="10" rx="3" fill="none" stroke="currentColor" stroke-width="1.2"/><rect x="53" y="3" width="12" height="6" rx="1.5"/><rect x="68" y="4" width="1.6" height="4" rx=".8"/></svg>';
+const stripe = () => `<div class="stripe"><i></i><i></i><i></i></div>`;
+function header() {
+  const showApp = !appMode && !desktop; // desktop: only after Chrome/Edge offered install
+  return `<header class="head"><div class="head-row"><h1 class="logo"><img src="${IMG}logo/jahgenda.svg" alt=""><span>Jah<span class="g">genda</span></span></h1>
+  <div class="hbtns">${showApp ? `<span class="pill apppill">${T.app}</span>` : ""}<span class="pill">${ico.info}${T.info}</span></div></div>
+  <p class="tag">Reggae<span class="dots"><i></i><i></i><i></i></span>Dub<span class="dots"><i></i><i></i><i></i></span>Ska<span class="dots"><i></i><i></i><i></i></span>${T.country}</p>
+  <p class="slogan">${esc(T.slogan)}</p></header>`;
+}
+function fbar(o = {}) {
+  const c = (label, val, keep) => val ? `<span class="chip on${keep ? " keep" : ""}"><span class="val">${esc(val)}</span><span class="car">▾</span></span>` : `<span class="chip">${label}<span class="car">▾</span></span>`;
+  const set = o.wann || o.wo || o.was;
+  return `<div class="fbar${o.stuck ? " stuck" : ""}">${set ? `<span class="chip icon" aria-label="${T.search}">${ico.search}</span>` : `<span class="chip">${ico.search}${T.search}</span>`}${o.noWann ? "" : c(T.when, o.wann, true)}${c(T.where, o.wo)}${c(T.what, o.was)}</div>`;
+}
+function rowHtml(s) {
+  const fest = s.kind === "festival";
+  const days = s.end_date ? dayDiff(s.date, s.end_date) + 1 : 0;
+  const tag = s.kind !== "concert" ? `<span class="kind ${s.kind}">${T.tag[s.kind]}${days ? " · " + T.days(days) : ""}</span>` : "";
+  const acts = (s.acts || []).filter((a) => !s.title.toLowerCase().includes(a.toLowerCase()));
+  const a = acts.length ? `<div class="a">${T.with} ${esc(acts.slice(0, 2).join(", "))}${acts.length > 2 ? " +" + (acts.length - 2) : ""}</div>` : fest && s.end_date ? `<div class="a">${T.lineup}</div>` : "";
+  return `<a class="row${PLAN.has(s.id) ? " plan" : ""}${fest && s.end_date ? " fest" : ""}" href="#" data-date="${s.date}"><div class="t">${esc(s.title)}</div><div class="m">${tag}${s.time ? `<time>${s.time}</time>·` : ""}<span class="v">${esc(s.venue)}, ${esc(s.city)}</span>${crest(s.canton)}</div>${a}<span class="chev">›</span></a>`;
+}
+function dayStrip(s) {
+  const x = d(s.date);
+  let label;
+  if (s.end_date) {
+    const y = d(s.end_date);
+    label = L10N === "en" ? `${T.dow[x.getDay()]}–${T.dow[y.getDay()]} ${x.getDate()}–${y.getDate()} ${T.mon[y.getMonth()]}` : `${T.dow[x.getDay()]}–${T.dow[y.getDay()]} ${x.getDate()}.–${y.getDate()}. ${T.mon[y.getMonth()]}`;
+  } else {
+    const we = [5, 6, 0].includes(x.getDay());
+    label = `<span class="${we ? "we" : ""}">${T.dow[x.getDay()]}</span> ${L10N === "en" ? `${x.getDate()} ${T.mon[x.getMonth()]}` : `${x.getDate()}. ${T.mon[x.getMonth()]}`}`;
+  }
+  const n = dayDiff(TODAY, s.date);
+  const fresh = n === 0 ? T.wToday : "";
+  return `<div class="daystrip" data-day="${s.date}">${label}${fresh ? ` · ${fresh}` : ""}${isWeekendDay(s.date) ? `<span class="wk">${T.weekend}</span>` : ""}</div>`;
+}
+function listHtml(list, { months = true, strips = true } = {}) {
+  let out = "", lastM = "", lastD = "";
+  for (const s of list) {
+    const x = d(s.date), m = s.date.slice(0, 7);
+    if (months && m !== lastM) { out += `<div class="month"><h2>${T.monL[x.getMonth()]}</h2><span>${x.getFullYear()}</span></div><div class="mrule"></div>`; lastM = m; lastD = ""; }
+    const key = s.date + (s.end_date || "");
+    if (key !== lastD) { if (strips) out += dayStrip(s); lastD = key; }
+    out += rowHtml(s);
+  }
+  return out;
+}
+const endline = (n) => `<div class="endline">${T.end(n)}<br><a href="#">${T.aboutLink}</a><br><span class="st">${esc(stampText)}</span></div>${stripe()}`;
+const tabs = (on) => `<div class="tabs"><nav>${[["list", ico.list], ["map", ico.map], ["cal", ico.cal], ["plan", ico.plan]].map(([k, i], n) =>
+  `<div class="tb ${k === on ? "on" : ""}">${i}${T.tabs[n]}${k === "plan" && planShown.length ? `<span class="n">${planShown.length}</span>` : ""}</div>`).join("")}</nav></div>`;
+const sheet = (top, body, foot = "", footPlain = false) => `<div class="scrim"></div><div class="sheet" role="dialog"><div class="sh-top"><div class="grab"></div>${top}</div><div class="sh-body">${body}</div>${foot ? `<div class="sh-foot${footPlain ? " plain" : ""}">${foot}</div>` : ""}</div>`;
+const sheetHead = (title) => `<div class="sh-head"><h3>${title}</h3><button class="x" aria-label="✕">✕</button></div>`;
+const staleNote = () => stale ? `<div class="note-line">${ico.clock}<span>${esc(stampText)}</span></div>` : "";
+
+/* ---------- sheets ---------- */
+function wannSheet() {
+  const months = [...new Set(shows.map((s) => s.date.slice(0, 7)))];
+  const opt = (label, sub, n, on) => `<div class="opt ${on ? "on" : ""} ${n === 0 ? "dim" : ""}"><div class="l">${label}${sub ? ` <small>· ${sub}</small>` : ""}</div><span class="c">${n}</span></div>`;
+  return sheet(sheetHead(T.whenQ),
+    opt(T.wAll, "", shows.length, true) +
+    opt(T.wToday, dayLabel(TODAY), count((s) => overlaps(s, TODAY, TODAY))) +
+    opt(T.weekend, rangeLabel(WE_FROM, WE_TO), count((s) => overlaps(s, WE_FROM, WE_TO))) +
+    opt(T.w30, T.until(dayLabel(UNTIL30)), count((s) => overlaps(s, TODAY, UNTIL30))) +
+    `<div class="mrow"><span class="lab">${T.month}</span><div class="track">${months.map((m) => `<span class="chip">${T.monChip[+m.slice(5) - 1]}</span>`).join("")}</div><span class="more">→</span></div>` +
+    `<div class="lnk gold" style="border:0"><span>${T.pickDay}</span><span class="g">›</span></div>`);
+}
+function towns(r) {
+  const c = new Map();
+  for (const s of shows.filter((x) => x.region === r)) c.set(s.city, (c.get(s.city) || 0) + 1);
+  const abroad = new Set(shows.filter((s) => !CANTON_REGION[s.canton]).map((s) => s.city));
+  const ranked = [...c.entries()].sort((a, b) => b[1] - a[1]).map(([t]) => t);
+  const home = ranked.filter((t) => !abroad.has(t)), away = ranked.filter((t) => abroad.has(t));
+  const pick = away.length ? [...home.slice(0, 3), away[0]] : home.slice(0, 4);
+  return pick.map((t) => SHORT_TOWN[t] || t).join(", ");
+}
+function woSheet() {
+  return sheet(sheetHead(T.whereQ),
+    `<div class="opt on"><div class="l">${T.allCH}</div><span class="c">${shows.length}</span></div>` +
+    Object.entries(T.regions).map(([k, l]) => { const n = count((s) => s.region === k); return `<div class="opt ${n ? "" : "dim"}"><div class="l">${l}<span class="towns">${esc(towns(k))}</span></div><span class="c">${n}</span></div>`; }).join(""));
+}
+function wasSheet(sel = {}) {
+  const pool = shows.filter((s) => (!sel.kind || s.kind === sel.kind) && (!sel.fam || s.fams.includes(sel.fam)));
+  const chip = (label, n, on) => `<span class="chip ${on ? "on" : ""}">${label}${n === undefined ? "" : ` <span class="car" style="font-size:13px">${n}</span>`}</span>`;
+  return sheet(sheetHead(T.whatQ),
+    `<div class="grp">${T.art}</div><div class="pills">${chip(T.all, undefined, !sel.kind)}${Object.entries(T.kinds).map(([k, l]) => chip(l, count((s) => s.kind === k && (!sel.fam || s.fams.includes(sel.fam))), sel.kind === k)).join("")}</div>
+     <div class="grp">${T.stil}</div><div class="pills">${chip(T.all, undefined, !sel.fam)}${[["reggae", "Reggae"], ["dub", "Dub"], ["ska", "Ska"]].map(([k, l]) => chip(l, count((s) => s.fams.includes(k) && (!sel.kind || s.kind === sel.kind)), sel.fam === k)).join("")}</div>`,
+    `<button class="btn pri">${T.showN(pool.length)}</button>`, true);
+}
+function showSheet(s) {
+  const planned = PLAN.has(s.id);
+  const days = s.end_date ? dayDiff(s.date, s.end_date) + 1 : 0;
+  const when = [s.end_date ? rangeLabel(s.date, s.end_date) : dayLabel(s.date), s.time].filter(Boolean).join(" · ");
+  const tag = s.kind !== "concert" ? `<span>·</span><span class="kind ${s.kind}">${T.tag[s.kind]}${days ? " · " + T.days(days) : ""}</span>` : "";
+  const primary = s.tickets ? T.tickets : T.infos;
+  const orgRow = s.tickets && s.url && s.url !== s.tickets; // hidden when it equals the primary button's URL
+  const top = `<div class="sh-head"><div class="d-when">${when}${tag}</div><button class="x">✕</button></div>`;
+  const body = `<div class="d-title">${esc(s.title)}</div><div class="d-venue">${esc(s.venue)}, ${esc(s.city)} ${crest(s.canton)}</div>
+    ${(s.acts || []).length ? `<div class="d-acts">${esc(s.acts.join(" · "))}</div>` : ""}<div class="d-genres">${s.genres.filter((g) => g !== "festival").map((g) => GLABEL[g]).join(" · ")}</div>
+    <div style="margin-top:14px"><button class="btn green">${primary}</button></div>
+    <div class="btns"><button class="btn ${planned ? "on" : ""}">${planned ? T.planned : T.plan}</button><button class="btn">${T.cal}</button></div>
+    <div style="margin-top:6px">${orgRow ? `<div class="lnk"><span>${T.organiser}</span><span class="g">↗</span></div>` : ""}<div class="lnk"><span>${T.share}</span><span class="g" style="width:18px;height:18px;display:inline-block">${ico.share}</span></div><div class="lnk"><span>${T.onMap}</span><span class="g">›</span></div></div>
+    <p class="fnote">${stale ? esc(T.standFoot(dayLabel(stampDate, false))) : ""}${T.foot}</p>`;
+  return sheet(top, body);
+}
+function installSheet(kind) {
+  const android = kind === "android" || kind === "inapp-android";
+  const icon = `${IMG}icons/icon-192.png`;
+  const top = `<div class="sh-head"><div class="ihead"><img src="${icon}" alt=""><h3>${android ? T.iTitleAndroid : T.iTitle}</h3></div><button class="x">✕</button></div>`;
+  let body = "", foot = `<div class="btns" style="margin:0"><button class="btn">${T.later}</button>`;
+  if (kind === "ios") {
+    body = `<p class="lead">${T.iLead} ${T.iInSafari}</p><ol class="steps">
+      <li>${rich(T.iStepMore)}<span class="sub">${rich(T.iRescueMore)}</span></li>
+      <li>${rich(T.iStepAdd)}<span class="sub">${T.iStepAddHint}</span></li>
+      <li>${esc(T.iStepWebApp)}</li></ol><p class="tip">${esc(T.iTip)}</p>`;
+    foot += `<button class="btn pri">${T.ok}</button></div>`;
+  } else if (kind === "inapp-ios" || kind === "inapp-android") {
+    body = `<p class="lead" style="margin-bottom:12px">${rich(kind === "inapp-ios" ? T.iInappIos : T.iInappAndroid)}</p>`;
+    foot += `<button class="btn pri">${T.copy}</button></div>`;
+  } else {
+    body = `<p class="lead" style="margin-bottom:12px">${esc(T.iAndroid)}</p>`;
+    foot += `<button class="btn pri">${T.install}</button></div>`;
+  }
+  return sheet(top, body, foot);
+}
+function infoSheet() {
+  const body = `${appMode ? "" : `<div class="installcard"><img src="${IMG}icons/icon-192.png" alt=""><div><b>${T.card}</b><span>${T.cardSub}</span></div><span class="go">${T.cardGo}</span></div>`}
+    <section class="about"><h4>${T.aboutTitle}</h4><img src="${IMG}about.jpg" alt=""><div class="hd">${T.aboutHead}</div><p>${esc(T.p1)}</p><p>${esc(T.p2)}</p><p class="made">${T.made}</p></section>
+    <div class="lnk"><span>${T.subscribe}<span class="sub">${T.subscribeSub}</span></span><span class="g">›</span></div>
+    <div class="lnk"><span>${T.missing}<span class="sub"><a class="mail" href="#">info@jahgenda.ch</a></span></span><span class="g"></span></div>
+    <div class="lnk"><span>${T.language}</span><span class="lang">${["DE", "FR", "EN"].map((l) => `<span class="chip ${l.toLowerCase() === L10N ? "on" : ""}">${l}</span>`).join("")}</span></div>
+    <div class="stamp">${esc(stampText)}</div>`;
+  return sheet(sheetHead(T.infoTitle), body);
+}
+
+/* ---------- screens ---------- */
+const app = document.getElementById("app");
+let html = chrome() + (MODE === "inapp" ? `<div class="inapp-chrome"><div class="sys"><span>9:41</span>${SYS}</div><div class="inappbar"><span>✕</span><span>jahgenda.ch<small>${T.inappLabel}</small></span><span class="more">${OS === "android" ? "⋮" : "•••"}</span></div></div>` : "");
+const topStripe = () => (desktop ? "" : stripe()); // desktop: the stripe runs the full width (below)
+let after = MODE === "safari" ? `<div class="safaribar"><span class="b">‹</span><span class="url">jahgenda.ch</span><span class="b more">•••</span></div>` : "";
+let tab = "list";
+const LIST_STATES = ["list", "scrolled", "end", "stale", "filtered", "filtered3", "wann", "wo", "was", "detail", "detail-noticket", "detail-planned", "detail-party", "install", "inapp", "inapp-android", "android", "toast", "info", "info-end"];
+if (LIST_STATES.includes(S)) {
+  let list = shows, fb = {}, res = "";
+  if (S === "filtered" || S === "filtered3") {
+    list = shows.filter((s) => overlaps(s, WE_FROM, WE_TO) && s.region === "bern" && (S === "filtered" || s.kind === "soundsystem"));
+    fb = { wann: T.weekendShort, wo: T.regions.bern, was: S === "filtered3" ? T.tag.soundsystem : "" };
+    res = `<div class="resline"><b>${T.shows(list.length)}</b> · ${rangeLabel(WE_FROM, WE_TO)} · ${T.regions.bern}${S === "filtered3" ? " · " + T.kinds.soundsystem : ""} · <a href="#">${T.reset}</a></div>`;
+  }
+  html += topStripe() + header() + fbar(fb) + res + staleNote() + listHtml(list) + endline(list.length);
+  if (S === "wann") after += wannSheet();
+  if (S === "wo") after += woSheet();
+  if (S === "was") after += wasSheet();
+  if (S === "detail") after += showSheet(byId(/^Elijah Salomon/));
+  if (S === "detail-noticket") after += showSheet(byId(/^Famos175/));
+  if (S === "detail-planned") after += showSheet(byId(/^15 Years Dubtopia/));
+  if (S === "detail-party") after += showSheet(byId(/^K\.O\.S Crew/));
+  if (S === "install") after += installSheet("ios");
+  if (S === "inapp") after += installSheet("inapp-ios");
+  if (S === "inapp-android") after += installSheet("inapp-android");
+  if (S === "android") after += installSheet("android");
+  if (S === "toast") after += `<div class="toast" role="status">${esc(T.toast)}</div>`;
+  if (S === "info" || S === "info-end") after += infoSheet();
+} else if (S === "cal") {
+  tab = "cal";
+  const M = P.get("month") || "2026-12", PICK = P.get("day") || "2026-12-12";
+  const first = d(M + "-01"), lead = (first.getDay() + 6) % 7, cells = [];
+  for (let i = lead; i > 0; i--) { const iso = addDays(M + "-01", -i); cells.push({ iso, out: true }); }
+  for (let i = 1; i <= 31; i++) { const iso = `${M}-${String(i).padStart(2, "0")}`; if (d(iso).getMonth() !== first.getMonth()) break; cells.push({ iso }); }
+  while (cells.length % 7) cells.push({ iso: addDays(cells[cells.length - 1].iso, 1), out: true });
+  const grid = cells.map(({ iso, out }) => {
+    const dw = d(iso).getDay(), has = !out && shows.some((s) => overlaps(s, iso, iso));
+    const past = iso < TODAY;
+    return `<div class="d ${out || past ? "out" : ""} ${has ? "has" : ""} ${!out && [0, 6].includes(dw) ? "we" : ""} ${iso === PICK ? "sel" : ""} ${iso === TODAY ? "today" : ""}">${d(iso).getDate()}</div>`;
+  }).join("");
+  const sel = shows.filter((s) => overlaps(s, PICK, PICK));
+  html += topStripe() + header() + fbar({ noWann: true }) + `<div class="cal"><div class="cal-h"><button class="ib">‹</button><h2>${T.monL[first.getMonth()]} ${first.getFullYear()}</h2><button class="ib">›</button></div>
+    <div class="grid">${T.wd.map((w, i) => `<div class="wd ${i > 4 ? "we" : ""}">${w}</div>`).join("")}${grid}</div></div>` + staleNote() +
+    `<div class="dayline" style="margin-top:10px"><span>${T.calDay(dayLabel(PICK), sel.length)}</span><a href="#">${T.wholeMonth}</a></div>` + listHtml(sel, { months: false, strips: false });
+} else if (S === "map") {
+  tab = "map";
+  html += topStripe() + fbar() + `<div id="map"></div>`;
+} else if (S === "plan" || S === "planempty") {
+  tab = "plan";
+  const cards = planShown.map((s) => {
+    const x = d(s.date);
+    return `<div class="card"><div class="cd">${T.inDays(dayDiff(TODAY, s.date))} · ${dayLabel(s.date)}${s.time ? " · " + s.time : ""}</div><div class="t">${esc(s.title)}</div><div class="m">${esc(s.venue)}, ${esc(s.city)} ${crest(s.canton)}</div>
+      <div class="btns">${s.tickets ? `<button class="btn green">${T.tickets}</button>` : `<button class="btn green">${T.infos}</button>`}<button class="btn">${T.cal}</button></div><div class="rm"><span>${T.remove}</span></div></div>`;
+  }).join("");
+  html += topStripe() + header() + `<div class="ph"><h2>${T.planHead[0]}<span class="g">${T.planHead[1]}</span></h2>${planShown.length ? `<p>${T.planCount(planShown.length, appMode)}</p>` : ""}</div>` +
+    (planShown.length ? cards + (!appMode && OS === "ios" && !desktop ? `<p class="plan-note">${T.safariNote}</p>` : "")
+      : `<div class="empty">${ico.plan}<b>${T.emptyTitle}</b><p>${T.emptyText}</p>${appMode ? `<p>${T.emptyApp}</p>` : ""}</div>`);
+}
+app.innerHTML = html + tabs(tab) + after;
+if (desktop) document.body.insertAdjacentHTML("afterbegin", `<div class="topstripe">${stripe()}</div>`);
+
+/* ---------- after paint: scroll positions, the map ---------- */
+window.__ready = Promise.all([...document.images].map((i) => i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; })).concat(document.fonts.ready)).then(async () => {
+  const stuckTop = () => document.querySelector(".fbar").getBoundingClientRect().height + parseFloat(getComputedStyle(root).getPropertyValue("--safe-top")) + parseFloat(getComputedStyle(root).getPropertyValue("--chrome-top") || 0);
+  if (S === "scrolled") { const el = document.querySelector('.daystrip[data-day="2026-12-05"]'); scrollTo(0, el.getBoundingClientRect().top + scrollY - stuckTop()); document.querySelector(".fbar").classList.add("stuck"); }
+  if (S === "end") scrollTo(0, document.body.scrollHeight);
+  if (S === "cal" && !desktop) { scrollTo(0, document.querySelector(".fbar").getBoundingClientRect().top + scrollY - stuckTop() + document.querySelector(".fbar").getBoundingClientRect().height); document.querySelector(".fbar").classList.add("stuck"); }
+  if (S === "info-end") { const b = document.querySelector(".sh-body"); b.scrollTop = b.scrollHeight; }
+  if (S === "map") await drawMap();
+});
+function drawMap() {
+  const PIN_PATH = "M14 1C7 1 1.5 6.5 1.5 13.5c0 9.5 12.5 25 12.5 25s12.5-15.5 12.5-25C26.5 6.5 21 1 14 1z";
+  let seq = 0;
+  const pinSvg = (fest) => { const id = "p" + ++seq; return `<svg viewBox="0 0 28 40" width="28" height="40"><clipPath id="${id}"><path d="${PIN_PATH}"/></clipPath><g clip-path="url(#${id})"><rect width="28" height="12" fill="#d8342f"/><rect y="12" width="28" height="9" fill="#f2b632"/><rect y="21" width="28" height="20" fill="#1e8f4e"/></g><path d="${PIN_PATH}" fill="none" stroke="#14110e" stroke-width="2"/>${fest ? '<circle cx="14" cy="13.5" r="6.5" fill="#14110e"/><circle cx="14" cy="13.5" r="4" fill="#f2b632"/>' : '<circle cx="14" cy="13.5" r="5.5" fill="#14110e"/>'}</svg>`; };
+  const map = L.map("map", { zoomControl: false, attributionControl: true, zoomSnap: 1, fadeAnimation: false, zoomAnimation: false, markerZoomAnimation: false });
+  L.control.zoom({ position: "bottomright" }).addTo(map);
+  const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: '<a href="https://leafletjs.com">Leaflet</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  map.attributionControl.setPrefix(false);
+  const venues = new Map();
+  for (const s of shows) { const k = s.venue + "|" + s.city; if (!venues.has(k)) venues.set(k, { lat: s.lat, lon: s.lon, n: 0, fest: false, swiss: !!CANTON_REGION[s.canton] }); const v = venues.get(k); v.n++; v.fest ||= s.kind === "festival"; }
+  const pins = [...venues.values()];
+  // Framed on the Swiss venues as in the app; whole zoom steps here (a half step leaves hairline tile seams in a screenshot).
+  map.fitBounds(pins.filter((p) => p.swiss).map((p) => [p.lat, p.lon]), { padding: [12, 12], maxZoom: 12 });
+  const z = map.getZoom(), groups = [];
+  for (const p of [...pins].sort((a, b) => b.n - a.n)) { const px = map.project([p.lat, p.lon], z); const g = groups.find((x) => x.px.distanceTo(px) < 50); if (g) g.m.push(p); else groups.push({ px, m: [p] }); }
+  for (const g of groups) {
+    if (g.m.length === 1) { const p = g.m[0]; L.marker([p.lat, p.lon], { icon: L.divIcon({ className: "pin-icon", html: pinSvg(p.fest) + (p.n > 1 ? `<b>${p.n}</b>` : ""), iconSize: [28, 40], iconAnchor: [14, 39] }) }).addTo(map); continue; }
+    const n = g.m.reduce((a, p) => a + p.n, 0), lat = g.m.reduce((a, p) => a + p.lat, 0) / g.m.length, lon = g.m.reduce((a, p) => a + p.lon, 0) / g.m.length;
+    L.marker([lat, lon], { icon: L.divIcon({ className: "cluster-icon", html: `<span><b>${n}</b></span>`, iconSize: [44, 44], iconAnchor: [22, 40] }), zIndexOffset: 500 }).addTo(map);
+  }
+  return new Promise((r) => { tiles.once("load", () => setTimeout(r, 800)); setTimeout(r, 10000); });
+}
+</script>
+</body>
+</html>

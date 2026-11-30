@@ -10,6 +10,7 @@
   import { createFlasher } from "../stores/feedback.svelte.js";
   import { highlighted } from "../stores/reveal.svelte.js";
   import { showUrl as linkOf, saveIcs } from "../lib/actions.js";
+  import { isSoldOut } from "../lib/show.js";
   // Line-up block (festival-spec.md §3.1): with more than 5 acts (festival or not) the acts line shows
   // the first 4 and Lineup.svelte holds the rest. A festival without acts says «Line-up folgt».
   import Lineup from "./festival/Lineup.svelte";
@@ -26,6 +27,8 @@
 
   const url = $derived(safeUrl(s.url));
   const tickets = $derived(safeUrl(s.tickets));
+  // Sold out (#98): the word leads the meta line, the Tickets link stays but loses its green.
+  const soldOut = $derived(isSoldOut(s));
   const q = $derived(agenda.filters.q.trim().toLowerCase());
   const mark = $derived(mine.mark(s.id));
   const starWord = $derived(mine.starWord(s.id));
@@ -125,7 +128,7 @@
 <li
   class="show{s._past ? ' past' : ''}{s._end ? ' festival' : ''}{mark ? ` ${mark}` : ''}{index < 10
     ? ' enter'
-    : ''}{isHighlighted ? ' highlight' : ''}"
+    : ''}{isHighlighted ? ' highlight' : ''}{soldOut ? ' sold-out' : ''}"
   id={s.id}
   data-id={s.id}
   style="--i: {Math.min(index, 9)}"
@@ -150,9 +153,9 @@
       <p class="acts none">{t("lineup.soon")}</p>
     {/if}
     <p class="meta">
-      {#if nDays}<span class="ndays">{t("n.days", { n: nDays })}</span>{" · "}{/if}{#if s.time}<time
-          >{s.time}</time
-        >{" · "}{/if}{#if venueUrl}<a
+      {#if soldOut}<span class="sold-out-word">{t("row.soldOut")}</span>{" · "}{/if}{#if nDays}<span
+          class="ndays">{t("n.days", { n: nDays })}</span
+        >{" · "}{/if}{#if s.time}<time>{s.time}</time>{" · "}{/if}{#if venueUrl}<a
           class="venue-link"
           href={venueUrl}
           target="_blank"
@@ -239,7 +242,7 @@
           href={tickets}
           target="_blank"
           rel="noopener"
-          aria-label={t("row.ticketsAria", { title: s.title })}
+          aria-label={t("row.ticketsAria", { title: soldOut ? `${s.title} (${t("row.soldOut")})` : s.title })}
           title={t("row.ticketsTitle")}
           ><Icon name="ticket" /><span class="lbl">{t("row.tickets")}</span>{@render extNote()}</a
         >{/if}{#if url}<a

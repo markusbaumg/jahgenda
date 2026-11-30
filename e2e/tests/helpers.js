@@ -172,11 +172,16 @@ async function clickChip(page, selector) {
 // The tab bar (PLAN S7): Liste · Karte · Kalender · Mein Plan, fixed at the bottom. A tab is a button with
 // data-tab; the active one carries aria-current="page".
 const tab = (page, name) => page.locator(`#tabbar [data-tab="${name}"]`);
-// The Info sheet (About, feeds, contact, language, stamp) from «ⓘ Info» in the header; resolves once it is open.
+// The Info sheet (About, feeds, contact, language, stamp) from «ⓘ Info» in the header; resolves once it is
+// open and its history entry is written (that happens once the opening tap is over – a Back before it
+// would leave the page).
 async function openInfo(page) {
   await page.locator("header .info-pill").click();
   const sheet = page.locator("dialog.sheet-info");
   await expect(sheet).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (history.state && history.state.overlay) || ""))
+    .toMatch(/^sheet:/);
   return sheet;
 }
 

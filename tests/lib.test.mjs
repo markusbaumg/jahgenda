@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as lib from "../src/lib/index.js";
 import { dropListLink } from "../src/lib/hash.js";
+import { isSoldOut } from "../src/lib/show.js";
 
 const require = createRequire(import.meta.url);
 const shows = require("../data/shows.json").shows;
@@ -79,16 +80,50 @@ test("icsFor: one timed show, CRLF, Zurich time with TZID and VTIMEZONE, three h
   assert.ok(!lines.some((l) => l.startsWith("STATUS:")));
 });
 
-test("icsFor: late show ends the next day, all-day show has no DTEND, status is passed through", () => {
+test("icsFor: late show ends at 04:00 the next day, all-day show has no DTEND, status is passed through", () => {
   const late = lib.icsFor(show({ time: "23:00" }), { url: PAGE, now: NOW });
   assert.ok(
-    late.includes("DTSTART;TZID=Europe/Zurich:20261016T230000\r\nDTEND;TZID=Europe/Zurich:20261017T020000"),
+    late.includes("DTSTART;TZID=Europe/Zurich:20261016T230000\r\nDTEND;TZID=Europe/Zurich:20261017T040000"),
   );
   const allDay = lib.icsFor(show({ time: "" }), { url: PAGE, now: NOW });
   assert.ok(allDay.includes("DTSTART;VALUE=DATE:20261016"));
   assert.ok(!allDay.includes("DTEND"));
   const going = lib.icsFor(show(), { url: PAGE, now: NOW, status: "CONFIRMED" });
   assert.ok(going.includes("\r\nSTATUS:CONFIRMED\r\n"));
+});
+
+// The event's span as its VEVENT and the Google link give it: "START/END" (Zurich wall clock), or the
+// all-day "DATE" / Google's "DATE/DATE+1".
+const span = (over) => {
+  const lines = lib.vevent(show(over), { url: PAGE, now: NOW }).join("\r\n");
+  const start = lines.match(/^DTSTART[^:]*:(\S+)$/m)[1];
+  const end = lines.match(/^DTEND[^:]*:(\S+)$/m);
+  const google = new URL(lib.gcalUrl(show(over), { url: PAGE })).searchParams.get("dates");
+  return { ics: end ? `${start}/${end[1]}` : start, google };
+};
+
+test("show length (#97): all-night shows end at 04:00, others last 3 h, a show without a time is all-day", () => {
+  const both = (over, want) =>
+    assert.deepEqual(span(over), { ics: want, google: want }, JSON.stringify(over));
+  // an early concert keeps its three hours
+  both({ time: "19:00", type: "concert" }, "20261016T190000/20261016T220000");
+  // a 23:00 sound night runs past midnight to 04:00
+  both({ time: "23:00", type: "soundsystem" }, "20261016T230000/20261017T040000");
+  // a party is an all-night show from 21:00 on
+  both({ time: "21:00", type: "party" }, "20261016T210000/20261017T040000");
+  both({ time: "20:00", type: "soundsystem" }, "20261016T200000/20261017T040000");
+  // 22:00 is the first all-night start whatever the type; 21:59 without one still gets three hours
+  both({ time: "22:00" }, "20261016T220000/20261017T040000");
+  both({ time: "23:30", type: "concert" }, "20261016T233000/20261017T040000");
+  both({ time: "21:59" }, "20261016T215900/20261017T005900");
+  // after midnight the night is already on: three hours, whatever the type (never 04:00 a day later)
+  both({ time: "00:30", type: "party" }, "20261016T003000/20261016T033000");
+  both({ time: "03:00" }, "20261016T030000/20261016T060000");
+  // across a month and a year
+  both({ date: "2026-12-31", time: "23:00" }, "20261231T230000/20270101T040000");
+  both({ date: "2026-10-31", time: "21:00", type: "party" }, "20261031T210000/20261101T040000");
+  // a show without a time stays all-day: one DATE in the .ics, DATE/DATE+1 for Google
+  assert.deepEqual(span({ time: "", type: "soundsystem" }), { ics: "20261016", google: "20261016/20261017" });
 });
 
 test("icsFor: RFC 5545 escaping of ; , \\ and newlines; a bare CR never survives", () => {
@@ -272,4 +307,12 @@ test("lineupLines and dateText", () => {
   ]);
   assert.equal(lib.dateText(show()), "Fr 16.10.2026");
   assert.equal(lib.dateText(show({ date: "2027-07-16", end_date: "2027-07-18" })), "Fr 16.7. – So 18.7.2027");
+});
+
+test("isSoldOut: only `sold_out: true` (#98; the validator allows no other value)", () => {
+  assert.equal(isSoldOut(show({ sold_out: true })), true);
+  for (const v of [undefined, false, "true", "ausverkauft", 1])
+    assert.equal(isSoldOut(show({ sold_out: v })), false);
+  assert.equal(isSoldOut(show()), false);
+  assert.equal(isSoldOut(null), false);
 });

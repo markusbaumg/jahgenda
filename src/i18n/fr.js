@@ -240,6 +240,7 @@ export default {
   "row.titleLink": "Ouvrir la page de l'organisateur",
   "row.venueLink": "Ouvrir le site de {venue}",
   "row.past": "passé",
+  "row.soldOut": "Complet",
   "row.cantonTitle": "Activer ou désactiver le filtre {name}",
   "row.cantonOnly": "Seulement {name} ({code})",
   "row.abroadOnly": "{name}, près de la frontière – seulement ces concerts ({code})",
