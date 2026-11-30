@@ -62,7 +62,7 @@ test("marks a show, filters to it, shares it and exports .ics", async ({ page, b
   await fp.goto(`/${link}`);
   await expect(fp.locator("#list .show")).toHaveCount(1);
   await expect(fp.locator("#list .show .goes")).toHaveText("geht hin"); // the friend's «Ich gehe», green words
-  await expect(fp.locator("#results-text")).toHaveText(/^Geteilte Liste · 1 Show/);
+  await expect(fp.locator("#results-live")).toHaveText(/^Geteilte Liste · 1 Show/);
   await expect(fp.locator("body")).toHaveClass(/list-shared/);
   await fp.click("#list-close"); // «Zurück zur Agenda» in the list-mode header
   await expect(fp.locator("#list .show")).toHaveCount(6);

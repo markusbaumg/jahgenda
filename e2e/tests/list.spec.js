@@ -1,6 +1,19 @@
-// The list: loads with month headings (real data), search and genre chips filter (fixture).
+// The list: loads with month headings (real data), search and genre chips filter (fixture); the data stamp
+// in plain words, «Dieses Wochenende» and the centred About photo (plan S2).
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, results, chipCount, pill, clickChip } = require("./helpers");
+const {
+  FIXTURE,
+  TODAY,
+  NOW,
+  useFixture,
+  openList,
+  results,
+  chipCount,
+  pill,
+  clickChip,
+  show,
+  plusDays,
+} = require("./helpers");
 
 test("loads the real data and groups shows by month", async ({ page }) => {
   await page.goto("/");
@@ -11,8 +24,128 @@ test("loads the real data and groups shows by month", async ({ page }) => {
   expect(await headings.count()).toBeGreaterThan(0);
   await expect(headings.first()).toHaveText(/\d{4}$/); // "Oktober 2026"
   await expect(results(page)).toHaveText(/^\d+ Shows? · /);
-  await expect(page.locator("#updated")).toHaveText(/^Stand: /);
+  // The real data may be fresh or a few days old: either way the stamp is plain words.
+  await expect(page.locator("#updated")).toHaveText(
+    /^(Aktualisiert (heute um \d{2}:\d{2}|gestern|vorgestern|vor \d Tagen)|Zuletzt aktualisiert am .+)$/,
+  );
 });
+
+test.describe("the data stamp (plan S2)", () => {
+  // Days before the page's clock (helpers.js sets it to noon of a fixed «today»).
+  const ago = (days) => new Date(NOW.getTime() - days * 86_400_000);
+
+  test("fresh data: one plain stamp line in the footer bar, nothing above the list", async ({ page }) => {
+    await useFixture(page);
+    await openList(page);
+    await expect(page.locator("#updated")).toHaveText(/^Aktualisiert heute um \d{2}:\d{2}$/);
+    await expect(page.locator("#stamp-note")).toHaveCount(0);
+    // The count + month span, Roadmap and GitHub left the footer bar; feed, mail and languages stay.
+    const bar = page.locator(".foot-bar");
+    await expect(bar.locator("#results-text")).toHaveCount(0);
+    await expect(bar.getByRole("link", { name: /Roadmap|GitHub/ })).toHaveCount(0);
+    await expect(bar.getByRole("link", { name: "info@jahgenda.ch" })).toBeVisible();
+    // The language buttons are 44 px targets.
+    for (const b of await bar.locator(".lang-switch button").all()) {
+      const box = await b.boundingBox();
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+  });
+
+  // On phones DE · FR · EN can wrap under the footer links; their 44 px targets once reached up over the
+  // letters of «Kalender abonnieren», and a tap there switched the language. The feed links (S1) and the
+  // «App installieren» / «Adresse kopieren» buttons count as footer links too.
+  test("the language targets never cover the footer links", async ({ page, hasTouch }) => {
+    await useFixture(page);
+    await openList(page);
+    await page.locator(".foot-bar").scrollIntoViewIfNeeded();
+    const report = await page.evaluate(() => {
+      const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const buttons = [...document.querySelectorAll(".lang-switch button")].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      const out = [];
+      for (const a of document.querySelectorAll(".foot-links a, .foot-links .linkish")) {
+        const box = a.getBoundingClientRect();
+        if (buttons.some((b) => meet(box, b)))
+          out.push(`${a.textContent}: target overlaps a language button`);
+        // Along the bottom edge of its letters, every point belongs to the link.
+        const range = document.createRange();
+        range.selectNodeContents(a);
+        const text = range.getBoundingClientRect();
+        for (let x = text.left + 1; x < text.right - 1; x += 4) {
+          const hit = document.elementFromPoint(x, text.bottom - 1);
+          if (hit?.closest("a, button") !== a)
+            out.push(`${a.textContent} at x ${Math.round(x)}: ${hit?.className}`);
+        }
+      }
+      return out;
+    });
+    expect(report).toEqual([]);
+    if (!hasTouch) return;
+    // A real tap on the lower edge of the letters of the link line next to the switch reaches the link
+    // (kept from opening the mail app).
+    const link = page.locator(".foot-bar").getByRole("link", { name: "info@jahgenda.ch" });
+    await link.evaluate((a) =>
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        a.dataset.tapped = "1";
+      }),
+    );
+    const spot = await link.evaluate((a) => {
+      const range = document.createRange();
+      range.selectNodeContents(a);
+      const r = range.getBoundingClientRect();
+      return { x: r.left + 20, y: r.bottom - 2 };
+    });
+    await page.touchscreen.tap(spot.x, spot.y);
+    await expect(link).toHaveAttribute("data-tapped", "1");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de-CH");
+  });
+
+  test("three days old: still relative, no line above the list", async ({ page }) => {
+    await useFixture(page, { updated: ago(3) });
+    await openList(page);
+    await expect(page.locator("#updated")).toHaveText("Aktualisiert vor 3 Tagen");
+    await expect(page.locator("#stamp-note")).toHaveCount(0);
+  });
+
+  test("older than three days: the stale line above the first month and in the footer", async ({ page }) => {
+    await useFixture(page, { updated: ago(5) });
+    await openList(page);
+    const note = page.locator("#stamp-note");
+    await expect(note).toHaveText(
+      /^Zuletzt aktualisiert am \d{1,2}\. \S+ – manches ist vielleicht nicht mehr aktuell$/,
+    );
+    await expect(page.locator("#updated")).toHaveText((await note.textContent()) || "");
+    const line = await note.boundingBox();
+    const month = await page.locator("#list h2.month").first().boundingBox();
+    expect(line.y + line.height).toBeLessThanOrEqual(month.y);
+  });
+});
+
+test("the coming weekend's rule reads «Dieses Wochenende»", async ({ page }) => {
+  // A show on the Sunday of the coming (or running) weekend, so the rule has a day to stand before.
+  const sunday = plusDays((7 - TODAY.getDay()) % 7);
+  await useFixture(page, { extra: [show(sunday, "Sunday Dub", "Dachstock", ["dub"])] });
+  await openList(page);
+  await expect(page.locator("#list .rule-weekend")).toHaveText("Dieses Wochenende");
+});
+
+// The photo of «Über Jahgenda» sits in the middle on phones (point 9): a later desktop rule used to push it
+// to the left edge.
+for (const width of [390, 360]) {
+  test(`the About photo is centred under its heading at ${width} px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await useFixture(page);
+    await openList(page);
+    const photo = page.locator(".about-photo");
+    await photo.scrollIntoViewIfNeeded();
+    const p = await photo.boundingBox();
+    const h = await page.locator("#about-title").boundingBox();
+    expect(Math.abs(p.x + p.width / 2 - (h.x + h.width / 2))).toBeLessThanOrEqual(2);
+  });
+}
 
 test.describe("with fixture data", () => {
   test.beforeEach(async ({ page }) => {

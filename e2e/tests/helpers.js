@@ -88,11 +88,12 @@ const FIXTURE = {
 // Set the clock to TODAY and serve the fixture instead of the real data. The install sheet would open on its
 // own after the first ★ on the phone projects (PLAN §5.6) and cover the page: the other specs start as after
 // «Verstanden» (install.spec.js passes { install: true }). The «App» pill stays, so a spec can still open the sheet.
-async function useFixture(page, { install = false } = {}) {
+// `updated` stamps the data (default: NOW, the page's clock); `extra` adds shows to the fixture for one test.
+async function useFixture(page, { install = false, updated = NOW, extra = [] } = {}) {
   await useClock(page);
   await page.route("**/data/shows.json", (route) =>
     route.fulfill({
-      json: { updated: NOW.toISOString(), source: "scraper", shows: fixtureShows() },
+      json: { updated: updated.toISOString(), source: "scraper", shows: [...fixtureShows(), ...extra] },
     }),
   );
   if (install) return;
@@ -124,7 +125,9 @@ function watchErrors(page, origin) {
   return errors;
 }
 
-const results = (page) => page.locator("#results-text");
+// The results line («6 Shows · …», «2 Shows für diese Auswahl …»): the live region screen readers hear
+// after every filter change (the footer's copy of it went in plan S2).
+const results = (page) => page.locator("#results-live");
 
 // The count on a chip («Ska 2») carries its unit as screen-reader text (", 2 Shows"), so the
 // accessible name still contains the visible words. Matches the whole <small>.
@@ -176,4 +179,6 @@ module.exports = {
   pill,
   clickChip,
   axe,
+  show,
+  fixtureShows,
 };

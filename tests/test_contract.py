@@ -174,7 +174,11 @@ class Slogans(unittest.TestCase):
         data = json.loads((ROOT / "data" / "slogans.json").read_text(encoding="utf-8"))["slogans"]
         self.assertEqual(inline, data, "index.html #slogans vs data/slogans.json")
         header = (ROOT / "src" / "components" / "Header.svelte").read_text(encoding="utf-8")
-        self.assertIn(f'const DEFAULT = "{inline[0]}"', header, "the default tagline is the first slogan")
+        d = re.search(r'const DEFAULT = "([^"]+)"', header)
+        self.assertIsNotNone(d, "Header.svelte has no DEFAULT slogan")
+        # The fallback is one of the slogans, but not the first: that one repeats the tagline and the
+        # header skips it (plan S2).
+        self.assertIn(d.group(1), inline[1:], "the default slogan is one of the list, not the first")
 
     def test_inline_translations_equal_the_data_file(self):
         # Story #48: the French and English lines sit inline too (#slogans-fr / #slogans-en).
@@ -267,6 +271,13 @@ class DomContract(unittest.TestCase):
         for attr in re.findall(r'class="([^"]*)"', self.SVELTE):
             rendered.update(re.findall(r"[\w-]+", re.sub(r"\{[^}]*\}", " ", attr)))
         self.assertEqual([c for c in classes if c not in rendered], [], "classes no component renders")
+
+    def test_the_footer_count_is_gone(self):
+        """Plan S2: the footer bar shows one stamp line; the count + month span (#results-text) went – the
+        count lives in the results row and #results-live."""
+        self.assertNotIn("results-text", self.DOM)
+        self.assertNotIn('id="results-text"', self.SVELTE)
+        self.assertIn('id="results-live"', self.SVELTE)
 
     def test_stores_use_the_contract_and_never_import_components(self):
         for p in self.STORES:

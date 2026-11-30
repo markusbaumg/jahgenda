@@ -1,31 +1,14 @@
 <script>
   import LangSwitch from "./LangSwitch.svelte";
   import SubscribeLinks from "./SubscribeLinks.svelte";
-  /* The footer: «Über Jahgenda» and the bottom bar with the result count + data stamp. Markup and copy
-   * from index.html; the texts from app.js renderInner() / updateStamp(). Until the Info sheet (S7) the
-   * bar also carries the feed links («Apple/Outlook · Google · Adresse kopieren», A7) and «App
-   * installieren» (the install sheet, S1). */
+  /* The footer: «Über Jahgenda» and the bottom bar with one stamp line in plain words (plan S2: «Aktualisiert
+   * heute um 06:16», stale and offline wording in src/lib/stamp.js), the feed links («Apple/Outlook · Google
+   * · Adresse kopieren», A7) and «App installieren» (the install sheet, S1) until the Info sheet (S7), the
+   * mail address and the language switch. The result count lives in the results row and #results-live. */
   import { agenda } from "../stores/agenda.svelte.js";
-  import { live } from "../stores/live.svelte.js";
   import { install } from "../stores/install.svelte.js";
-  import { stampFmt } from "../lib/dates.js";
   import { t } from "../i18n/i18n.svelte.js";
-
-  let online = $state(typeof navigator === "undefined" || navigator.onLine !== false);
-
-  // "Offline · Stand: …": the service worker serves the last copy without a connection; the stamp says
-  // so, so the visitor knows the list may have moved on. A stamp older than two days means the data may
-  // be stale (a cached copy, or the routine failed – the watchdog knows, the visitor should too).
-  const stamp = $derived.by(() => {
-    if (!agenda.dataUpdated) return "";
-    const note = agenda.dataSource === "mock" ? t("foot.mock") : "";
-    const old = Date.now() - agenda.dataUpdated > 48 * 3600e3 ? t("foot.old") : "";
-    const date = stampFmt.format(new Date(agenda.dataUpdated));
-    return `${online ? "" : t("foot.offline")}${t("foot.stamp", { date })}${note}${old}`;
-  });
 </script>
-
-<svelte:window ononline={() => (online = true)} onoffline={() => (online = false)} />
 
 <footer class="foot" id="foot" tabindex="-1">
   <div class="wrap">
@@ -55,9 +38,7 @@
   </div>
   <div class="foot-bar">
     <div class="wrap foot-bar-inner">
-      <p class="updated">
-        <span id="results-text">{live.resultsText}</span><span id="updated">{stamp}</span>
-      </p>
+      <p class="updated" id="updated">{agenda.stamp.text}</p>
       <p class="foot-links foot-sub"><SubscribeLinks /></p>
       <p class="foot-links">
         {#if install.offer}<button
@@ -65,22 +46,9 @@
             class="linkish foot-install"
             aria-haspopup="dialog"
             onclick={() => install.show()}>{t("install.footLink")}</button
-          >{" · "}{/if}<a href="mailto:info@jahgenda.ch" title={t("foot.mailTitle")}>info@jahgenda.ch</a> ·
-        <a
-          href="https://github.com/users/markusbaumg/projects/2"
-          target="_blank"
-          rel="noopener"
-          title={t("foot.roadmapTitle")}>Roadmap</a
-        >
-        ·
-        <a
-          href="https://github.com/markusbaumg/jahgenda"
-          target="_blank"
-          rel="noopener"
-          title={t("foot.githubTitle")}>GitHub</a
-        >
-        · <LangSwitch />
+          >{" · "}{/if}<a href="mailto:info@jahgenda.ch" title={t("foot.mailTitle")}>info@jahgenda.ch</a>
       </p>
+      <LangSwitch />
     </div>
   </div>
 </footer>

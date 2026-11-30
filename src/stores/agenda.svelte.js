@@ -7,6 +7,10 @@ import { fold, searchText, matchesSearch } from "../lib/search.js";
 import { todayStart, setTimeFlags, monthStart, addDays } from "../lib/dates.js";
 import { t } from "../i18n/core.js";
 import { DATA, fetchJson, tryJson } from "../lib/load.js";
+import { stampOf } from "../lib/stamp.js";
+
+// A tab or the installed app that comes back after this long fetches the shows again (App.svelte).
+export const RELOAD_AFTER = 3600e3;
 
 export const FORMAT_LABEL = {
   get festival() {
@@ -29,6 +33,14 @@ function createAgenda() {
   let venuePlaces = $state.raw([]); // {city, lat, lon} per known venue
   let dataUpdated = $state(0); // Date.parse of data.updated
   let dataSource = $state("");
+  let lastLoaded = $state(0); // Date.now() of the last successful load (the quiet reload after 1 h)
+  let reloading = null; // the running quiet reload, so a second resume does not start another
+  // The browser's connection, for the stamp (the service worker serves the last copy offline).
+  let online = $state(typeof navigator === "undefined" || navigator.onLine !== false);
+  if (typeof window !== "undefined") {
+    window.addEventListener("online", () => (online = true));
+    window.addEventListener("offline", () => (online = false));
+  }
   let here = $state.raw(null); // { lat, lon } once the visitor shares their location
   let homeCity = $state("");
   let geoDeclined = $state(false);
@@ -142,9 +154,13 @@ function createAgenda() {
         /* venues.json is optional for the page */
       });
   }
-  async function load() {
-    loadState = "loading";
-    loadError = null;
+  /* Load the shows. `quiet` (a resume after more than an hour, App.svelte): the rows stay on screen
+   * while the request runs, no skeleton, and a failure keeps the data the page already has. */
+  async function load({ quiet = false } = {}) {
+    if (!quiet) {
+      loadState = "loading";
+      loadError = null;
+    }
     try {
       // shows.json is the agenda (an error state without it); genres.json is optional.
       const [data, g] = await Promise.all([fetchJson(DATA.shows), tryJson(DATA.genres)]);
@@ -179,14 +195,31 @@ function createAgenda() {
       shows = list;
       dataUpdated = data.updated ? Date.parse(data.updated) || 0 : 0;
       dataSource = data.source || "";
+      lastLoaded = Date.now();
+      loadError = null;
       loadState = "ready";
       loadVenues();
     } catch (err) {
+      if (quiet) return; // offline or a hiccup: the rows the visitor has stay
       console.error(err);
       loadError = err;
       loadState = "error";
     }
   }
+
+  /** The quiet reload of a resume: only when the last good load is older than RELOAD_AFTER. */
+  function reloadIfOld(now = Date.now()) {
+    if (reloading || !lastLoaded || now - lastLoaded <= RELOAD_AFTER) return null;
+    reloading = load({ quiet: true }).finally(() => (reloading = null));
+    return reloading;
+  }
+
+  // The footer's stamp line and the line above the first month (src/lib/stamp.js). `today` is read so the
+  // wording moves on («heute» → «gestern») when the tab comes back on another day.
+  const stamp = $derived.by(() => {
+    void today;
+    return stampOf({ updated: dataUpdated, online, source: dataSource });
+  });
 
   // HEUTE / MORGEN, the coming weekend and «vorbei» depend on the clock: when the tab comes back on
   // another day, the flags are computed again and the list re-renders through `today`.
@@ -247,6 +280,16 @@ function createAgenda() {
     get dataSource() {
       return dataSource;
     },
+    get lastLoaded() {
+      return lastLoaded;
+    },
+    get online() {
+      return online;
+    },
+    /** { text, note, stale, offline }: the stamp line of the footer and, when stale or offline, the note. */
+    get stamp() {
+      return stamp;
+    },
     get here() {
       return here;
     },
@@ -287,6 +330,7 @@ function createAgenda() {
     countWith,
     findShow,
     load,
+    reloadIfOld,
     refreshDay,
     toggleCanton,
   };

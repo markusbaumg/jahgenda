@@ -2,14 +2,19 @@
   /* The header lockup (logo #10 + wordmark «Jah»/«genda», the tricolor tagline) and one of the slogans
    * per page load. The slogans are inline in index.html (<script type="application/json" id="slogans">):
    * the same lines go on the stickers – data/slogans.json – and tests/test_contract.py keeps the two
-   * lists equal. The first one is the default. French and English lines: #slogans-fr / #slogans-en (the
-   * same test), picked at the same position of the list, so a language switch keeps the slot.
+   * lists equal. French and English lines: #slogans-fr / #slogans-en (the same test), picked at the same
+   * position of the list, so a language switch keeps the slot.
    * On the right of the lockup: the «App» pill (PLAN S1) wherever the app can be installed – it opens the
-   * install sheet; gone in the installed app. */
+   * install sheet; gone in the installed app.
+   *
+   * Screen readers (plan S2): the H1 is named «Jahgenda» in one word (the two styled halves are hidden, a
+   * visually hidden copy speaks), and the tagline reads «Reggae, Dub, Ska, Schweiz» – its tricolour dots and
+   * the small caps are hidden from them. A slogan that only repeats the tagline («Reggae, Dub & Ska in der
+   * Schweiz») is skipped; the slogan line itself stays. */
   import { i18n, t } from "../i18n/i18n.svelte.js";
   import { install } from "../stores/install.svelte.js";
 
-  const DEFAULT = "Reggae, Dub & Ska in der Schweiz";
+  const DEFAULT = "Jah weiss, wo's lauft.";
   const pick = Math.random();
   const lines = (id) => {
     try {
@@ -19,8 +24,18 @@
     }
   };
   const LINES = { de: lines("slogans"), fr: lines("slogans-fr"), en: lines("slogans-en") };
+  const words = (s) => s.toLowerCase().match(/\p{L}+/gu) || [];
+  // The tagline's words, spoken and compared: Reggae · Dub · Ska · the country.
+  const TAG = ["Reggae", "Dub", "Ska"];
+  const spoken = $derived([...TAG, t("header.country")].join(", "));
+  // «Reggae, Dub & Ska in der Schweiz» names every word of the tagline: nothing new under it.
+  const repeatsTag = (line) => {
+    const w = words(line);
+    return words(spoken).every((x) => w.includes(x));
+  };
   const slogan = $derived.by(() => {
-    const list = LINES[i18n.locale].length ? LINES[i18n.locale] : LINES.de;
+    const own = LINES[i18n.locale].length ? LINES[i18n.locale] : LINES.de;
+    const list = own.filter((l) => !repeatsTag(l));
     return list[Math.floor(pick * list.length)] || DEFAULT;
   });
 </script>
@@ -30,8 +45,10 @@
     <h1 class="logo">
       <a class="logo-link" href="./" title={t("header.home")}
         ><img class="logo-mark" src="img/logo/jahgenda.svg" alt="" width="48" height="48" /><span
-          class="wordmark"><span class="logo-word">Jah</span><span class="logo-word genda">genda</span></span
-        ></a
+          class="wordmark"
+          aria-hidden="true"
+          ><span class="logo-word">Jah</span><span class="logo-word genda">genda</span></span
+        ><span class="sr">Jahgenda</span></a
       >
     </h1>
     {#if install.offer}
@@ -45,12 +62,11 @@
     {/if}
   </div>
   <p class="tag">
-    Reggae<span class="tri-dots" aria-hidden="true"><i></i><i></i><i></i></span>Dub<span
-      class="tri-dots"
-      aria-hidden="true"><i></i><i></i><i></i></span
-    >Ska<span class="tri-dots" aria-hidden="true"><i></i><i></i><i></i></span><span
-      >{t("header.country")}</span
-    >
+    <span aria-hidden="true">Reggae</span><span class="tri-dots" aria-hidden="true"
+      ><i></i><i></i><i></i></span
+    ><span aria-hidden="true">Dub</span><span class="tri-dots" aria-hidden="true"><i></i><i></i><i></i></span
+    ><span aria-hidden="true">Ska</span><span class="tri-dots" aria-hidden="true"><i></i><i></i><i></i></span
+    ><span aria-hidden="true">{t("header.country")}</span><span class="sr">{spoken}</span>
   </p>
   <p class="slogan" id="tagline">{slogan}</p>
 </header>

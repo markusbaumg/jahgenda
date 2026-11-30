@@ -22,6 +22,35 @@ test("skip links are the first tab stops and jump to the agenda and the footer",
   expect(await page.evaluate(() => document.activeElement.closest("#list") !== null)).toBe(true);
 });
 
+// Plan S2: screen readers said «Jah genda» (two styled halves) and «REGGAE DUB SKA SCHWEIZ» run together.
+test("the H1 is named «Jahgenda» and the tagline reads «Reggae, Dub, Ska, Schweiz»", async ({ page }) => {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Jahgenda");
+  await expect(page.locator("header .tag")).toMatchAriaSnapshot("- paragraph: Reggae, Dub, Ska, Schweiz");
+  await expect(page.locator("header .tag .tri-dots")).toHaveCount(3);
+  for (const dots of await page.locator("header .tag .tri-dots").all())
+    await expect(dots).toHaveAttribute("aria-hidden", "true");
+  // The slogan line stays, but never repeats the tagline: the pick that used to land on the first slogan
+  // («Reggae, Dub & Ska in der Schweiz») now lands on the next one.
+  const { slogans } = require("../../data/slogans.json");
+  await page.addInitScript(() => (Math.random = () => 0));
+  await page.reload();
+  await expect(page.locator("#tagline")).toHaveText(slogans[1]);
+});
+
+// The names above come from the DOM text; Chromium's accessibility tree also applies text-transform, so a
+// visually hidden copy that inherits the logo's or the tagline's caps reads «JAHGENDA», «DUB», «SKA».
+// Both projects run Chromium, so the tree a screen reader gets is read over CDP.
+test("the screen-reader copies of the H1 and the tagline keep their mixed case", async ({ page }) => {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  const named = (role) => nodes.filter((n) => n.role?.value === role).map((n) => n.name?.value);
+  expect(named("heading")).toContain("Jahgenda");
+  expect(named("link")).toContain("Jahgenda");
+  expect(named("StaticText")).toContain("Reggae, Dub, Ska, Schweiz");
+  const caps = nodes.map((n) => n.name?.value || "").filter((s) => /^(JAHGENDA|REGGAE, DUB)/.test(s));
+  expect(caps).toEqual([]);
+});
+
 test("Wo, Wann and ★ announce what is set; a reset never drops the focus to <body>", async ({
   page,
   isMobile,

@@ -1,7 +1,9 @@
 // The service worker: the agenda is readable offline right after the first visit, and the
 // «Aktualisieren» toast really reloads the page. The PWA store (src/stores/pwa.svelte.js) unregisters the worker on 127.0.0.1/localhost,
 // so these tests visit the same server as jah.localhost (Chromium resolves *.localhost to loopback).
+// Also the resume (plan S2): an installed app that comes back after more than an hour fetches the shows again.
 const { test, expect } = require("@playwright/test");
+const { NOW, useFixture, fixtureShows, show, plusDays } = require("./helpers");
 
 const HOST = `http://jah.localhost:${Number(process.env.E2E_PORT) || 4173}/`; // the preview port (playwright.config.js)
 test.use({ serviceWorkers: "allow", baseURL: HOST });
@@ -21,7 +23,10 @@ async function workerReady(page) {
     .toBe(true);
 }
 
-test("after the first visit the agenda loads offline, with an «Offline» stamp", async ({ page, context }) => {
+test("after the first visit the agenda loads offline, with the real date above the list", async ({
+  page,
+  context,
+}) => {
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
   const online = await page.locator("#list .show").count();
@@ -32,7 +37,15 @@ test("after the first visit the agenda loads offline, with an «Offline» stamp"
   await page.reload();
   await expect(page.locator("#list .show").first()).toBeVisible();
   expect(await page.locator("#list .show").count()).toBe(online);
-  await expect(page.locator("#updated")).toHaveText(/^Offline · Stand: /);
+  // A15: «Offline – Stand vom Do 26. Nov.» – the date of the copy, never «gestern» – above the first month,
+  // and the same words in the footer bar.
+  const note = page.locator("#stamp-note");
+  await expect(note).toHaveText(/^Offline – Stand vom \S+ \d{1,2}\. \S+$/);
+  await expect(note).not.toHaveText(/gestern|heute/);
+  await expect(page.locator("#updated")).toHaveText((await note.textContent()) || "");
+  const line = await note.boundingBox();
+  const month = await page.locator("#list h2.month").first().boundingBox();
+  expect(line.y + line.height).toBeLessThanOrEqual(month.y);
   await context.setOffline(false);
 });
 
@@ -85,4 +98,65 @@ test("the owners' console is never served from the worker's cache: a new deploy 
     return urls.filter((u) => u.includes("mischpult"));
   });
   expect(cached).toEqual([]);
+});
+
+// The installed app is rarely reloaded: a resume (visibilitychange) more than an hour after the last good
+// load fetches data/shows.json again, quietly – the rows stay while it runs. The fixture and a fake clock;
+// no worker in the way of the request count.
+test.describe("resume", () => {
+  test.use({ serviceWorkers: "block" });
+
+  async function start(page) {
+    const hits = { n: 0, hold: null, next: null };
+    await useFixture(page);
+    // Registered after the fixture, so it runs first: count, optionally hold the answer and answer with
+    // newer data, else fall back to the fixture.
+    await page.route("**/data/shows.json", async (route) => {
+      hits.n += 1;
+      if (hits.hold) await hits.hold;
+      if (hits.next) await route.fulfill({ json: hits.next });
+      else await route.fallback();
+    });
+    // useFixture set the page's clock to noon of the fixed «today» (helpers.js): two hours on are still
+    // that day, whenever the suite runs.
+    await page.goto("/");
+    await expect(page.locator("#list .show").first()).toBeVisible();
+    expect(hits.n).toBe(1);
+    return hits;
+  }
+  // The tab or the app comes back to the front.
+  const resume = (page) => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+
+  test("after 10 minutes nothing is fetched", async ({ page }) => {
+    const hits = await start(page);
+    await page.clock.fastForward("10:00");
+    await resume(page);
+    await page.waitForTimeout(500);
+    expect(hits.n).toBe(1);
+  });
+
+  test("after 2 hours the shows are fetched again, and the rows stay meanwhile", async ({ page }) => {
+    const hits = await start(page);
+    const rows = await page.locator("#list .show").count();
+    let release;
+    hits.hold = new Promise((r) => (release = r));
+    // The new data has one show more.
+    const fresh = show(plusDays(1), "Fresh Riddim", "Dachstock", ["reggae"]);
+    const updated = new Date(NOW.getTime() + 2 * 3600e3).toISOString(); // the page's clock after the 2 h
+    hits.next = { updated, source: "scraper", shows: [...fixtureShows(), fresh] };
+    await page.clock.fastForward("02:00:00");
+    await resume(page);
+    await expect.poll(() => hits.n).toBe(2);
+    // The request is still open: no skeleton, the rows are still there.
+    await expect(page.locator("#list .show")).toHaveCount(rows);
+    await expect(page.locator("#status")).toBeHidden();
+    release();
+    await expect(page.locator("#list .show")).toHaveCount(rows + 1);
+    await expect(page.locator("#updated")).toHaveText(/^Aktualisiert /);
+    // A second resume right after the new load fetches nothing.
+    await page.waitForTimeout(300);
+    await resume(page);
+    await page.waitForTimeout(500);
+    expect(hits.n).toBe(2);
+  });
 });

@@ -151,8 +151,16 @@
     font-size: var(--fs-0);
   }
 }
-#list section:first-child .month {
+#list section:first-of-type .month {
   margin-top: var(--s-4);
+}
+/* Stale or offline data (src/lib/stamp.js, A15): one muted line above the first month – «Zuletzt
+ * aktualisiert am 26. Nov. – …» or «Offline – Stand vom Do 26. Nov.». */
+#list .stamp-note {
+  margin: var(--s-4) 0 0;
+  font-size: var(--fs-2);
+  line-height: 1.4;
+  color: var(--muted);
 }
 
 /* Month head: the loudest element in the list. OKTOBER in the display face, the year small and muted,
