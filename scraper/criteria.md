@@ -22,7 +22,8 @@ Also included:
   entry per day. Reggae stages at mixed festivals (Afro-Pfingsten) likewise one entry with `end_date`,
   `acts` = only the reggae acts (data model: design/festival-spec.md)
 - DJ nights where reggae / dancehall / ska is the main focus (e.g. "Roots Night", "Selecta Night")
-- Tribute nights to reggae artists
+- Tribute nights and tribute acts for a reggae, dub, ska or dancehall artist or for an act under **Included** in
+  `bands.md` (Music Monks for Seeed, Marley's Ghost for Bob Marley); a tribute to anyone else stays out
 
 ## Excluded
 

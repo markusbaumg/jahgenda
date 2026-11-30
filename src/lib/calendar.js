@@ -5,7 +5,18 @@ import { pad2, parseDay, venueKey, safeUrl } from "./text.js";
 import { dow, dm as dayMonth, dayMonthYearFmt } from "./dates.js";
 import { t } from "../i18n/core.js";
 
-const SHOW_HOURS = 3; // shows have no end time in the data: a calendar entry lasts three hours
+// How long a timed show's calendar entry lasts (#97). The data has a start `time` but no end, so a rule:
+// - an all-night show – one that starts at 22:00 or later, or whose `type` (data/types.json) is
+//   soundsystem or party – ends at 04:00 the next morning;
+// - a show that starts after midnight (00:00–03:59) is already in its night: start + 3 h, whatever its type
+//   (04:00 «the next morning» would be a day later);
+// - every other show: start + 3 h. A show without a time stays all-day, a festival spans its days.
+// The same rule as scripts/make_ics.py show_span (the feeds and ics/<id>.ics); tests/test_make_ics.py
+// checks that both give the same entry.
+const SHOW_HOURS = 3;
+const NIGHT_FROM = 22; // a start at this hour or later is an all-night show
+const NIGHT_END = 4; // an all-night show ends at this hour the next morning
+const NIGHT_TYPES = ["soundsystem", "party"]; // types that run all night, whenever they start
 
 // Europe/Zurich with its EU summer-time rules, as in the subscription feed (scripts/make_ics.py):
 // a timed show carries DTSTART;TZID=…, so a phone set to another zone still shows the Swiss hour.
@@ -31,12 +42,14 @@ const VTIMEZONE = [
 const localStamp = (x) =>
   `${x.getFullYear()}${pad2(x.getMonth() + 1)}${pad2(x.getDate())}T${pad2(x.getHours())}${pad2(x.getMinutes())}00`;
 
-// [start, end] of a timed show; the end is start + SHOW_HOURS wall-clock hours.
+// [start, end] of a timed show in wall-clock time (the rule above SHOW_HOURS).
 const showSpan = (show) => {
   const day = parseDay(show.date);
   const [h, m] = show.time.split(":").map(Number);
   const [y, mo, d] = [day.getFullYear(), day.getMonth(), day.getDate()];
-  return [new Date(y, mo, d, h, m), new Date(y, mo, d, h + SHOW_HOURS, m)];
+  const allNight = h >= NIGHT_END && (h >= NIGHT_FROM || NIGHT_TYPES.includes(show.type));
+  const end = allNight ? new Date(y, mo, d + 1, NIGHT_END, 0) : new Date(y, mo, d, h + SHOW_HOURS, m);
+  return [new Date(y, mo, d, h, m), end];
 };
 
 // RFC 5545 text escaping; a bare CR would end the content line, so it is dropped.

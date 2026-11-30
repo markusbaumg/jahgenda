@@ -47,30 +47,36 @@ source_url).
 Eventfrog, Ticketcorner, Starticket, Eventim, See Tickets, the venue's own shop). Budget:
 the whole run should stay under roughly **120 page fetches and 40 web searches** — the steps below are sized
 for that (≈ 21 search queries + 15 watchlist searches; the run is daily, so the rest comes around by
-rotation). When a source is huge, take the next 6 months, not everything.
+rotation). When a source is huge, page through the next 6 months, not everything — that is what to
+crawl, not which dates to keep (**Look-ahead** under «Rules while collecting»).
 
 1. **Agendas** (`agendas`): open each one, read its `hint` (it says which page and how the events are
    written), collect everything that could match `criteria.md`, in Switzerland or in the nearby regions,
-   from today up to 6 months ahead.
+   from today on. Page through about 6 months; a later date on a page you opened counts too
+   (**Look-ahead**).
 2. **Venues** (`data/venues.json`, those with `"scrape": true` — the venues with high or medium reggae
    relevance, see the `hint`): open each venue's programme page (`url`; `hint` says where the events are and
-   how they are tagged) and pick matching events. If there are more than ~60 such venues, take the ones whose
-   hint says "high" every run and rotate through the "medium" ones (about 20 per run, by name order starting
+   how they are tagged) and pick matching events, whatever their date (**Look-ahead**). If there are more
+   than ~60 such venues, take the ones whose hint says "high" every run and rotate through the "medium" ones (about 20 per run, by name order starting
    where the previous run's log says it stopped). Use the venue's
    name as the key is written, plus its `city`, `canton`, `lat`, `lon` for the entry.
 3. **Web search** (`search_queries`): run each distinct query once per month for the current and the next
-   month (two months; the third month ahead is covered by the agendas, the venue pages and later runs). `{monat}` is the month name in the language of the query, `{jahr}` the year; a query without
-   `{monat}` runs once. Open at most 3 promising results per query.
+   month (two months of queries; later months are covered by the agendas, the venue pages and later
+   runs). `{monat}` is the month name in the language of the query, `{jahr}` the year; a query without
+   `{monat}` runs once. Open at most 3 promising results per query. The two months are what to search,
+   not what to keep: a later date in a result you opened counts too (**Look-ahead**).
 4. **Band watchlist**: the acts under **Included** in `bands.md`, plus the acts under **Suggestions** if the
    setting says `yes`. Pick the 15 of them whose `tour_checked` in `data/artists.json` is oldest or missing.
    For each, search `"<name>" konzert schweiz <year> OR <year+1>` (French variant for Romandie acts) and open
-   the act's tour-dates page if there is one. Keep Swiss and nearby-region dates. Afterwards set
-   `tour_checked` to today for every act you checked, found or not; if the act has no cache entry yet,
+   the act's tour-dates page if there is one. Keep every Swiss and nearby-region date on those pages,
+   however far ahead (**Look-ahead**) — a tour date ten months out is written now, not «später».
+   Afterwards set `tour_checked` to today for every act you checked, found or not; if the act has no cache entry yet,
    create a complete one (step 4.3) — never an entry with only `tour_checked`.
 5. **Festivals** (`scraper/sources.json` → `festivals`, only those whose `where` is in Switzerland or a
    nearby place from `criteria.md`; festivals abroad stay with `/harvest-bands`): open each festival's
    line-up page from its `hint` once (budget: at most 8 festival pages per run, on top of the limits
-   above). Extract in this order and stop as soon as a step is not possible:
+   above). An edition with published dates is written however far ahead it is, next year's too
+   (**Look-ahead**). Extract in this order and stop as soon as a step is not possible:
 
    a. **Dates.** Only an explicit range of days counts («16.–18. Juli 2027», ticket dates). If the page
       only says «Sommer 2027» or «Juli 2027» → write NO entry; put one line into `runs.json` → `notes`
@@ -101,6 +107,17 @@ Rules while collecting:
 
 - **Never invent a show.** Every candidate must come from a page you actually opened. Record that page as
   `source_url`.
+- **Look-ahead — one rule for every step.** How far ahead a step looks is a search budget (what to
+  crawl), never a filter: agendas and other huge sources are paged through about 6 months ahead (step 2.1),
+  the web search runs for the current and the next month (step 2.3), the watchlist searches this year and
+  next (step 2.4), festival pages are read as they are (step 2.5). A candidate from a page you opened that
+  passes step 3 («Decide what counts») is written **whatever its date**, from any step, up to two years
+  ahead — the validator's limit (`scripts/validate_shows.py` rejects a `date` more than 2 × 366 days after
+  today; drop such a candidate as «mehr als zwei Jahre voraus»). So a later date on a page you read anyway
+  — an agenda that already lists next October, a venue programme, a tour-dates page — is taken in this
+  run. Never drop or defer a sourced show as «ausserhalb des 6-Monats-Fensters» or «später aufnehmen».
+  Earlier runs' drops with that reason do not carry forward (only cancellations do, see below): such a
+  show is added as soon as a step finds it again with a source.
 - **Cancellations carry forward.** Before you add a candidate, look through the `dropped` lists of the
   `data/runs.json` entries (all of them, also `"runner": "manual"` hand corrections) for the same date +
   venue. If an earlier run dropped it as cancelled («abgesagt», «cancelled», «annulé»), add it only after
