@@ -150,6 +150,9 @@ a[href]:focus-visible,
   opacity: 1;
 }
 
+/* Visually hidden, read by screen readers. Chromium puts text-transform into the accessibility tree: the
+   copy would inherit the caps of the logo or the tagline and give «JAHGENDA», «REGGAE, DUB, SKA, SCHWEIZ»
+   (short all-caps words are what screen readers spell out letter by letter). */
 .sr {
   position: absolute;
   width: 1px;
@@ -157,6 +160,7 @@ a[href]:focus-visible,
   overflow: hidden;
   clip: rect(0 0 0 0);
   white-space: nowrap;
+  text-transform: none;
 }
 
 /* Tricolor stripe at the bottom too */

@@ -21,7 +21,8 @@
 <style>
   /* The last item of the footer bar, same size and colour as the links next to it. Each button is a 44 px
    * target (plan S2); the negative margins keep the taller targets from spreading the bar and line the
-   * first letter up with the text above it on phones. */
+   * first letter up with the text above it on phones. The 12 px they reach above the row are part of the
+   * bar's row gap (footer.css .foot-bar-inner), so on phones they never cover the footer links' letters. */
   .lang-switch {
     display: inline-flex;
     align-items: center;

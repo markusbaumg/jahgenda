@@ -14,11 +14,18 @@
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
+/* Row gap 20 px = the 12 px the 44 px language targets reach above their row (LangSwitch.svelte) + the
+   links' 8 px padded hit area below their line (.foot-links a). When DE · FR · EN wrap under the links
+   (phones), their targets start where the links' targets end and never cover the letters: a tap on
+   «Kalender abonnieren» used to switch the language. The links line takes 12 px of it back (below), so
+   stamp and links stay 8 px apart. Baseline alignment: when all three share one row (desktop), both
+   negative top margins only reach into the bar's padding, and the bar stays one text line high. */
 .foot-bar-inner {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 6px 16px;
+  align-items: baseline;
+  gap: 20px 16px;
   padding-top: 14px;
   padding-bottom: 14px;
   font-size: 0.82rem;
@@ -30,6 +37,10 @@
    the layout does not move) and a wider line pitch so two wrapped lines are not 3 px apart. */
 .foot-links {
   line-height: 1.6;
+}
+/* Only after the stamp: on the Mischpult the links are the bar's one item. */
+.updated + .foot-links {
+  margin-top: -12px;
 }
 .foot-links a,
 .foot-links .linkish {

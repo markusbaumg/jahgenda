@@ -52,6 +52,57 @@ test.describe("the data stamp (plan S2)", () => {
     }
   });
 
+  // On phones DE · FR · EN can wrap under the footer links; their 44 px targets once reached up over the
+  // letters of «Kalender abonnieren», and a tap there switched the language. The feed links (S1) and the
+  // «App installieren» / «Adresse kopieren» buttons count as footer links too.
+  test("the language targets never cover the footer links", async ({ page, hasTouch }) => {
+    await useFixture(page);
+    await openList(page);
+    await page.locator(".foot-bar").scrollIntoViewIfNeeded();
+    const report = await page.evaluate(() => {
+      const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+      const buttons = [...document.querySelectorAll(".lang-switch button")].map((b) =>
+        b.getBoundingClientRect(),
+      );
+      const out = [];
+      for (const a of document.querySelectorAll(".foot-links a, .foot-links .linkish")) {
+        const box = a.getBoundingClientRect();
+        if (buttons.some((b) => meet(box, b)))
+          out.push(`${a.textContent}: target overlaps a language button`);
+        // Along the bottom edge of its letters, every point belongs to the link.
+        const range = document.createRange();
+        range.selectNodeContents(a);
+        const text = range.getBoundingClientRect();
+        for (let x = text.left + 1; x < text.right - 1; x += 4) {
+          const hit = document.elementFromPoint(x, text.bottom - 1);
+          if (hit?.closest("a, button") !== a)
+            out.push(`${a.textContent} at x ${Math.round(x)}: ${hit?.className}`);
+        }
+      }
+      return out;
+    });
+    expect(report).toEqual([]);
+    if (!hasTouch) return;
+    // A real tap on the lower edge of the letters of the link line next to the switch reaches the link
+    // (kept from opening the mail app).
+    const link = page.locator(".foot-bar").getByRole("link", { name: "info@jahgenda.ch" });
+    await link.evaluate((a) =>
+      a.addEventListener("click", (e) => {
+        e.preventDefault();
+        a.dataset.tapped = "1";
+      }),
+    );
+    const spot = await link.evaluate((a) => {
+      const range = document.createRange();
+      range.selectNodeContents(a);
+      const r = range.getBoundingClientRect();
+      return { x: r.left + 20, y: r.bottom - 2 };
+    });
+    await page.touchscreen.tap(spot.x, spot.y);
+    await expect(link).toHaveAttribute("data-tapped", "1");
+    await expect(page.locator("html")).toHaveAttribute("lang", "de-CH");
+  });
+
   test("three days old: still relative, no line above the list", async ({ page }) => {
     await useFixture(page, { updated: ago(3) });
     await openList(page);
