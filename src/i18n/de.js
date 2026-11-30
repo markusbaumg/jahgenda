@@ -177,6 +177,7 @@ export default {
   "row.titleLink": "Seite des Veranstalters öffnen",
   "row.venueLink": "Website von {venue} öffnen",
   "row.past": "vorbei",
+  "row.soldOut": "Ausverkauft",
   "row.cantonTitle": "{name} als Filter ein-/ausschalten",
   "row.cantonOnly": "Nur {name} anzeigen ({code})",
   "row.abroadOnly": "{name}, grenznah – nur diese Shows anzeigen ({code})",

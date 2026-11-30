@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as lib from "../src/lib/index.js";
 import { dropListLink } from "../src/lib/hash.js";
+import { isSoldOut } from "../src/lib/show.js";
 
 const require = createRequire(import.meta.url);
 const shows = require("../data/shows.json").shows;
@@ -272,4 +273,12 @@ test("lineupLines and dateText", () => {
   ]);
   assert.equal(lib.dateText(show()), "Fr 16.10.2026");
   assert.equal(lib.dateText(show({ date: "2027-07-16", end_date: "2027-07-18" })), "Fr 16.7. – So 18.7.2027");
+});
+
+test("isSoldOut: only `sold_out: true` (#98; the validator allows no other value)", () => {
+  assert.equal(isSoldOut(show({ sold_out: true })), true);
+  for (const v of [undefined, false, "true", "ausverkauft", 1])
+    assert.equal(isSoldOut(show({ sold_out: v })), false);
+  assert.equal(isSoldOut(show()), false);
+  assert.equal(isSoldOut(null), false);
 });

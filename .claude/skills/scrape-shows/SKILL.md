@@ -41,7 +41,8 @@ guess; timestamps are `TZ=Europe/Zurich date -Iseconds` (always with an offset).
 
 ## 2. Collect candidates
 
-Keep a scratch list of candidates (title, acts, date, time, venue, city, canton, url, tickets, source_url).
+Keep a scratch list of candidates (title, acts, date, time, venue, city, canton, url, tickets, sold_out,
+source_url).
 `url` is the event page (venue or promoter), `tickets` the ticket-shop link when the page has one (Petzi,
 Eventfrog, Ticketcorner, Starticket, Eventim, See Tickets, the venue's own shop). Budget:
 the whole run should stay under roughly **120 page fetches and 40 web searches** — the steps below are sized
@@ -107,6 +108,16 @@ Rules while collecting:
   name that page as `source_url`. Otherwise drop it again with the same reason. A cancellation on the
   venue's or the ticket shop's page beats an aggregator (Skalender, Eventfrog lists, search tiles) that
   still lists the date.
+- **Sold out is a flag, not a title.** A sold-out show stays in the list. Write `"sold_out": true` only when
+  the show's ticket page (`tickets`) or event page (`url`), opened in this run, says so: «ausverkauft»,
+  «sold out», «This event is sold out», «complet», «Toutes les places ont été vendues». «Letzte Tickets»,
+  «low tickets» or «few tickets left» are not sold out; a badge the page hides (template markup that is
+  not shown) does not count, and an aggregator's tag alone does not set it. When those pages, opened in
+  this run, no longer say sold out, drop the field – never write `false`. A run that opened neither page
+  (only an agenda or a search saw the show) leaves `sold_out` as it is. Never put the word into `title`:
+  strip «– ausverkauft», «(sold out)», «COMPLET» and the like from a title you take over
+  («Pedestrians Goodbye-Tour (Freitag) – ausverkauft» → «Pedestrians Goodbye-Tour (Freitag)» with
+  `"sold_out": true`). Name new and lifted flags in `notes` («Ausverkauft: …», «Wieder Tickets: …»).
 - If a page does not load (timeout, 403, bot wall), skip it after one retry and list it in the run log.
   Do not try to get around bot protection — use the other sources for that venue instead.
 - Dates: `YYYY-MM-DD` local date. If only a weekday and day are given, resolve them against the page's
@@ -199,7 +210,8 @@ Only these fields are allowed per artist: `genres, source, checked, festivals, t
    `Dub Inc`) — unless the venue clearly lists two separate events that night (e.g. a concert at 19:00 and
    an afterparty at 22:00). Keep the most complete record; prefer the venue's or ticket page as `url`.
 2. **Merge with existing shows** by the same rule (date + venue). A match keeps the existing `id` and takes
-   the fresher fields, except `type` (step 4.5). No match → new show with
+   the fresher fields, except `type` (step 4.5) and `sold_out` (only from a page opened in this run, see
+   «Sold out is a flag» in step 2). No match → new show with
    `id` = `<date>-<slug of headliner or title>-<slug of city>` (ASCII, lowercase, hyphens).
 3. Drop past shows: gone when `(end_date or date) < today` — a running festival stays. Sort by date,
    then time, then title.
@@ -230,10 +242,11 @@ Festival entries (with `end_date`) are NOT merged by date + venue but by the key
   «Reeds 2027: 12 Acts, 3 Tage, 2 ohne Tag».
 
 Allowed fields per show — nothing else:
-`id, date, end_date, time, title, acts, days, venue, city, canton, url, tickets, source_url, lat, lon,
-type, genres`. `end_date` (last day, after `date`, at most 14 days later) marks a range entry — a festival, open
+`id, date, end_date, time, title, acts, days, venue, city, canton, url, tickets, sold_out, source_url, lat,
+lon, type, genres`. `end_date` (last day, after `date`, at most 14 days later) marks a range entry — a festival, open
 air or weekender; `days` (`{"YYYY-MM-DD": ["Act", …]}`, only with `end_date`) lists the acts per day when
-the source names the day; both per design/festival-spec.md. `type` is optional (step 4.5).
+the source names the day; both per design/festival-spec.md. `type` is optional (step 4.5). `sold_out` is
+optional and only ever `true` (step 2, «Sold out is a flag»).
 
 Write the files, then run `python3 scripts/format_data.py` — it sorts shows, artists and venues and fixes
 the layout, so you need not care about formatting.

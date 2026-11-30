@@ -174,6 +174,44 @@ class TypeChecks(unittest.TestCase):
         self.assertTrue(V.check_shows(shows_doc(show(type="Not A Slug")), False, ALLOWED))
 
 
+class SoldOutChecks(unittest.TestCase):
+    """The optional flag `sold_out` (#98): only ever true; absent = tickets on sale."""
+
+    def errs(self, *items):
+        return V.check_shows(shows_doc(*items), False, ALLOWED)
+
+    def test_absent_and_true_pass(self):
+        self.assertEqual(self.errs(show()), [])
+        self.assertEqual(self.errs(show(sold_out=True, tickets="https://x.ch/t")), [])
+
+    def test_false_is_not_written(self):
+        errs = self.errs(show(sold_out=False))
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("sold_out is only written as true", errs[0])
+
+    def test_anything_but_a_boolean_fails(self):
+        for value in ("true", "ausverkauft", 1, 0, None, ["x"]):
+            errs = self.errs(show(sold_out=value))
+            self.assertTrue(any("'sold_out' has wrong type" in e for e in errs), (value, errs))
+
+    def test_other_fields_still_refuse_booleans(self):
+        # bool is an int in Python: only `sold_out` may hold one, `lat` stays a number.
+        self.assertTrue(any("'lat' has wrong type" in e for e in self.errs(show(lat=True))))
+
+
+class ShowFieldLists(unittest.TestCase):
+    """The show fields live in three lists that must agree: the validator, the formatter's key order and the
+    «Allowed fields per show» of the scrape-shows skill (a field missing there is one the scraper drops)."""
+
+    def test_validator_formatter_and_skill_agree(self):
+        fields = set(V.SHOW_REQUIRED) | set(V.SHOW_OPTIONAL)
+        self.assertEqual(set(F.SHOW_ORDER), fields, "format_data.py SHOW_ORDER vs validator")
+        skill = (ROOT / ".claude" / "skills" / "scrape-shows" / "SKILL.md").read_text(encoding="utf-8")
+        block = skill.split("Allowed fields per show", 1)[1].split("`", 2)[1]
+        allowed = {f.strip() for f in block.split(",")}
+        self.assertEqual(allowed, fields, "SKILL.md allowed fields vs validator")
+
+
 def genre(slug, family=None, **over):
     g = {"slug": slug, "label": slug.title(), "maps": slug}
     if family:
@@ -394,6 +432,12 @@ class Formatter(unittest.TestCase):
         s = show(type="party")
         out = json.loads(F.format_shows(shows_doc({k: s[k] for k in reversed(list(s))})))["shows"][0]
         self.assertEqual(list(out)[-4:], ["lat", "lon", "type", "genres"])
+
+    def test_sold_out_sits_after_tickets(self):
+        s = show(tickets="https://x.ch/t", sold_out=True)
+        out = json.loads(F.format_shows(shows_doc({k: s[k] for k in reversed(list(s))})))["shows"][0]
+        i = list(out).index("tickets")
+        self.assertEqual(list(out)[i : i + 3], ["tickets", "sold_out", "source_url"])
 
     def test_artists_sorted_case_insensitive(self):
         out = F.format_artists(
