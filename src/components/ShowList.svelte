@@ -35,12 +35,6 @@
   // Motion (§4): the first ten rows enter one --stagger apart (CSS: .enter + --i).
   const position = $derived(new Map(shows.map((s, i) => [s.id, i])));
   const indexOf = (s) => position.get(s.id) ?? 0;
-  // On a touch screen the «Distanz & Zug anzeigen» placeholder stands once, in the first row with a
-  // position (98 identical lines made most rows a line longer).
-  const coarse = typeof matchMedia === "function" && matchMedia("(hover: none)").matches;
-  const geoHintId = $derived(
-    coarse ? (shows.find((s) => typeof s.lat === "number" && typeof s.lon === "number") || {}).id || "" : "",
-  );
 
   // Sticky month heads: a 1 px gold hairline draws in while a head is stuck under the bar (§4). The
   // observer looks at the heads of the current render; a head is stuck once its top meets the bar. The
@@ -76,7 +70,7 @@
       {#each g.ghosts as s (s.id)}
         <Ghost show={s} />
       {/each}
-      <DayGroup items={g.items} weekendRule={g.weekendRule} {indexOf} {geoHintId} />
+      <DayGroup items={g.items} weekendRule={g.weekendRule} {indexOf} />
     </div>
   </section>
 {/each}

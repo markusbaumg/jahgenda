@@ -38,7 +38,7 @@ test("shortId: pinned values (every shared link depends on them) and uniqueness 
   for (const short of all) assert.match(short, /^[0-9a-z]{1,7}$/);
 });
 
-test("venueKey, safeUrl, escape, distanceKm", () => {
+test("venueKey, safeUrl, escape", () => {
   assert.equal(lib.venueKey("Dachstock (Reitschule)"), "dachstockreitschule");
   // Accents fold like the validator's norm_key (NFKD): «Schüür» keeps its u's, «Sinaï» meets «Sinai».
   assert.equal(lib.venueKey("Schüür"), "schuur");
@@ -52,9 +52,6 @@ test("venueKey, safeUrl, escape, distanceKm", () => {
     "&lt;a href=&quot;x&quot;&gt;Tom &amp; Jerry&#39;s&lt;/a&gt;",
   );
   assert.equal(lib.escape(null), "");
-  const km = lib.distanceKm({ lat: 46.948, lon: 7.447 }, { lat: 47.377, lon: 8.541 });
-  assert.ok(Math.abs(km - 95) < 1, `Bern-Zürich ${km} km`);
-  assert.equal(lib.distanceKm({ lat: 46.948, lon: 7.447 }, { lat: 46.948, lon: 7.447 }), 0);
 });
 
 test("icsFor: one timed show, CRLF, Zurich time with TZID and VTIMEZONE, three hours long", () => {
@@ -139,19 +136,6 @@ test("feedUrl / webcalUrl: the subscription feeds next to the page, on whichever
     "webcal://markusbaumg.github.io/jahgenda/jahgenda-BE.ics",
   );
   assert.equal(lib.webcalUrl("", "http://127.0.0.1:4173/"), "webcal://127.0.0.1:4173/jahgenda.ics");
-});
-
-test("sbbUrl: arrival one hour before the show, 20:00 default, encoded towns, empty without origin or in town", () => {
-  assert.equal(
-    lib.sbbUrl(show(), "Sursee"),
-    "https://www.sbb.ch/de?von=Sursee&nach=Bern&date=2026-10-16&time=19%3A30&moment=ARRIVAL",
-  );
-  assert.equal(lib.sbbUrl(show({ time: "" }), "Zürich").split("&time=")[1], "19%3A00&moment=ARRIVAL");
-  assert.equal(lib.sbbUrl(show({ time: "00:30" }), "Zürich").split("&time=")[1], "23%3A30&moment=ARRIVAL");
-  assert.ok(lib.sbbUrl(show({ city: "Genève" }), "Zürich").includes("von=Z%C3%BCrich&nach=Gen%C3%A8ve"));
-  assert.equal(lib.sbbUrl(show(), "Zürich", { lead: 90 }).split("&time=")[1], "19%3A00&moment=ARRIVAL");
-  assert.equal(lib.sbbUrl(show(), ""), "");
-  assert.equal(lib.sbbUrl(show(), "Bern"), "");
 });
 
 test("parseHash: a show, a view, combinations, bad escapes; an old list link m= recognised and dropped", () => {

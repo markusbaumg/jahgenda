@@ -1,93 +1,5 @@
 /* The list (ShowList, DayGroup, Row, src/components/list/): month heads, day groups, rows, actions,
  * date column, meta line, coat of arms, acts, past-shows foot. */
-.dist {
-  color: var(--green-text);
-  white-space: nowrap;
-}
-/* Placeholder for the distance while the position is unknown: only on hover, one click asks for it. The
- * wrapper carries the « · » separator, so nothing of it (not even the dot) is left on the line while hidden. */
-.geo-hint {
-  opacity: 0;
-  transition: opacity var(--t-2) var(--ease-tape);
-}
-.show:hover .geo-hint,
-.geo-hint:focus-within {
-  opacity: 1;
-}
-.geo-ask {
-  position: relative;
-  display: inline-block;
-  min-height: 24px; /* WCAG 2.5.8: a 24 px target, not an 18 px text line */
-  padding: 2px 0;
-  font: inherit;
-  font-size: 0.9em;
-  line-height: 1.4;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-bottom: 1px dotted var(--muted);
-  cursor: pointer;
-}
-/* Separator and button fade in together on hover (nothing is left dangling while hidden). */
-.geo-hint {
-  opacity: 0;
-  transition: opacity var(--t-2) var(--ease-tape);
-}
-.show:hover .geo-hint,
-.geo-hint:focus-within {
-  opacity: 1;
-}
-@media (hover: hover) {
-  .geo-ask:hover {
-    color: var(--gold);
-    border-bottom-color: var(--gold);
-  }
-}
-@media (hover: none) {
-  .geo-hint {
-    opacity: 0.7;
-  }
-  /* Touch: the hit area grows upwards into the meta line (downwards the icon row is next). */
-  .geo-ask::after {
-    content: "";
-    position: absolute;
-    inset: -10px -6px -2px;
-  }
-}
-/* SBB timetable: a small red badge next to the distance, revealed on hover (always on touch screens). */
-.sbb {
-  display: inline-grid;
-  place-items: center;
-  height: 16px;
-  margin-left: 6px;
-  padding: 0 5px;
-  vertical-align: 1px;
-  border-radius: 3px;
-  font-size: 0.6rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-  color: #fff;
-  background: #eb0000;
-  opacity: 0;
-  transition: opacity 0.15s;
-}
-@media (hover: hover) {
-  .sbb:hover {
-    color: #fff;
-  }
-}
-.show:hover .sbb,
-.dist:hover .sbb,
-.geo-status .sbb,
-.sbb:focus-visible {
-  opacity: 1;
-}
-@media (hover: none) {
-  .sbb {
-    opacity: 1;
-  }
-}
-
 /* Past days (§5): muted text instead of opacity (never below 4.5:1), «vorbei» in the meta line. */
 .day.past .date,
 .show.past .title,
@@ -517,8 +429,7 @@
   .foot-row {
     grid-column: 1 / -1;
     /* 4 px (not −4): 8 px of dead space between the star's 44 px box in the side column and the «Infos»
-     * link under it (a low tap on the star opened the organiser's page), and between the «Distanz & Zug»
-     * text and the icon row. Costs ~11 px per row. */
+     * link under it (a low tap on the star opened the organiser's page). Costs ~11 px per row. */
     margin-top: 7px;
     min-height: 38px;
   }
@@ -794,22 +705,4 @@
   .shows .show:active {
     background: rgba(242, 182, 50, 0.1);
   }
-}
-
-/* SBB badge: a finger-sized hit area around the small label on touch screens. */
-.sbb {
-  position: relative;
-}
-@media (hover: none) {
-  .sbb::before {
-    content: "";
-    position: absolute;
-    inset: -12px -8px;
-  }
-}
-
-/* Owner feedback 2026-10-13 18:30: quieter rows. The inline SBB badge next to the distance reserved an
- * empty slot in the meta line; the SBB action in the row's action line is the one place for it. */
-.dist .sbb {
-  display: none;
 }

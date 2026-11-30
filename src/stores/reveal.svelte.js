@@ -17,7 +17,6 @@ const filterSig = () => {
   return JSON.stringify([
     f.q.trim(),
     [...f.cantons],
-    f.radius,
     f.genre,
     f.format,
     [...f.months],
@@ -45,7 +44,6 @@ function clearFilters() {
   const f = agenda.filters;
   f.q = "";
   f.cantons = new Set();
-  f.radius = 0;
   f.genre = "";
   f.format = "";
   f.months = new Set();
@@ -105,7 +103,6 @@ export function initReveal() {
     $effect(() => {
       // Tracked: what re-renders the rows without a filter change.
       void agenda.venueSites;
-      void agenda.here;
       void agenda.visible;
       untrack(keepRevealed);
     });

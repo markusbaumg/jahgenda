@@ -1,6 +1,6 @@
-// Rows and day groups on their own (story #33 M2): the parts of list/states/where/geo specs that need no
-// filter bar – deep links, the stale-link note, the coat-of-arms toggle, the feedback words, distances,
-// the past footer and the day/month heads.
+// Rows and day groups on their own (story #33 M2): the parts of list/states/where specs that need no
+// filter bar – deep links, the stale-link note, the coat-of-arms toggle, the feedback words, the past
+// footer and the day/month heads.
 const { test, expect } = require("@playwright/test");
 const { FIXTURE, useFixture, openList } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
@@ -95,35 +95,4 @@ test("Kalender says what happened next to the icon and in the live region; Teile
   // Sharing is cut (2026-11-30): no Teilen, no WhatsApp link, no Link in any row.
   await expect(page.locator('#list .show [data-act="share"], #list .show [data-act="link"]')).toHaveCount(0);
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-});
-
-test.describe("with a granted position", () => {
-  test.use({ geolocation: { latitude: 46.9481, longitude: 7.4474 }, permissions: ["geolocation"] });
-
-  test("every row with coordinates shows its distance", async ({ page }) => {
-    await openList(page);
-    const dist = page.locator("#list .show .dist");
-    await expect(dist).toHaveCount(6);
-    await expect(dist.first()).toHaveText(/gleich um die Ecke|≈ \d+(\.\d)? km/);
-    await expect(page.locator("#list .show .geo-ask")).toHaveCount(0);
-  });
-});
-
-test("«Distanz & Zug anzeigen» asks for the position only on a tap", async ({ page, context }) => {
-  await context.clearPermissions();
-  await page.addInitScript(() => {
-    window.__geoCalls = 0;
-    navigator.geolocation.getCurrentPosition = (ok) => {
-      window.__geoCalls++;
-      ok({ coords: { latitude: 46.9481, longitude: 7.4474 } });
-    };
-  });
-  await openList(page);
-  await page.waitForTimeout(300);
-  expect(await page.evaluate(() => window.__geoCalls)).toBe(0);
-  const row = page.locator("#list .show").first();
-  await row.hover();
-  await row.locator(".geo-ask").click();
-  expect(await page.evaluate(() => window.__geoCalls)).toBe(1);
-  await expect(page.locator("#list .show .dist")).toHaveCount(6);
 });

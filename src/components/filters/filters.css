@@ -311,30 +311,6 @@
   box-shadow: inset 0 0 0 2px var(--on-gold);
 }
 
-.geo-status {
-  margin: 0 0 8px;
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.geo-status a {
-  color: var(--text);
-  text-decoration: none;
-  border-bottom: 1px dotted var(--gold);
-}
-@media (hover: hover) {
-  .geo-status a:hover {
-    color: var(--gold);
-  }
-}
-.geo-status:empty {
-  display: none;
-}
-.geo-pin {
-  vertical-align: -2px;
-  margin-right: 2px;
-  color: var(--red-text);
-}
-
 /* Results row: note pill on the left, filter buttons, view switch on the right. */
 .results-row {
   position: relative;
@@ -848,35 +824,7 @@
   color: var(--gold);
   border-color: var(--gold);
 }
-/* Wo panel: own position, radius, canton chips */
-.where-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px;
-}
-.where-locate {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--gold);
-  border-color: var(--gold);
-}
-.where-locate.active {
-  color: var(--bg);
-  background: var(--gold);
-}
-/* The four radius chips wrap inside the panel: in one line «Alle Distanzen» ran past the panel's right
- * edge on every phone up to 390 px (only «Alle» was left at 320 px). */
-.where-radius {
-  display: inline-flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-left: 4px;
-}
-.where-panel .geo-status {
-  margin: 10px 0 4px;
-}
+/* Wo panel: canton chips */
 .canton-chips {
   display: flex;
   flex-wrap: wrap;
@@ -918,9 +866,6 @@
   padding: 0 10px;
   gap: 6px;
   display: inline-flex;
-}
-.icon-btn.where.located {
-  color: var(--gold);
 }
 .icon-btn.where[aria-pressed="true"] {
   color: var(--bg);
@@ -1097,9 +1042,7 @@
   }
   /* Panels: 44 px row pitch for the canton chips and the quick picks (the chips were 6 px apart). */
   .canton-chips,
-  .when-quick,
-  .where-row,
-  .where-radius {
+  .when-quick {
     gap: 8px;
   }
   .panel-close {

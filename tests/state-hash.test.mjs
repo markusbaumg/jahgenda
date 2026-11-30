@@ -66,20 +66,17 @@ test("encodeFilters → decodeFilters round trip, every dimension", () => {
     genre: "ska",
     format: "festival",
     cantons: new Set(["ZH", "D"]),
-    radius: 25,
-    here: true,
     months: ["2026-10", "2026-12"],
     quick: "weekend", // the months win
     past: true,
   };
   const hash = encodeFilters(state);
-  assert.equal(hash, "q=Dub+Inc&g=ska&f=festival&wo=ZH,D&r=25&wann=2026-10,2026-12&past=1");
+  assert.equal(hash, "q=Dub+Inc&g=ska&f=festival&wo=ZH,D&wann=2026-10,2026-12&past=1");
   assert.deepEqual(decodeFilters(`#${hash}`, KNOWN), {
     q: "Dub Inc",
     genre: "ska",
     format: "festival",
     cantons: ["ZH", "D"],
-    radius: 25,
     quick: "",
     months: ["2026-10", "2026-12"],
     past: true,
@@ -92,7 +89,7 @@ test("encodeFilters → decodeFilters round trip, every dimension", () => {
   }
   assert.equal(encodeFilters({}), "");
   assert.equal(encodeFilters({ q: "   " }), "");
-  assert.equal(encodeFilters({ radius: 25 }), ""); // no position, no radius
+  assert.equal(encodeFilters({ radius: 25, here: true }), ""); // the distance radius is gone (S4)
   assert.equal(decodeFilters("#q=%26+%3D+%23", KNOWN).q, "& = #"); // escapes come back
 });
 
@@ -105,10 +102,28 @@ test("decodeFilters drops what the page does not know and caps the search", () =
   assert.equal(h.genre, "");
   assert.equal(h.format, "");
   assert.deepEqual(h.cantons, ["ZH", "F"]); // codes are case-sensitive, unknown ones go
-  assert.equal(h.radius, null);
+  assert.ok(!("radius" in h));
   assert.deepEqual(h.months, ["2026-11"]);
   assert.equal(h.past, false);
   assert.equal(decodeFilters("#past=yes", KNOWN).past, false);
   assert.equal(decodeFilters("#m=abc1234g", KNOWN), null);
   assert.equal(decodeFilters("#abc1234", KNOWN), null);
+});
+
+// Distance and train are gone (S4): an old link with the radius r= still opens, without it.
+test("an old distance radius (#r=25) is dropped silently", () => {
+  assert.ok(isStateHash("#r=25"));
+  assert.deepEqual(decodeFilters("#r=25", KNOWN), {
+    q: "",
+    genre: "",
+    format: "",
+    cantons: [],
+    quick: "",
+    months: [],
+    past: false,
+  });
+  const h = decodeFilters("#wo=ZH&r=25&wann=weekend", KNOWN);
+  assert.deepEqual(h.cantons, ["ZH"]);
+  assert.equal(h.quick, "weekend");
+  assert.equal(encodeFilters(h), "wo=ZH&wann=weekend");
 });

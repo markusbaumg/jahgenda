@@ -10,7 +10,7 @@
   import { addDays, sameDay, weekendRange, dow, fullDayFmt } from "../lib/dates.js";
   import { t } from "../i18n/i18n.svelte.js";
 
-  let { items, weekendRule = false, indexOf = () => 0, geoHintId = "" } = $props();
+  let { items, weekendRule = false, indexOf = () => 0 } = $props();
 
   const today = $derived(agenda.today);
   const tomorrow = $derived(addDays(today, 1));
@@ -77,7 +77,7 @@
     {/if}
     <ul class="day-shows">
       {#each g.rows as s (s.id)}
-        <Row show={s} index={indexOf(s)} geoHint={!geoHintId || geoHintId === s.id} />
+        <Row show={s} index={indexOf(s)} />
       {/each}
     </ul>
   </section>
