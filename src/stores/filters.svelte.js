@@ -79,11 +79,11 @@ function createFilterUi() {
   const f = agenda.filters;
 
   // The tab (PLAN S7): only #view= in the link picks it – nothing is remembered, the app always opens on
-  // Liste. «plan» is the Mein-Plan tab; until S8 it shows the marked list (marks.svelte.js).
+  // Liste. «plan» is the Mein-Plan tab (S8, PlanTab.svelte).
   let view = $state(typeof location === "undefined" ? "list" : parseHash().view || "list");
   let openPanel = $state(null); // "where" | "when" | null
-  // Mein Plan (the list mode bypasses the filters: no pills, no counts; they stay in the hash).
-  const listMode = $derived(Boolean(agenda.list));
+  // Mein Plan has no filters: no pills, no counts there; the filters stay (in the hash, too).
+  const onPlan = $derived(view === "plan");
   let pastAuto = false; // past shows were switched on by a choice that reaches into the past
   let filterTouched = false; // the change follows a filter tap (not a deep-link landing)
   let hashRead = false;
@@ -192,7 +192,7 @@ function createFilterUi() {
   // Each active filter as a removable dimension: what it is, how to name it, and what removing it yields.
   // In a stable order (search, genre, cantons, time) – the pills; the empty state sorts by yield.
   const dims = $derived.by(() => {
-    if (agenda.loadState !== "ready" || listMode) return [];
+    if (agenda.loadState !== "ready" || onPlan) return [];
     const out = [];
     const countWith = agenda.countWith;
     const q = f.q.trim();
@@ -457,12 +457,12 @@ function createFilterUi() {
   const underBar = (elm) =>
     elm.getBoundingClientRect().top + window.scrollY - (el(ID.filters)?.offsetHeight || 0) - 8;
   // No result: the «Nichts gefunden» box takes the list's place and must come into view; else the start
-  // of the results is the results row (count, pills), so a filter can be undone where it was made (in the
-  // list mode: the Meine-Shows panel with the list actions). A tab switch runs through here as well.
+  // of the results is the results row (count, pills), so a filter can be undone where it was made (on Mein
+  // Plan, which has no results row: the start of the tab). A tab switch runs through here as well.
   function keepInView() {
     const views = el(ID.views);
     const status = el(ID.status);
-    const row = listMode ? el(ID.minePanel) : document.querySelector(`.${CLASS.resultsRow}`);
+    const row = onPlan ? null : document.querySelector(`.${CLASS.resultsRow}`);
     if (!views || !status) return;
     const target = views.hidden ? status : row;
     if (views.hidden && !status.textContent.trim()) return;
@@ -533,20 +533,6 @@ function createFilterUi() {
       settle();
     }
   }
-  // A change that re-renders the rows without being a filter (a row leaving Meine Shows): no transition, no
-  // scroll – only the focus is found again by its place (app.js render()).
-  function keepFocus(mutate) {
-    const prev = document.activeElement;
-    const path =
-      prev && prev !== document.body && focusRegions().some((r) => r.contains(prev)) ? focusPath(prev) : "";
-    mutate();
-    flushSync();
-    if (!path || prev.isConnected) return;
-    const next = focusRegions()
-      .map((r) => r.querySelector(path))
-      .find(Boolean);
-    (next || el(ID.results))?.focus({ preventScroll: true });
-  }
   function removeFilter(kind, value) {
     if (kind === "all") return resetFilters();
     applyFilter(() => removeDim(kind, value));
@@ -563,8 +549,9 @@ function createFilterUi() {
     get openPanel() {
       return openPanel;
     },
-    get listMode() {
-      return listMode;
+    /** The Mein-Plan tab is on screen (no filter line, no results row there). */
+    get onPlan() {
+      return onPlan;
     },
     get monthList() {
       return monthList;
@@ -592,7 +579,6 @@ function createFilterUi() {
     setFormat,
     emptyHeadline,
     applyFilter,
-    keepFocus,
     removeFilter,
     resetFilters,
     readHashOnce,

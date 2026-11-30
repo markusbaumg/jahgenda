@@ -51,10 +51,11 @@ const setAttr = (sel, attr, value) => {
   if (el) el.setAttribute(attr, value);
 };
 
-// The head follows the locale (the title is ListHead.svelte's: it also names an open list).
+// The head follows the locale, the title included.
 function syncHead(l) {
   if (typeof document === "undefined") return;
   document.documentElement.lang = INTL[l];
+  document.title = t("meta.title");
   setAttr('meta[name="description"]', "content", t("meta.description"));
   setAttr('meta[property="og:description"]', "content", t("meta.description"));
   setAttr('meta[property="og:title"]', "content", t("meta.ogTitle"));

@@ -1,6 +1,6 @@
 <script>
   /* Kalender: a Monday-first month grid of the filtered shows. Desktop cells carry a pill per show (a tap
-   * jumps to the row in the list); on narrow screens the cells only show up to three dots and the shows
+   * opens the show sheet); on narrow screens the cells only show up to three dots and the shows
    * of the selected day are listed below the grid (views.css). Dots and pills by genre colour, a legend,
    * arrows bounded to the months with shows, «Heute», a note for an empty month, and the feed links
    * «Apple/Outlook · Google · Adresse kopieren» (A7; one canton's feed when exactly one is chosen). Ported
@@ -20,7 +20,7 @@
   let {
     shows, // the filtered shows (the same the list shows)
     active = false, // the calendar is the view on screen (otherwise it renders nothing)
-    marks = {}, // { id: "interested" | "going" } – Meine Shows
+    marks = {}, // { id: value } – Mein Plan (any value counts as planned)
   } = $props();
 
   let root = $state();
@@ -40,7 +40,7 @@
   const shortDate = (d) => `${dow(d)} ${dm(d)}`;
   // Mo … So in the page's language (2024-01-01 was a Monday).
   const weekdays = $derived(Array.from({ length: 7 }, (_, i) => dow(new Date(2024, 0, 1 + i))));
-  const going = (s) => marks[s.id] === "going";
+  const going = (s) => Boolean(marks[s.id]); // planned: the pill and the dot carry the ✓ style
 
   const today = $derived(agenda.today || todayStart());
   const todayKey = $derived(dayKey(today));
@@ -226,7 +226,7 @@
                 data-id={s.id}
                 style="--pill:{genreColor(s)}"
                 title={t("cal.pillTitle", { title: s.title, venue: s.venue, city: s.city })}
-                >{going(s) ? "★ " : ""}{s.title}</button
+                >{going(s) ? "✓ " : ""}{s.title}</button
               >{/each}
           </div>
         </div>

@@ -60,7 +60,7 @@
 <svelte:document onclick={onDocClick} onkeydown={onKeydown} />
 <svelte:window onscroll={onScroll} />
 
-<div class="results-row">
+<div class="results-row" hidden={ui.onPlan}>
   <details class="note-pill" id="note" bind:this={note} ontoggle={onToggle}>
     <summary onclick={onSummaryClick}>
       <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">

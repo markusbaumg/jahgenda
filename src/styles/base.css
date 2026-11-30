@@ -5,7 +5,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
-  /* Keeps focused/anchored content clear of the sticky filter bar. */
+  /* Keeps focused/anchored content clear of the sticky filter bar and the day strip under it (32 px). */
   scroll-padding-top: calc(var(--bar-h, 64px) + 40px);
 }
 /* The hidden attribute wins over every display rule below (a panel row with display: flex once
@@ -64,8 +64,7 @@ body::after {
 }
 
 /* Tabular numerals wherever a date or time appears. */
-.date,
-.meta time,
+.row-meta time,
 .cal-num,
 .popup-shows time {
   font-variant-numeric: tabular-nums;
@@ -131,8 +130,7 @@ body::after {
 /* Every link gets the same gold ring as the buttons (not the browser's blue one). */
 a[href]:focus-visible,
 .leaflet-container a:focus-visible,
-#foot:focus-visible,
-.show:focus-visible {
+#foot:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
   border-radius: 4px;

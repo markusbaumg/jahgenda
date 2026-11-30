@@ -64,6 +64,23 @@
     hyphens: auto;
   }
 }
+/* Mein Plan's badge: the number of upcoming planned shows, gold, top right of the icon. */
+.tab-badge {
+  position: absolute;
+  top: 4px;
+  left: calc(50% + 6px);
+  min-width: 1.1rem;
+  height: 1.1rem;
+  padding: 0 4px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.1rem;
+  text-align: center;
+  color: var(--on-gold);
+  background: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
 /* The active tab: gold, with a gold edge on top of the bar. */
 .tabbar button[aria-current="page"] {
   color: var(--gold-text);

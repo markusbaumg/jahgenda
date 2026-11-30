@@ -1,9 +1,9 @@
 // Loading, error and deep-link states: a filter tap never replaces the skeleton or the error with a
 // false «Noch nichts im Kalender», the error offers a retry, the empty state comes into view when
-// filtering while scrolled, a shared show lands under the bar (not behind it), stale show links say so and
-// old list links (#m=…, sharing is cut) go silent.
+// filtering while scrolled, a show link opens its sheet (and ✕ leaves its row under the bar, not behind it),
+// stale show links say so and old list links (#m=…, sharing is cut) go silent.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, watchErrors, tab } = require("./helpers");
+const { FIXTURE, useFixture, openList, watchErrors, tab, showSheet } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
 test("typing while the data loads keeps the skeleton; a 500 shows an error with a retry", async ({
@@ -57,33 +57,35 @@ test("a search with no result while scrolled brings «Nichts gefunden» into vie
   expect(box.y).toBeLessThan(bar.y + bar.height + 200);
 });
 
-test("a shared show link lands with the row under the sticky bar, also after venues.web.json re-renders", async ({
+test("a show link opens its sheet, also when venues.web.json comes late; ✕ leaves its row under the bar", async ({
   page,
 }) => {
   await useFixture(page);
-  // venues.web.json arrives late, after the first scroll – the rows above the target grow by then.
+  // venues.web.json arrives late, after the sheet opened – the rows grow by then.
   await page.route("**/data/venues.web.json", async (route) => {
     await new Promise((r) => setTimeout(r, 700));
     await route.continue();
   });
   await openList(page);
   const id = await page.locator("#list .show").last().getAttribute("data-id");
+  const title = await page.locator("#list .show").last().locator(".row-title").innerText();
   await page.goto(`/#${shortId(id)}`);
-  const row = page.locator(`#list .show[data-id="${id}"]`);
-  await expect(row).toHaveClass(/highlight/);
-  await page.waitForTimeout(1500); // venues re-render + smooth scroll settle
-  await expect(row).toHaveClass(/highlight/); // the highlight survived the re-render
+  const sheet = showSheet(page);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAccessibleName(title.replace(/\s*✓$/, ""));
+  await page.waitForTimeout(1200); // venues re-render
+  await expect(sheet).toBeVisible(); // the sheet survived the re-render
+  await expect(page).not.toHaveURL(/#/); // the address is the filter state again (no filter here)
+  await sheet.locator(".sheet-close").click();
+  await expect(sheet).toBeHidden();
+  // The focus lands on the show's row: in view, not behind the sticky bar.
+  const row = page.locator(`#list .show[data-id="${id}"] button.row`);
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport();
   const box = await row.boundingBox();
   const bar = await page.locator("#filters").boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
-  // Under the bar – or, for a row at the end of a short list (the last of six here; the list end is a few
-  // lines since S7, no longer the tall About band), as high as the page scrolls, whole above the tab bar.
-  const [y, max] = await page.evaluate(() => [
-    window.scrollY,
-    document.documentElement.scrollHeight - window.innerHeight,
-  ]);
-  if (y < max - 1) expect(box.y).toBeLessThan(bar.y + bar.height + 120);
-  else expect(box.y + box.height).toBeLessThanOrEqual((await page.locator("#tabbar").boundingBox()).y + 1);
+  expect(box.y + box.height).toBeLessThanOrEqual((await page.locator("#tabbar").boundingBox()).y + 1);
 });
 
 test("a link to a show that is gone says so instead of silently showing everything", async ({ page }) => {
@@ -119,10 +121,8 @@ test("old list links go silent: #m=<known>, #m=<unknown>, #mine=<id>:g and #m=�
       await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
       await expect(page).not.toHaveURL(/#/);
     }
-    await expect(page.locator("body"), hash).not.toHaveClass(/list-mode/);
     await expect(page.locator(".link-note"), hash).toBeHidden();
-    await expect(page.locator("#mine-panel"), hash).toBeHidden();
-    await expect(page.locator("#list-head"), hash).toBeHidden();
+    await expect(showSheet(page), hash).toBeHidden(); // a list link opens no show
   }
   expect(errors).toEqual([]);
 });

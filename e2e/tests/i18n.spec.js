@@ -5,7 +5,18 @@
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, watchErrors, tab, openInfo } = require("./helpers");
+const {
+  FIXTURE,
+  iso,
+  useFixture,
+  openList,
+  watchErrors,
+  tab,
+  openInfo,
+  openShow,
+  plusDays,
+  show,
+} = require("./helpers");
 
 // Every key of the German table (the source of truth for fr / en), read from the file itself.
 const DE_KEYS = (() => {
@@ -239,19 +250,64 @@ for (const lang of ["de", "fr", "en"]) {
     await expect(page.locator("#calendar .cal-grid")).toBeVisible();
     await expectNoRawKeys(page);
     await tab(page, "list").click();
-    // Mein Plan empty, then with a show; the Info sheet.
+    // Mein Plan empty; the show sheet with the first-plan toast; Mein Plan with a card; the Info sheet.
     await tab(page, "plan").click();
-    await expect(page.locator("#status .big")).toBeVisible();
+    await expect(page.locator(".plan-empty .big")).toBeVisible();
     await expectNoRawKeys(page);
     await tab(page, "list").click();
-    await page.locator("#list .show .star").first().click();
-    await page.click("#toggle-mine");
-    await expect(page.locator("#mine-panel")).toBeVisible();
+    const sheet = await openShow(page, 0);
+    await sheet.locator('[data-act="plan"]').click();
+    await expect(sheet.locator(".toast")).toBeVisible();
+    await expectNoRawKeys(page);
+    await page.keyboard.press("Escape");
+    await tab(page, "plan").click();
+    await expect(page.locator(".plan-card")).toHaveCount(1);
+    await expectNoRawKeys(page);
+    await page.locator('.plan-card [data-act="remove"]').click();
+    await expect(page.locator("#undo")).toBeVisible();
     await expectNoRawKeys(page);
     await openInfo(page);
     await expectNoRawKeys(page);
   });
 }
+
+// A14: «Kalender» is only the tab – the sheet's button reads «In meinen Kalender» / «Dans mon agenda» /
+// «Add to calendar», never «In Kalender»; English dates read «Fri 4 Dec», never numeric.
+test("no «In Kalender» anywhere; the calendar button in all three languages; English dates are never numeric", async ({
+  page,
+}) => {
+  const fest = {
+    ...show(plusDays(20), "Lake Splash", "Dachstock", ["festival", "ska"]),
+    end_date: iso(plusDays(22)),
+  };
+  await useFixture(page, { extra: [fest] });
+  for (const [lang, word] of [
+    ["de", "In meinen Kalender"],
+    ["fr", "Dans mon agenda"],
+    ["en", "Add to calendar"],
+  ]) {
+    await page.goto(`/?lang=${lang}`);
+    await expect(page.locator("#list .show").first()).toBeVisible();
+    const sheet = await openShow(page, 0);
+    await expect(sheet.locator('[data-act="cal"]')).toHaveText(new RegExp(`^${word}`));
+    const all = (await page.evaluate(() => document.body.innerText)) + (await sheet.innerText());
+    expect(all).not.toMatch(/In Kalender/);
+    await page.keyboard.press("Escape");
+  }
+  // English (the page is on en now): «Wed 14 Oct» in the strips and the sheet, «Fri 4–Sun 6 Dec» for a range.
+  const day = /^[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3}$/;
+  const strips = await page.locator("#list .day:not(.festival):not(.today) .strip-day").allTextContents();
+  expect(strips.length).toBeGreaterThan(0);
+  for (const s of strips) expect(s.trim()).toMatch(day);
+  const sheet = await openShow(page, 1);
+  await expect(sheet.locator(".show-when .sr")).toHaveText(
+    /^([A-Z][a-z]+, )?[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3} · \d{2}:\d{2}$/,
+  );
+  await page.keyboard.press("Escape");
+  const range = await page.locator(`#list .day.festival[data-date="${fest.date}"] .strip-day`).textContent();
+  expect(range).not.toMatch(/\d+\/\d+|\d+\.\d+\./);
+  expect(range).toMatch(/^[A-Z][a-z]{2} \d{1,2}/);
+});
 
 // The tab labels on a 360 px phone (PLAN S7): at 100 % every label stays inside its tab on one line;
 // at 200 % text a long one («Mon programme») may break between its words, never run out of its tab or

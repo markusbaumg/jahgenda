@@ -13,6 +13,7 @@ const {
   clickChip,
   show,
   plusDays,
+  iso,
   tab,
   openInfo,
 } = require("./helpers");
@@ -136,12 +137,15 @@ test.describe("the data stamp (plan S2)", () => {
   });
 });
 
-test("the coming weekend's rule reads «Dieses Wochenende»", async ({ page }) => {
-  // A show on the Sunday of the coming (or running) weekend, so the rule has a day to stand before.
+test("the coming weekend's days say «Dieses Wochenende» in their strip", async ({ page }) => {
+  // A show on the Sunday of the coming (or running) weekend, so the strip has a day to stand on.
   const sunday = plusDays((7 - TODAY.getDay()) % 7);
   await useFixture(page, { extra: [show(sunday, "Sunday Dub", "Dachstock", ["dub"])] });
   await openList(page);
-  await expect(page.locator("#list .rule-weekend")).toHaveText("Dieses Wochenende");
+  const day = page.locator(`#list .day[data-date="${iso(sunday)}"]`);
+  await expect(day.locator(".day-strip .strip-weekend")).toHaveText("Dieses Wochenende");
+  await expect(day.getByRole("heading", { level: 3 })).toHaveAccessibleName(/ – Dieses Wochenende$/);
+  await expect(page.locator("#list .rule-weekend")).toHaveCount(0);
 });
 
 // The photo of «Über Jahgenda» sits in the middle on phones (point 9), in the Info sheet now.

@@ -1,9 +1,9 @@
-// Sold-out shows (#98): a show with `sold_out: true` says «Ausverkauft» / «Complet» / «Sold out» in its row,
-// and its Tickets link stays reachable (waiting lists, resale) but is not the green call to action that an
-// on-sale show's Tickets link is on a phone. Tagged @phone: the green is a phone thing, so the small Android
-// and the WebKit iPhone run it too.
+// Sold-out shows (#98): a show with `sold_out: true` says «Ausverkauft» / «Complet» / «Sold out» in its row
+// and in its show sheet, and the sheet's Tickets button stays reachable (waiting lists, resale) but is not
+// the green main button an on-sale show's Tickets is (S8). Tagged @phone: the small Android and the WebKit
+// iPhone run it too.
 const { test, expect } = require("@playwright/test");
-const { useFixture, plusDays, show, axe } = require("./helpers");
+const { useFixture, plusDays, show, axe, showSheet } = require("./helpers");
 
 const SOLD_OUT = {
   ...show(plusDays(5), "Goodbye Tour", "Kaufleuten", ["reggae", "ska"]),
@@ -16,45 +16,65 @@ const ON_SALE = {
 };
 
 const row = (page, s) => page.locator(`#list .show[data-id="${s.id}"]`);
-const colour = (loc) => loc.evaluate((el) => getComputedStyle(el).color);
+const style = (loc) =>
+  loc.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return { color: cs.color, background: cs.backgroundColor };
+  });
+const GREEN = { color: "rgb(20, 17, 14)", background: "rgb(30, 143, 78)" }; // #14110e on --green (A13)
+
+async function open(page, s) {
+  await row(page, s).locator("button.row").click();
+  const sheet = showSheet(page);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAccessibleName(s.title);
+  return sheet;
+}
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); // no colour transition mid-read, calm rows for axe
   await useFixture(page, { extra: [SOLD_OUT, ON_SALE] });
 });
 
-test("@phone a sold-out row says so; its Tickets link stays but is not the green main action", async ({
+test("@phone a sold-out show says so in its row and sheet; its Tickets stay but are not the green main button", async ({
   page,
-  isMobile,
 }) => {
   await page.goto("/");
   const sold = row(page, SOLD_OUT);
   const sale = row(page, ON_SALE);
   await expect(sold).toHaveClass(/\bsold-out\b/);
-  await expect(sold.locator(".meta .sold-out-word")).toHaveText("Ausverkauft");
+  await expect(sold.locator(".row-meta .sold-out-word")).toHaveText("Ausverkauft");
+  await expect(sold.locator("button.row")).toHaveAccessibleName(/Ausverkauft/);
   await expect(sale).not.toHaveClass(/\bsold-out\b/);
   await expect(sale.locator(".sold-out-word")).toHaveCount(0);
 
-  // Reachable: the link is there, leads to the shop and says in its name that the show is sold out.
-  await sold.locator(".sold-out-word").hover(); // desktop shows a row's actions on hover only
-  const tickets = sold.locator("a.act.tickets");
+  // On sale: Tickets is the green main button.
+  let sheet = await open(page, ON_SALE);
+  await expect(sheet.locator(".show-sold-out")).toHaveCount(0);
+  const onSale = sheet.locator('a.show-btn.go[data-act="tickets"]');
+  await expect(onSale).toHaveAttribute("href", ON_SALE.tickets);
+  await expect(onSale).not.toHaveClass(/\bsold-out\b/);
+  expect(await style(onSale)).toEqual(GREEN);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  // Sold out: the sheet says so; the Tickets button leads to the shop but is not green.
+  sheet = await open(page, SOLD_OUT);
+  await expect(sheet.locator(".show-sold-out")).toHaveText("Ausverkauft");
+  const tickets = sheet.locator('a.show-btn.go.sold-out[data-act="tickets"]');
   await expect(tickets).toBeVisible();
   await expect(tickets).toHaveAttribute("href", SOLD_OUT.tickets);
-  await expect(tickets).toHaveAttribute("aria-label", /^Tickets für Goodbye Tour \(Ausverkauft\) kaufen/);
-  await expect(sale.locator("a.act.tickets")).toHaveAttribute(
-    "aria-label",
-    /^Tickets für Ska Weekender kaufen/,
-  );
+  await expect(tickets).toHaveAccessibleName("Tickets (öffnet externe Seite)");
+  const s = await style(tickets);
+  expect(s.background).not.toBe(GREEN.background);
+  expect(s.color).not.toBe(GREEN.color);
 
-  // Not the main action: the sold-out Tickets link has the colour of the row's other actions. On a phone
-  // an on-sale Tickets link is the green one in its line (on a desktop all actions are muted).
-  const cal = (r) => r.locator('[data-act="cal"]');
-  expect(await colour(tickets)).toBe(await colour(cal(sold)));
-  if (isMobile) {
-    expect(await colour(sale.locator("a.act.tickets"))).toBe("rgb(79, 208, 138)"); // --green-text
-    expect(await colour(tickets)).not.toBe("rgb(79, 208, 138)");
-  }
+  await axe(page, "the show sheet of a sold-out show");
+});
 
+test("@phone the list with a sold-out row passes axe", async ({ page }) => {
+  await page.goto("/");
+  await expect(row(page, SOLD_OUT)).toHaveClass(/\bsold-out\b/);
   await axe(page, "the list with a sold-out row");
 });
 
@@ -65,8 +85,9 @@ for (const [lang, word] of [
   test(`@phone the sold-out word in ${lang.toUpperCase()}: «${word}»`, async ({ page }) => {
     await page.goto(`/?lang=${lang}`);
     const sold = row(page, SOLD_OUT);
-    await expect(sold.locator(".meta .sold-out-word")).toHaveText(word);
-    await expect(sold.locator("a.act.tickets")).toHaveAttribute("aria-label", new RegExp(`\\(${word}\\)`));
+    await expect(sold.locator(".row-meta .sold-out-word")).toHaveText(word);
     await expect(row(page, ON_SALE).locator(".sold-out-word")).toHaveCount(0);
+    const sheet = await open(page, SOLD_OUT);
+    await expect(sheet.locator(".show-sold-out")).toHaveText(word);
   });
 }

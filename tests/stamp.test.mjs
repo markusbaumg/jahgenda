@@ -36,6 +36,7 @@ test("German: heute um 06:16 · gestern · vor 3 Tagen, then stale", () => {
     note: "",
     stale: false,
     offline: false,
+    day: "26. Nov.",
   });
   assert.equal(stamp(on(27, 5)).text, "Aktualisiert gestern");
   assert.equal(stamp(on(29)).text, "Aktualisiert vor 3 Tagen");
@@ -66,6 +67,7 @@ test("sample data and a missing stamp", () => {
     note: "",
     stale: false,
     offline: false,
+    day: "",
   });
   assert.equal(stampOf({ updated: "kaputt", now: on(26) }).text, "");
 });

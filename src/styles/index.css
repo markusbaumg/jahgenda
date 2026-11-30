@@ -13,9 +13,9 @@
 @import "../components/info/info.css";
 @import "../components/tabbar.css";
 @import "../components/sheet/sheet.css";
+@import "../components/plan/plan.css";
 @import "../components/pwa/toast.css";
 @import "./links.css";
-@import "../components/mine/mine.css";
 @import "./motion.css";
 @import "../components/festival/festival.css";
 @import "../components/views/views.css";

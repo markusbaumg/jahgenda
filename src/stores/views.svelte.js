@@ -6,16 +6,13 @@
  * - setTab(): the tab bar's one way in. Another tab: a switch like a filter change (the view transition,
  *   the start of the new tab comes back into view under the bar when the visitor had scrolled past it).
  *   The active tab again: back to the top of the page.
- * - Mein Plan is the list mode of src/stores/marks.svelte.js until S8 replaces it: the list view shows the
- *   marked shows, so `current` (what the #views region renders) is «list» there.
- * - What only the views need: the calendar's month and selected day, the jump from a calendar pill or a
- *   map popup to the show's row in the list (#<short hash>, an entry of its own until S10), and the
- *   Leaflet preload when a link opens on the map. */
+ * - Mein Plan is a tab of its own (S8, src/components/plan/PlanTab.svelte).
+ * - What only the views need: the calendar's month and selected day, the show sheet from a calendar pill
+ *   or a map popup (opened in place, S8), and the Leaflet preload when a link opens on the map. */
 import { agenda } from "./agenda.svelte.js";
 import { ui, VIEWS } from "./filters.svelte.js";
-import { revealFromHash } from "./reveal.svelte.js";
+import { showSheet } from "./showsheet.svelte.js";
 import { quietScroll } from "../lib/scroll.js";
-import { nav } from "./history.js";
 
 export { VIEWS };
 // Leaflet 1.9.4 from unpkg: pinned by hash, so a tampered CDN copy never runs (and never gets cached).
@@ -30,10 +27,8 @@ const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").match
 function createViews() {
   let calMonth = $state.raw(null); // first day of the month on display (null: today's month)
   let calDay = $state(""); // selected day (YYYY-MM-DD) for the compact layout ("" = the default)
-  // Mein Plan renders the list (of the marked shows); every other tab renders itself.
-  const current = $derived(ui.view === "plan" ? "list" : ui.view);
 
-  // The tab bar (and the ★, the offline map's «Liste», the list head's ✕): switch, or back to the top.
+  // The tab bar (and the offline map's «Liste»): switch, or back to the top.
   function setTab(next) {
     if (!VIEWS.includes(next)) return;
     if (next === ui.view) {
@@ -46,16 +41,10 @@ function createViews() {
     ui.applyFilter(() => ui.setView(next));
   }
 
-  // Calendar pills and map popups link to the show's row in the list – with the show's short hash, as a
-  // history entry of its own (Back returns to the calendar or the map). The landing itself (past shows on,
-  // highlight, line-up open, scroll, focus) is the deep link's (reveal.svelte.js).
+  // Calendar pills and map popups open the show's sheet where they are (S8): the sheet's own entry is the
+  // only one, Back closes it and the calendar or the map is still there.
   function goToShow(id) {
-    const s = agenda.shows.find((x) => x.id === id);
-    if (!s) return;
-    nav.pushJump(`#${s._short}`);
-    ui.setView("list");
-    quietScroll(2000);
-    revealFromHash();
+    showSheet.openShow(agenda.shows.find((x) => x.id === id));
   }
 
   let started = false;
@@ -79,9 +68,9 @@ function createViews() {
     get tab() {
       return ui.view;
     },
-    /** What the #views region renders: the tab, with Mein Plan as the (marked) list. */
+    /** What the #views region renders: the tab. */
     get current() {
-      return current;
+      return ui.view;
     },
     get calMonth() {
       return calMonth;

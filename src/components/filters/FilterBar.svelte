@@ -1,6 +1,6 @@
 <script>
-  /* The sticky filter bar (form#filters): search with the mini-brand, the Wo / Wann / ★ toggles, the genre
-   * chip row and the two dropdown panels hanging from the bar. Two rows of frozen height (48 + 36 px,
+  /* The sticky filter bar (form#filters): search with the mini-brand, the Wo / Wann toggles, the genre
+   * chip row and the two dropdown panels hanging from the bar. Not on Mein Plan (it has no filters). Two rows of frozen height (48 + 36 px,
    * 56 + 40 px from 768 px): nothing in it may grow after the data arrives. Markup, ids and copy as in the
    * vanilla index.html; behaviour ported from app.js (setPanel, the sticky bar, the search). */
   import { onMount } from "svelte";
@@ -11,9 +11,6 @@
   import WhenPanel from "./WhenPanel.svelte";
   import WhereToggle from "./WhereToggle.svelte";
   import WhenToggle from "./WhenToggle.svelte";
-  import MineToggle from "../mine/MineToggle.svelte";
-  import ListHead from "../mine/ListHead.svelte";
-  import { mine } from "../../stores/marks.svelte.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   let form;
@@ -61,12 +58,11 @@
 <form
   class="filters"
   id="filters"
-  role={mine.listMode ? "region" : "search"}
-  aria-labelledby={mine.listMode ? "list-title" : undefined}
+  role="search"
+  hidden={ui.onPlan}
   onsubmit={(e) => e.preventDefault()}
   bind:this={form}
 >
-  <ListHead />
   <div class="toolbar">
     <label class="sr" for="q">{t("search.label")}</label>
     <div class="search">
@@ -91,7 +87,6 @@
     </div>
     <WhereToggle />
     <WhenToggle />
-    <MineToggle />
   </div>
   <GenreChips />
   <WherePanel />

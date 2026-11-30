@@ -1,0 +1,282 @@
+// The show sheet (PLAN §3.1 F, story S8): a tap on a row or Enter on it opens one sheet with every action –
+// Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», the one «Teilen» – and the
+// footnote. ✕, Escape, the scrim and Back close it and give the focus back to the row; a scrim tap never
+// reaches the row under it. A #<short> link opens it; a stale one says so. «Teilen» is the share sheet,
+// else the link copied («Link kopiert» only when that worked, else the link shown to copy by hand).
+const { test, expect } = require("@playwright/test");
+const { NOW, plusDays, show, useFixture, openList, showSheet, openShow, watchErrors } = require("./helpers");
+const { shortId } = require("../../src/lib/hash.js");
+
+// The Back entry on top: "sheet:…" while a sheet is open, "" once it is gone.
+const entry = (page) => page.evaluate(() => (history.state && history.state.overlay) || "");
+const ROOTS = "Roots Night";
+
+const WITH_TICKETS = {
+  ...show(plusDays(5), "15 Years Dubtopia", "Dachstock", ["dub", "reggae"], "22:30"),
+  tickets: "https://example.org/tickets/dubtopia",
+  url: "https://example.org/dachstock/dubtopia",
+};
+const TICKETS_IS_URL = {
+  ...show(plusDays(6), "Ska Weekender", "Schüür", ["ska"]),
+  tickets: "https://example.org/event",
+};
+
+test("a tap and Enter open it, named by the title, which has the first focus; ✕, Escape and Back close it and the focus goes back to the row", async ({
+  page,
+}) => {
+  await useFixture(page);
+  await openList(page);
+  const row = page.locator("#list .show").first().locator("button.row");
+  await expect(row).toHaveAttribute("aria-label", /^Roots Night/);
+
+  // A tap.
+  const sheet = await openShow(page, 0);
+  await expect(sheet).toHaveAccessibleName(ROOTS);
+  await expect(sheet.locator(".sheet-title")).toBeFocused();
+  await sheet.locator(".sheet-close").click();
+  await expect(sheet).toBeHidden();
+  await expect(row).toBeFocused();
+  await expect.poll(() => entry(page)).toBe("");
+
+  // Enter on the focused row: one sheet, one Back entry (never fired twice).
+  await page.evaluate(() => {
+    window.__pushes = 0;
+    const push = history.pushState.bind(history);
+    history.pushState = (...a) => {
+      window.__pushes++;
+      return push(...a);
+    };
+  });
+  await page.keyboard.press("Enter");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.locator(".sheet-title")).toBeFocused();
+  await expect.poll(() => entry(page)).toMatch(/^sheet:/);
+  await page.waitForTimeout(300);
+  expect(await page.evaluate(() => window.__pushes)).toBe(1);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+  await expect(row).toBeFocused();
+
+  // Back (Android's Back button) closes only the sheet; the next Back leaves.
+  await page.keyboard.press("Enter");
+  await expect.poll(() => entry(page)).toMatch(/^sheet:/);
+  const url = page.url();
+  await page.goBack();
+  await expect(sheet).toBeHidden();
+  await expect(row).toBeFocused();
+  expect(page.url()).toBe(url);
+  await expect(page.locator("#list .show")).toHaveCount(6);
+});
+
+test("a tap on the scrim closes it and never activates the row under it", async ({ page, isMobile }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // measured where the panel rests
+  // A tall phone: the bottom sheet leaves the first row under the scrim above it.
+  if (isMobile) await page.setViewportSize({ width: 390, height: 900 });
+  await useFixture(page);
+  await openList(page);
+  await page
+    .locator("#list .show")
+    .first()
+    .evaluate((e) => e.scrollIntoView({ block: "start" }));
+  const sheet = await openShow(page, 1);
+  const panel = await sheet.locator(".sheet-panel").boundingBox();
+  const spot = await page.locator("#list .show button.row").evaluateAll((rows, p) => {
+    for (const r of rows) {
+      const b = r.getBoundingClientRect();
+      const x = b.left + 12;
+      const y = b.top + b.height / 2;
+      const outside = y < p.y || y > p.y + p.height || x < p.x || x > p.x + p.width;
+      if (outside && y > 0 && y < innerHeight) return { x, y, id: r.closest(".show").dataset.id };
+    }
+    return null;
+  }, panel);
+  expect(spot, "a row lies under the scrim").not.toBeNull();
+  await page.evaluate(() => {
+    window.__rows = 0;
+    document.addEventListener(
+      "click",
+      (e) => e.target.closest && e.target.closest(".row") && window.__rows++,
+      true,
+    );
+  });
+  if (isMobile) await page.touchscreen.tap(spot.x, spot.y);
+  else await page.mouse.click(spot.x, spot.y);
+  await expect(sheet).toBeHidden();
+  await page.waitForTimeout(500);
+  await expect(sheet).toBeHidden(); // the row under the scrim did not open its sheet
+  expect(await page.evaluate(() => window.__rows)).toBe(0);
+  await expect.poll(() => entry(page)).toBe("");
+});
+
+test("a #<short> link opens the sheet and leaves the address bar; ✕ lands on the row; a stale link says so", async ({
+  page,
+}) => {
+  await useFixture(page);
+  await openList(page);
+  const id = await page.locator("#list .show").nth(2).getAttribute("data-id");
+  await page.goto("about:blank");
+  await page.goto(`/#${shortId(id)}`);
+  const sheet = showSheet(page);
+  await expect(sheet).toBeVisible();
+  await expect(sheet).toHaveAccessibleName("Ska Fiesta");
+  await expect(sheet.locator(".sheet-title")).toBeFocused();
+  await expect(page).not.toHaveURL(/#/); // the token is plumbing; Back and ✕ leave the page as it was
+  await sheet.locator(".sheet-close").click();
+  await expect(sheet).toBeHidden();
+  const row = page.locator(`#list .show[data-id="${id}"] button.row`);
+  await expect(row).toBeFocused();
+  await expect(row).toBeInViewport();
+  // A link to a show that is gone: the note, the plain list, no sheet.
+  await page.goto("about:blank");
+  await page.goto("/#zzzzzzz");
+  await expect(page.locator("#list .show")).toHaveCount(6);
+  await expect(page.locator(".link-note")).toContainText("nicht mehr in der Agenda");
+  await expect(page).not.toHaveURL(/#/);
+  await expect(showSheet(page)).toBeHidden();
+  // A skip-link anchor is no show link.
+  await page.goto("about:blank");
+  await page.goto("/#views");
+  await expect(page.locator("#list .show").first()).toBeVisible();
+  await expect(page.locator(".link-note")).toBeHidden();
+  await expect(showSheet(page)).toBeHidden();
+});
+
+test("the content: date line, venue, acts, styles; Tickets green with its spoken «(öffnet externe Seite)»; «Infos beim Veranstalter» only when it leads elsewhere", async ({
+  page,
+}) => {
+  await useFixture(page, { extra: [WITH_TICKETS, TICKETS_IS_URL] });
+  await openList(page);
+  let sheet = await openShow(page, WITH_TICKETS.id);
+  await expect(sheet.locator(".show-when .sr")).toHaveText(/^[A-Z][a-z] \d{1,2}\. \S+ · 22:30$/);
+  await expect(sheet.locator(".show-when > [aria-hidden]")).toHaveCount(1);
+  await expect(sheet.locator(".show-venue")).toHaveText("Dachstock, Bern");
+  await expect(sheet.locator(".show-venue img.crest")).toHaveAttribute("alt", "");
+  await expect(sheet.locator(".show-genres")).toHaveText("Dub · Reggae");
+  const tickets = sheet.locator('a[data-act="tickets"]');
+  await expect(tickets).toHaveAttribute("href", WITH_TICKETS.tickets);
+  await expect(tickets).toHaveAttribute("target", "_blank");
+  await expect(tickets).toHaveAccessibleName("Tickets (öffnet externe Seite)");
+  await expect(tickets.locator('[aria-hidden="true"]')).toHaveText(/↗/);
+  // Dark text on the green (A13).
+  const [fg, bg] = await tickets.evaluate((e) => [
+    getComputedStyle(e).color,
+    getComputedStyle(e).backgroundColor,
+  ]);
+  expect(fg).toBe("rgb(20, 17, 14)");
+  expect(bg).toBe("rgb(30, 143, 78)");
+  await expect(sheet.locator('[data-act="plan"]')).toHaveText(/In meinen Plan$/);
+  await expect(sheet.locator('[data-act="cal"]')).toHaveText(/^In meinen Kalender/);
+  await expect(sheet).not.toContainText("In Kalender");
+  const organiser = sheet.locator('a[data-act="organiser"]');
+  await expect(organiser).toHaveAttribute("href", WITH_TICKETS.url);
+  await expect(organiser).toHaveAccessibleName("Infos beim Veranstalter (öffnet externe Seite)");
+  await expect(sheet.locator('[data-act="share"]')).toHaveAccessibleName("Teilen");
+  await expect(sheet.locator(".show-note")).toHaveText("Von KI gesammelt – bitte beim Veranstalter prüfen.");
+  await page.keyboard.press("Escape");
+
+  // Tickets and the organiser's page are the same address: one link, not two (A2).
+  sheet = await openShow(page, TICKETS_IS_URL.id);
+  await expect(sheet.locator('a[data-act="tickets"]')).toHaveAttribute("href", TICKETS_IS_URL.tickets);
+  await expect(sheet.locator('[data-act="organiser"]')).toHaveCount(0);
+  await expect(sheet.locator('[data-act="share"]')).toBeVisible();
+  await page.keyboard.press("Escape");
+
+  // No tickets: «Infos ↗» is the main button, and there is no second organiser link.
+  sheet = await openShow(page, 0);
+  await expect(sheet.locator('a[data-act="info"]')).toHaveAccessibleName("Infos (öffnet externe Seite)");
+  await expect(sheet.locator('[data-act="organiser"], [data-act="tickets"]')).toHaveCount(0);
+  // Sharing is one row in the sheet, nothing else: no WhatsApp, no list links.
+  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+});
+
+test.describe("«Teilen»", () => {
+  test("with a share sheet: the title, a line with date and club, the #<short> link", async ({
+    page,
+    baseURL,
+  }) => {
+    await page.addInitScript(() => {
+      window.__shared = [];
+      Object.defineProperty(Navigator.prototype, "share", {
+        configurable: true,
+        value(data) {
+          window.__shared.push(data);
+          return Promise.resolve();
+        },
+      });
+    });
+    await useFixture(page);
+    await openList(page);
+    const id = await page.locator("#list .show").first().getAttribute("data-id");
+    const sheet = await openShow(page, 0);
+    await sheet.locator('[data-act="share"]').click();
+    await expect.poll(() => page.evaluate(() => window.__shared.length)).toBe(1);
+    const [data] = await page.evaluate(() => window.__shared);
+    expect(data.title).toBe(ROOTS);
+    expect(data.text).toMatch(/^Roots Night – [A-Z][a-z] \d{1,2}\.\d{1,2}\. 20:30 · Dachstock, Bern$/);
+    expect(data.url).toBe(`${new URL(baseURL).origin}/#${shortId(id)}`);
+    await expect(sheet.locator(".toast")).toBeHidden(); // the share sheet speaks for itself
+  });
+
+  test("without one: text and link go to the clipboard, and the toast says «Link kopiert»", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "share", { configurable: true, value: undefined });
+      Object.defineProperty(Navigator.prototype, "clipboard", {
+        configurable: true,
+        get: () => ({
+          writeText: (t) => {
+            window.__copied = t;
+            return Promise.resolve();
+          },
+        }),
+      });
+    });
+    await useFixture(page);
+    await openList(page);
+    const id = await page.locator("#list .show").first().getAttribute("data-id");
+    const sheet = await openShow(page, 0);
+    await sheet.locator('[data-act="share"]').click();
+    const toast = sheet.locator(".toast");
+    await expect(toast).toHaveText("Link kopiert");
+    await expect(toast).toHaveAttribute("role", "status");
+    const copied = await page.evaluate(() => window.__copied);
+    expect(copied).toMatch(new RegExp(`^Roots Night – .+ · Dachstock, Bern\\nhttp.+/#${shortId(id)}$`));
+    await expect(sheet).toBeVisible(); // the sheet stays
+  });
+
+  test("with the clipboard failing: the toast shows the link as text to copy by hand", async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(Navigator.prototype, "share", { configurable: true, value: undefined });
+      Object.defineProperty(Navigator.prototype, "clipboard", {
+        configurable: true,
+        get: () => ({ writeText: () => Promise.reject(new DOMException("denied", "NotAllowedError")) }),
+      });
+    });
+    await useFixture(page);
+    await openList(page);
+    const id = await page.locator("#list .show").first().getAttribute("data-id");
+    const sheet = await openShow(page, 0);
+    await sheet.locator('[data-act="share"]').click();
+    const toast = sheet.locator(".toast");
+    await expect(toast).toContainText("Kopieren ging nicht – hier ist der Link:");
+    await expect(toast).not.toContainText("Link kopiert");
+    const link = toast.locator(".toast-link");
+    await expect(link).toHaveText(new RegExp(`/#${shortId(id)}$`));
+    expect(await link.evaluate((e) => getComputedStyle(e).userSelect)).toBe("all");
+  });
+});
+
+test("stale data: the footnote starts with «Stand» and the date of the data (A15)", async ({
+  page,
+  baseURL,
+}) => {
+  const errors = watchErrors(page, baseURL);
+  await useFixture(page, { updated: new Date(NOW.getTime() - 5 * 86_400_000) });
+  await openList(page);
+  const sheet = await openShow(page, 0);
+  await expect(sheet.locator(".show-note")).toHaveText(
+    /^Stand \d{1,2}\. \S+ – Von KI gesammelt – bitte beim Veranstalter prüfen\.$/,
+  );
+  expect(errors).toEqual([]);
+});

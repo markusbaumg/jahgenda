@@ -1,9 +1,10 @@
 // Keyboard and screen-reader basics: skip links first, toolbar buttons with names that say what is
 // set, the focus never dropped to <body> after a reset, no tab stops on other-month calendar days, the
-// tab bar and the Info sheet (S7) – and an axe-core pass (WCAG 2.x A/AA) over every view, so a nameless
-// control cannot slip in again (the Mischpult's tabs: a11y-mischpult.spec.js).
+// tab bar and the Info sheet (S7), the rows, the show sheet, Mein Plan and the toasts (S8, A13) – and an
+// axe-core pass (WCAG 2.x A/AA) over every view, so a nameless control cannot slip in again (the
+// Mischpult's tabs: a11y-mischpult.spec.js).
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList, pill, clickChip, axe, tab, openInfo } = require("./helpers");
+const { useFixture, openList, pill, clickChip, axe, tab, openInfo, openShow } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -51,7 +52,7 @@ test("the screen-reader copies of the H1 and the tagline keep their mixed case",
   expect(caps).toEqual([]);
 });
 
-test("Wo, Wann and ★ announce what is set; a reset never drops the focus to <body>", async ({
+test("Wo, Wann and Mein Plan announce what is set; a reset never drops the focus to <body>", async ({
   page,
   isMobile,
 }) => {
@@ -85,11 +86,14 @@ test("Wo, Wann and ★ announce what is set; a reset never drops the focus to <b
   await expect(page.locator("#q")).toBeFocused();
   await expect(page.locator("#q")).toHaveValue("");
 
-  const row = page.locator("#list .show").first();
-  const star = row.locator(".act.star");
-  if (!isMobile) await row.hover();
-  await star.click();
-  await expect(page.locator("#toggle-mine")).toHaveAttribute("aria-label", "Meine Shows (1)");
+  // A planned show: the Mein-Plan tab says how many («Mein Plan, 1 Show»), the badge is not read twice.
+  await page.locator("#q").blur(); // the keyboard goes down: the tab bar is back (it steps aside for it)
+  await expect(tab(page, "plan")).toHaveAccessibleName("Mein Plan");
+  const sheet = await openShow(page, 0);
+  await sheet.locator('[data-act="plan"]').click();
+  await page.keyboard.press("Escape");
+  await expect(tab(page, "plan")).toHaveAccessibleName("Mein Plan, 1 Show");
+  await expect(tab(page, "plan").locator(".tab-badge")).toHaveAttribute("aria-hidden", "true");
 });
 
 test("other-month days in the calendar are not focusable; a tap on one turns the month", async ({ page }) => {
@@ -169,58 +173,78 @@ test("at 200 % text size nothing overlaps and nothing reaches past the right edg
   page,
   isMobile,
 }) => {
-  if (isMobile) await page.setViewportSize({ width: 375, height: 740 }); // the narrower iPhone (SE, mini)
+  if (isMobile) await page.setViewportSize({ width: 360, height: 740 }); // the narrowest common phone
   await page.addStyleTag({ content: "html { font-size: 200% }" });
   await page.waitForTimeout(100);
-  // A marked show adds the «Interessiert | Ich gehe» toggle to its row: the widest thing a row can carry.
-  const row = page.locator("#list .show").first();
-  if (!isMobile) await row.hover();
-  await row.locator(".act.star").click();
-  await expect(row.locator(".mark-seg")).toBeVisible();
   // Name the culprits in the failure message (a bare «1426 ≠ 1280» from CI took a probe to decode).
-  expect(await clippedAtRight(page), "cut off at the right edge at 200 %").toEqual([]);
-  // The HEUTE pill (the fixture has a show today) stays inside the date column, left of the title.
-  const date = page.locator("#list .day.today time.date").first();
-  const [clientW, scrollW] = await date.evaluate((d) => [d.clientWidth, d.scrollWidth]);
+  expect(await clippedAtRight(page), "the list cut off at the right edge at 200 %").toEqual([]);
+  // The day strip holds the HEUTE pill and the date; the row's text stays clear of its ›.
+  const strip = page.locator("#list .day.today .day-strip");
+  const [clientW, scrollW] = await strip.evaluate((d) => [d.clientWidth, d.scrollWidth]);
   expect(scrollW).toBeLessThanOrEqual(clientW);
-  const pill = await date.locator(".dow.now").boundingBox();
-  const title = await page.locator("#list .day.today .title").first().boundingBox();
-  expect(pill.x + pill.width).toBeLessThanOrEqual(title.x);
-  // Meine Shows: the head shows its whole title, and the count stays clear of the ★ button.
-  await page.locator("#toggle-mine").click();
-  await expect(page.locator("#list-head")).toBeVisible();
-  expect(await clippedAtRight(page), "Meine Shows cut off at the right edge at 200 %").toEqual([]);
-  const t = page.locator("#list-title .t");
-  const [tClient, tScroll] = await t.evaluate((e) => [e.clientWidth, e.scrollWidth]);
-  expect(tScroll, "the Meine Shows title is cut short").toBeLessThanOrEqual(tClient);
-  const n = await page.locator("#list-title .n").boundingBox();
-  const star = await page.locator("#toggle-mine").boundingBox();
-  const apart = n.x + n.width <= star.x || n.y >= star.y + star.height || n.y + n.height <= star.y;
-  expect(apart, "the count badge sits on the ★ button").toBe(true);
+  const row = page.locator("#list .day.today .show").first();
+  const chev = await row.locator(".row-chev").boundingBox();
+  const title = await row.locator(".row-title").boundingBox();
+  expect(title.x + title.width).toBeLessThanOrEqual(chev.x + 1);
+
+  // The show sheet's buttons at 360 px: every label whole inside its button, nothing past the edge.
+  const sheet = await openShow(page, 0);
+  await sheet.locator('[data-act="plan"]').click();
+  for (const b of await sheet.locator(".show-btn, .show-link").all()) {
+    const [cw, sw] = await b.evaluate((e) => [e.clientWidth, e.scrollWidth]);
+    expect(sw, await b.textContent()).toBeLessThanOrEqual(cw);
+  }
+  expect(await clippedAtRight(page), "the show sheet cut off at the right edge at 200 %").toEqual([]);
+  await page.keyboard.press("Escape");
+
+  // Mein Plan with a card.
+  await tab(page, "plan").click();
+  await expect(page.locator(".plan-card")).toHaveCount(1);
+  expect(await clippedAtRight(page), "Mein Plan cut off at the right edge at 200 %").toEqual([]);
+  const [hc, hs] = await page.locator("#plan-title").evaluate((e) => [e.clientWidth, e.scrollWidth]);
+  expect(hs, "the Mein Plan heading is cut short").toBeLessThanOrEqual(hc);
 });
 
-test("row actions name their show, so a screen reader's lists of links and buttons tell the rows apart", async ({
+// A13: the day strip is an h3 read in full, a day's rows sit in a list, a row is one button named by its
+// title, time, venue and town (✓ and › hidden); the Mein-Plan card's buttons name their show.
+test("what a screen reader gets: one day heading and its row; a card's buttons name their show", async ({
   page,
 }) => {
-  const rows = page.locator("#list .show");
-  for (const [i, title] of [
-    [0, "Roots Night"],
-    [1, "Dub Station"],
-  ]) {
-    for (const sel of [
-      '[data-act="mark"]',
-      '[data-act="cal"]',
-      '.act[href*="calendar.google.com"]',
-      ".act.event",
-    ])
-      await expect(rows.nth(i).locator(sel)).toHaveAttribute("aria-label", new RegExp(title));
-  }
-  const cal = rows.first().locator('[data-act="cal"]');
-  await expect(cal).toHaveAttribute("aria-label", "Roots Night in Kalender speichern (.ics)");
-  await expect(rows.first().locator('[data-act="mark"]')).toHaveAttribute(
-    "aria-label",
-    "Merken – Roots Night",
+  await expect(page.locator("#list .day.today")).toMatchAriaSnapshot(`
+    - heading /^Heute, [^,]+, \\d+\\. .+/ [level=3]
+    - list:
+      - listitem:
+        - button "Roots Night, 20:30, Dachstock, Bern"
+  `);
+  const sheet = await openShow(page, 1);
+  await sheet.locator('[data-act="plan"]').click();
+  await page.keyboard.press("Escape");
+  await tab(page, "plan").click();
+  const card = page.locator(".plan-card").first();
+  await expect(card.locator("a.show-btn.go")).toHaveAccessibleName(
+    /^Infos \(öffnet externe Seite\) – Dub Station$/,
   );
+  await expect(card.locator('[data-act="cal"]')).toHaveAccessibleName(/In meinen Kalender.* – Dub Station$/);
+  await expect(card.locator('[data-act="remove"]')).toHaveAccessibleName("Entfernen – Dub Station");
+  await expect(card.getByRole("heading", { level: 3 })).toHaveAccessibleName("Dub Station");
+});
+
+// A13: a toast stays at least 5 s – the first plan's «In deinem Plan ✓ …» and the undo after «Entfernen».
+test("toasts are still there after 4.5 s", async ({ page }) => {
+  const sheet = await openShow(page, 0);
+  await sheet.locator('[data-act="plan"]').click();
+  const note = sheet.locator(".toast");
+  await expect(note).toHaveText(/^In deinem Plan ✓/);
+  await page.waitForTimeout(4500);
+  await expect(note).toBeVisible();
+  await page.keyboard.press("Escape");
+  await tab(page, "plan").click();
+  await page.locator('.plan-card [data-act="remove"]').click();
+  const undo = page.locator("#undo");
+  await expect(undo).toContainText("entfernt");
+  await page.mouse.move(0, 0); // nowhere near it: the clock runs
+  await page.waitForTimeout(4500);
+  await expect(undo).toBeVisible();
 });
 
 // --- The app shell (PLAN S7) ---------------------------------------------------------------------------
@@ -272,7 +296,7 @@ test("the Info sheet's heading is spoken «Über Jahgenda», not in capitals", a
   expect(caps).toEqual([]);
 });
 
-test("375×667 at 200 % text: the Info sheet's ✕ stays on screen, its body scrolls inside", async ({
+test("375×667 at 200 % text: the Info and show sheets' ✕ stays on screen, the body scrolls inside", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); // measured where it rests, not mid-slide
@@ -295,6 +319,24 @@ test("375×667 at 200 % text: the Info sheet's ✕ stays on screen, its body scr
   await expect(info.locator(".info-stamp")).toBeInViewport();
   expect(await onScreen(close), "✕ on screen").toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.keyboard.press("Escape");
+  await expect(info).toBeHidden();
+
+  // The show sheet: the same frame (Sheet.svelte), with the most it can carry.
+  const sheet = await openShow(page, 0);
+  const x = sheet.locator(".sheet-close");
+  expect(await onScreen(x), "✕ on screen").toBe(true);
+  const p = await sheet.locator(".sheet-panel").boundingBox();
+  expect(p.y).toBeGreaterThanOrEqual(0);
+  expect(p.y + p.height).toBeLessThanOrEqual(667 + 1);
+  const b = sheet.locator(".sheet-body");
+  const [sh, ch] = await b.evaluate((e) => [e.scrollHeight, e.clientHeight]);
+  expect(sh, "the show sheet scrolls inside").toBeGreaterThan(ch);
+  await b.evaluate((e) => (e.scrollTop = e.scrollHeight));
+  await expect(sheet.locator('[data-act="share"]')).toBeInViewport();
+  await expect(sheet.locator(".show-note")).toBeInViewport();
+  expect(await onScreen(x), "✕ on screen").toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 });
 
 test.describe("axe-core finds no WCAG A/AA violation", () => {
@@ -314,7 +356,7 @@ test.describe("axe-core finds no WCAG A/AA violation", () => {
     await axe(page, "the open KI note");
   });
 
-  test("calendar, map, Mein Plan (empty and with a show)", async ({ page, isMobile }) => {
+  test("calendar, map, Mein Plan (empty and with a show)", async ({ page }) => {
     await tab(page, "calendar").click();
     await expect(page.locator("#calendar .cal-grid")).toBeVisible();
     await axe(page, "the calendar");
@@ -322,15 +364,26 @@ test.describe("axe-core finds no WCAG A/AA violation", () => {
     await expect(page.locator("#map-view")).toBeVisible();
     await axe(page, "the map");
     await tab(page, "plan").click();
-    await expect(page.locator("#status .big")).toHaveText("Noch nichts in deinem Plan");
+    await expect(page.locator(".plan-empty .big")).toHaveText("Noch nichts geplant.");
     await axe(page, "Mein Plan, empty");
     await tab(page, "list").click();
-    const row = page.locator("#list .show").first();
-    if (!isMobile) await row.hover();
-    await row.locator(".act.star").click();
+    const sheet = await openShow(page, 0);
+    await sheet.locator('[data-act="plan"]').click();
+    await page.keyboard.press("Escape");
     await tab(page, "plan").click();
-    await expect(page.locator("body")).toHaveClass(/list-mode/);
+    await expect(page.locator(".plan-card")).toHaveCount(1);
     await axe(page, "Mein Plan");
+  });
+
+  test("the show sheet, with its toast, and the list with a planned row", async ({ page }) => {
+    let sheet = await openShow(page, 0);
+    await axe(page, "the show sheet");
+    await sheet.locator('[data-act="plan"]').click();
+    await expect(sheet.locator(".toast")).toBeVisible();
+    await axe(page, "the show sheet with the first-plan toast");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await axe(page, "the list with a planned row");
   });
 
   test("the Info sheet", async ({ page }) => {

@@ -1,8 +1,8 @@
 <script>
   /* The page, the shell of an installed phone app (PLAN S7): skip links, the tricolor stripes, the header
    * («App» and «ⓘ Info»), the tab bar (Liste · Karte · Kalender · Mein Plan – drawn at the bottom, early in
-   * the DOM for the keyboard), the agenda (filter bar, list / calendar / map, status), the list end and the
-   * sheets (install, Info). Ids and copy of the e2e contract are those of src/lib/dom.js. */
+   * the DOM for the keyboard), the agenda (filter bar, list / calendar / map / Mein Plan, status), the list
+   * end and the sheets (show, Info, install). Ids and copy of the e2e contract are those of src/lib/dom.js. */
   import Header from "./components/Header.svelte";
   import ShowList from "./components/ShowList.svelte";
   import Status from "./components/Status.svelte";
@@ -10,15 +10,20 @@
   import TabBar from "./components/TabBar.svelte";
   import InfoSheet from "./components/info/InfoSheet.svelte";
   import { agenda } from "./stores/agenda.svelte.js";
-  // M1: the filter bar, the results row, the past footer and the URL / history glue (which also wires the
-  // rows' canton badge).
+  // M1: the filter bar, the results row, the past footer and the URL / history glue.
   import FilterBar from "./components/filters/FilterBar.svelte";
   import ResultsRow from "./components/filters/ResultsRow.svelte";
   import PastFoot from "./components/filters/PastFoot.svelte";
   import UrlState from "./components/filters/UrlState.svelte";
-  // M2: the stale-link note, the feedback words and the deep links #<short>.
+  // M2: the stale-link note and the show links #<short> (S8: they open the show sheet).
   import LinkNote from "./components/list/LinkNote.svelte";
   import { initReveal } from "./stores/reveal.svelte.js";
+  // S8: the show sheet, its toasts and Mein Plan (the tab, the undo toast).
+  import ShowSheet from "./components/sheet/ShowSheet.svelte";
+  import Toast from "./components/Toast.svelte";
+  import PlanTab from "./components/plan/PlanTab.svelte";
+  import UndoToast from "./components/mine/UndoToast.svelte";
+  import { plan } from "./stores/plan.svelte.js";
   // M7: the service worker and the «Neue Version» toast; S1: the install sheet («App» in the header).
   import UpdateToast from "./components/pwa/UpdateToast.svelte";
   import InstallSheet from "./components/pwa/InstallSheet.svelte";
@@ -35,23 +40,20 @@
   import { nav } from "./stores/history.js";
   import { live } from "./stores/live.svelte.js";
   import { parseHash } from "./lib/hash.js";
-  // M3: Meine Shows – the list panel, the undo toast; the ★ and the list head sit in the filter bar. Until
-  // S8 it is the Mein-Plan tab.
-  import MinePanel from "./components/mine/MinePanel.svelte";
-  import UndoToast from "./components/mine/UndoToast.svelte";
-  import { mine } from "./stores/marks.svelte.js";
   // Story #48: every visible string goes through t() (src/i18n), DE · FR · EN.
   import { t } from "./i18n/i18n.svelte.js";
 
   nav.start(); // before the data: the saved scroll offset is read off the entry the browser restored
   agenda.load();
-  // Rows & deep links (M2): #<short> lands on the row. Old #m= list links are stripped by UrlState.svelte.
+  // Show links (#<short>) open the show sheet. Old #m= list links are stripped by UrlState.svelte.
   initReveal();
   views.start();
   install.start();
   pwa.start();
 
   const hasRows = $derived(agenda.loadState === "ready" && agenda.visible.length > 0);
+  // Mein Plan has no filters: its cards show whatever the filters say (S8).
+  const onPlan = $derived(views.current === "plan");
 
   // After the first render: back to the rows the visitor was looking at (reload, tab restore, Back from
   // log.html) – unless a show or list link takes over.
@@ -79,7 +81,7 @@
 
 <svelte:document onvisibilitychange={onVisibility} />
 
-<!-- Keyboard: ~10 tab stops per row – jump straight to the agenda or past it to the list end. -->
+<!-- Keyboard: jump straight to the agenda or past it to the list end. -->
 <a class="skip" href="#views">{t("skip.agenda")}</a>
 <a class="skip" href="#foot">{t("skip.footer")}</a>
 <div class="stripe" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -97,13 +99,12 @@
   <LinkNote />
   <!-- Screen readers hear the result count after every filter change (the visible count is in the results row). -->
   <p class="sr" id="results-live" role="status" aria-live="polite">{live.resultsText}</p>
-  <!-- Feedback words of the row actions («Kopiert», «Gespeichert» …) for screen readers. -->
+  <!-- Feedback words («Kopiert» …) for screen readers. -->
   <p class="sr" id="feedback" role="status" aria-live="polite">{live.feedback}</p>
-  <MinePanel />
   <div
     id="views"
     tabindex="-1"
-    hidden={agenda.loadState === "error" || (agenda.loadState === "ready" && !hasRows)}
+    hidden={agenda.loadState === "error" || (agenda.loadState === "ready" && !hasRows && !onPlan)}
   >
     <!-- Only the active view keeps its rows: the calendar's day list and the map's «Ohne Standort» list
          reuse the row ids, and #id links must find the list row. -->
@@ -114,10 +115,14 @@
         <ShowList shows={agenda.visible} />
       {/if}
     </div>
-    <Calendar shows={agenda.visible} marks={mine.marks} active={hasRows && views.current === "calendar"} />
-    <MapView shows={agenda.visible} marks={mine.marks} active={hasRows && views.current === "map"} />
+    <Calendar shows={agenda.visible} marks={plan.marks} active={hasRows && views.current === "calendar"} />
+    <MapView shows={agenda.visible} marks={plan.marks} active={hasRows && views.current === "map"} />
+    <div id="plan" hidden={!onPlan}>
+      {#if agenda.loadState === "ready" && onPlan}<PlanTab />{/if}
+    </div>
   </div>
   <UndoToast />
+  <Toast />
   <Status onretry={() => agenda.load()} />
   <PastFoot />
 </main>
@@ -127,5 +132,6 @@
 <div class="stripe bottom docked" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <UpdateToast />
+<ShowSheet />
 <InfoSheet />
 <InstallSheet />
