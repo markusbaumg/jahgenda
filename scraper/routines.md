@@ -1,7 +1,7 @@
 # Cloud routines: setup spec
 
 Everything needed to set up the two scraper routines (Claude Code cloud scheduled tasks) on **any** Claude
-account, written for the move to the **amaise team account** (markus.baumgartner@amaise.com). The routines
+account, written for the move to the **amaise team account**. The routines
 themselves live at https://claude.ai/code/routines of the account that runs them, not in this repo. This file
 is their source of truth: if a routine and this file disagree, fix the routine.
 
