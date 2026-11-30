@@ -1,6 +1,6 @@
 """What the GitHub-facing scripts share: the repo, the token, the dry-run switch, one timestamp parser and
-one thin GitHub REST call. Stdlib only. Imported by check_freshness.py and quality_review.py, which both run
-as `python3 scripts/<name>.py` (so this directory is on sys.path); the tests add it themselves.
+one thin GitHub REST call. Stdlib only. Imported by check_freshness.py, which runs as
+`python3 scripts/check_freshness.py` (so this directory is on sys.path); the tests add it themselves.
 """
 
 import json

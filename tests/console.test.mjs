@@ -1,7 +1,7 @@
 // The pure helpers behind the Mischpult (the owners' console): the watchdog mirror (src/lib/health.js),
 // the dedupe of dropped candidates and the «Gehört rein» link (src/lib/drops.js), the Markdown renderer.
-// The dedupe and the health verdict are checked against the Python originals (quality_review.py,
-// check_freshness.py), so the console and the GitHub issues never disagree. Run: make test.
+// The health verdict is checked against the Python original (check_freshness.py), so the console and the
+// watchdog issue never disagree. Run: make test.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -12,7 +12,6 @@ import { markdown } from "../src/lib/markdown.js";
 
 const require = createRequire(import.meta.url);
 const ROOT = new URL("..", import.meta.url).pathname;
-const runs = require("../data/runs.json").runs;
 
 const NOW = Date.parse("2026-10-13T12:00:00Z");
 const ago = (h) => new Date(NOW - h * 3600e3).toISOString();
@@ -126,7 +125,7 @@ test("assessHealth agrees with scripts/check_freshness.py on the real data", () 
   assert.equal(assessHealth(files, Date.now()).healthy, JSON.parse(py));
 });
 
-test("dropKey: structured and prose entries share a key; another day stays apart (quality_review cases)", () => {
+test("dropKey: structured and prose entries share a key; another day stays apart", () => {
   const a = { title: "Sean Koch – Europe 2026", date: "2026-10-18", venue: "Bierhübeli", city: "Bern" };
   const b = { title: "Sean Koch @ Bierhübeli Bern 18.10." };
   assert.equal(dropKey(a), dropKey(b));
@@ -135,20 +134,6 @@ test("dropKey: structured and prose entries share a key; another day stays apart
     dropKey({ title: "10 Years DMB Records: Skaboom", date: "2026-11-13" }),
     dropKey({ title: "10 Years DMB Records: Fluffy Machine @ Burgdorf 14.11." }),
   );
-});
-
-test("dropKey matches quality_review.drop_key on every dropped entry of data/runs.json", () => {
-  const drops = runs.flatMap((r) => r.dropped || []);
-  const py = execFileSync(
-    "python3",
-    [
-      "-c",
-      "import sys, json; sys.path.insert(0, 'scripts'); import quality_review as q;" +
-        "print(json.dumps(['|'.join(q.drop_key(d)) for d in json.load(sys.stdin)]))",
-    ],
-    { cwd: ROOT, encoding: "utf8", input: JSON.stringify(drops) },
-  );
-  assert.deepEqual(drops.map(dropKey), JSON.parse(py));
 });
 
 test("dedupeDrops keeps the most complete entry, counts the runs, keeps first-seen order", () => {

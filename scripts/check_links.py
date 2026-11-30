@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Dead-link check for the links visitors click: shows[].url, shows[].tickets (data/shows.json) and
-venues[].url (data/venues.json). Run weekly by quality_review.py (the result goes into the review issue)
-and by hand with `python3 scripts/check_links.py`.
+venues[].url (data/venues.json). Run by hand: `python3 scripts/check_links.py`.
 
 Only a clear answer counts as broken: HTTP 404 or 410, or a host that does not resolve. Bot walls and
 rate limits (401, 403, 429, 5xx), timeouts and TLS hiccups are ignored – ticket shops answer bots that
