@@ -347,8 +347,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* The count and month span («3 · Oktober 2026») get what the title leaves: a zero basis and no minimum,
+ * so they never squeeze «Meine Shows», they end in «…» instead. In the 600 px column at 200 % text the
+ * title has a line of its own and the month span is cut where the fonts are wide (Linux); on a 375 px
+ * phone (no month span there) the count still fits beside the title. */
 .list-title .n {
-  flex: none;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.85rem;
   font-weight: 600;
   color: var(--muted);

@@ -1,6 +1,7 @@
 // Languages (story #48): German by default, French / English from the browser on the first visit, the
 // DE · FR · EN switch in the Info sheet (remembered in jahStore «lang»), <html lang> and the hreflang
-// alternates, no raw message key on screen in any language, and the tab labels on a 360 px phone (S7).
+// alternates, no raw message key on screen in any language, and the tab labels and the header row on a
+// 360 px phone (S7).
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
@@ -292,6 +293,52 @@ for (const lang of ["fr", "en"]) {
     expect(bar.y + bar.height).toBeLessThanOrEqual(780 + 0.5);
   });
 }
+
+// The header row on small phones (PLAN §3.1 A, «Small Android 360×780: the layout is the same»): at 100 %
+// text the lockup, «App» and «ⓘ Info» share one row at 360 and 375 px in every language – the pills do not
+// drop under JAHGENDA and push the list 42 px down. The lockup may give way a little, not shrink to a dot.
+// Tagged @phone: also on the small Android and in WebKit.
+test.describe("the header row on a small phone", { tag: "@phone" }, () => {
+  for (const lang of ["de", "fr", "en"]) {
+    test(`lockup, «App» and «ⓘ Info» share one row at 360 and 375 px (${lang})`, async ({ page }) => {
+      await useFixture(page);
+      await page.addInitScript((l) => localStorage.setItem("jahgenda.lang", JSON.stringify(l)), lang);
+      for (const width of [360, 375]) {
+        await page.setViewportSize({ width, height: 780 });
+        await openList(page);
+        // A desktop shows «App» once the browser offers install (a stand-in event); a phone always.
+        await page.evaluate(() => {
+          const e = new Event("beforeinstallprompt", { cancelable: true });
+          e.prompt = () => Promise.resolve();
+          e.userChoice = Promise.resolve({ outcome: "dismissed", platform: "web" });
+          window.dispatchEvent(e);
+        });
+        await expect(page.locator("header .app-pill")).toBeVisible();
+        const r = await page.evaluate(() => {
+          const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+          const lockup = box(".logo-link");
+          const pills = [box(".app-pill .head-pill-face"), box(".info-pill .head-pill-face")];
+          const mid = (b) => b.top + b.height / 2;
+          const size = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+          return {
+            oneRow: pills.every((p) => mid(p) > lockup.top && mid(p) < lockup.bottom),
+            inOrder: lockup.right <= pills[0].left && pills[0].right <= pills[1].left,
+            right: Math.max(...pills.map((p) => p.right)),
+            scale: size(".logo-link") / size(".logo"),
+            rowH: box(".head-row").height,
+          };
+        });
+        const at = `${width} px`;
+        expect(r.oneRow, `${at}: «App» and «ⓘ Info» beside the lockup`).toBe(true);
+        expect(r.inOrder, `${at}: lockup, «App», «ⓘ Info» from left to right`).toBe(true);
+        expect(r.right, `${at}: «ⓘ Info» inside the gutter`).toBeLessThanOrEqual(width - 16 + 0.5);
+        expect(r.rowH, `${at}: one row (44 px pill targets)`).toBeLessThan(60);
+        expect(r.scale, `${at}: the lockup keeps at least 80 % of its size`).toBeGreaterThanOrEqual(0.8);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+});
 
 test("the map's «loading» corner note speaks the page language", async ({ page }) => {
   await useFixture(page);
