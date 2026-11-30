@@ -20,11 +20,13 @@ Setting: **Search suggestions automatically: yes**
 - The Skatalites
 - Ska-P
 - Talco
+- Seeed — in since 2026-11-30 (owner)
+- Culcha Candela — in since 2026-11-30 (owner)
+- Jan Delay — in since 2026-11-30 (owner)
 
 ## Excluded
 
-- Seeed — too pop, not really reggae
-- Jan Delay — funk / hip-hop
+(none right now)
 
 ## Suggestions
 
