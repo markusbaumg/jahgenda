@@ -1,7 +1,7 @@
 // The callouts (install nudge, calendar subscription): a nudge never covers what the visitor is doing,
 // at most one nudge per visit, and the callout opened on purpose behaves like a dialog.
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList } = require("./helpers");
+const { NOW, iso, plusDays, useFixture, openList } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page, { callouts: true });
@@ -51,13 +51,12 @@ test("«Abonnieren» opens a dialog: focus inside, Escape closes it and returns 
 
 test("with one canton the subscribe headline names it with the right preposition", async ({ page }) => {
   // One show in the Tessin (the fixture has none there): the calendar of #wo=TI then has a show to subscribe to.
-  const d = new Date(Date.now() + 3 * 86_400_000);
-  const date = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const date = iso(plusDays(3));
   const ti = { venue: "Studio Foce", city: "Lugano", canton: "TI", lat: 46.0037, lon: 8.9511 };
   await page.route("**/data/shows.json", (route) =>
     route.fulfill({
       json: {
-        updated: new Date().toISOString(),
+        updated: NOW.toISOString(),
         source: "scraper",
         shows: [
           {

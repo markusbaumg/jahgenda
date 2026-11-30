@@ -31,7 +31,8 @@ def parse_ts(value):
 
 def gh(method, path, body=None, agent="jahgenda"):
     """One GitHub REST call -> (status, parsed body). An HTTP error is returned, never raised, so a caller
-    can print what went wrong and go on (a watchdog must not die on a 403 and open a duplicate later)."""
+    can print what went wrong and go on (a watchdog must not die on a 403 and open a duplicate later); no
+    answer at all (network, DNS, timeout) is status 0 with the reason as {"message": ...}."""
     req = urllib.request.Request(
         API + path,
         data=json.dumps(body).encode() if body is not None else None,
@@ -50,3 +51,5 @@ def gh(method, path, body=None, agent="jahgenda"):
             return resp.status, (json.loads(raw) if raw else None)
     except urllib.error.HTTPError as e:
         return e.code, (json.loads(e.read() or b"null") if e.fp else None)
+    except OSError as e:  # URLError (no network, DNS), TimeoutError: GitHub could not be asked
+        return 0, {"message": str(getattr(e, "reason", e))}

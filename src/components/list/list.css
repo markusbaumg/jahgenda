@@ -596,8 +596,9 @@
   line-height: 0.9;
   font-variant-numeric: tabular-nums;
 }
-/* Red = time pressure: the DOWs of the coming weekend only, and the HEUTE / MORGEN pill in the DOW slot. */
-.day.weekend .dow {
+/* Red = time pressure: the DOWs of the coming weekend only, and the HEUTE / MORGEN pill in the DOW slot.
+ * Not the pill's text: on a Friday to Sunday the weekend red painted HEUTE red on red (axe, 2026-11-06). */
+.day.weekend .dow:not(.now) {
   color: var(--red-text);
 }
 .dow.now {

@@ -1,30 +1,17 @@
 // Festivals (design/festival-spec.md, story #33 M5): the card with the range date cell and LÄUFT pill,
 // «3 Tage», the line-up by day with «Tag offen», the ghost row in a later month, «Line-up folgt» and the
-// Festival format chip. A fixture of its own: two festivals and one concert, dates relative to today.
+// Festival format chip. A fixture of its own: two festivals and one concert, dates relative to the
+// fixed «today» of helpers.js (the page's clock is set to it).
 const { test, expect } = require("@playwright/test");
-const { results } = require("./helpers");
+const { TODAY, NOW, iso, plusDays, useClock, results } = require("./helpers");
 
-const pad = (n) => String(n).padStart(2, "0");
-const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const today = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-const plusDays = (n) => {
-  const t = today();
-  return new Date(t.getFullYear(), t.getMonth(), t.getDate() + n);
-};
 // The last day of next month: a festival from there reaches into the month after (a ghost row).
-const lastOfNext = () => {
-  const t = today();
-  return new Date(t.getFullYear(), t.getMonth() + 2, 0);
-};
+const lastOfNext = () => new Date(TODAY.getFullYear(), TODAY.getMonth() + 2, 0);
 const place = { venue: "Dachstock", city: "Bern", canton: "BE", lat: 46.953, lon: 7.4407 };
 const base = { url: "https://example.org/fest", source_url: "https://example.org/lineup", ...place };
 
 function fixture() {
-  const runStart = today();
+  const runStart = TODAY;
   const later = lastOfNext();
   return [
     {
@@ -64,8 +51,9 @@ function fixture() {
 }
 
 test.beforeEach(async ({ page }) => {
+  await useClock(page);
   await page.route("**/data/shows.json", (route) =>
-    route.fulfill({ json: { updated: new Date().toISOString(), source: "scraper", shows: fixture() } }),
+    route.fulfill({ json: { updated: NOW.toISOString(), source: "scraper", shows: fixture() } }),
   );
   await page.addInitScript(() => {
     try {

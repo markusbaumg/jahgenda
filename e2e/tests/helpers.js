@@ -1,23 +1,40 @@
-// Shared helpers: a deterministic show fixture (served instead of data/shows.json, dates relative to
-// today, so no test depends on what the scraper found) and a console-error collector.
+// Shared helpers: a deterministic show fixture (served instead of data/shows.json, so no test depends on
+// what the scraper found; dates relative to a fixed «today»), the page's clock set to that day, a
+// console-error collector and the axe-core check.
 const { expect } = require("@playwright/test");
+const { default: AxeBuilder } = require("@axe-core/playwright");
 
-const DAY = 86_400_000;
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
-const today = () => {
-  const d = new Date();
-  d.setHours(0, 0, 0, 0);
-  return d;
-};
-const plusDays = (n) => new Date(today().getTime() + n * DAY);
+
+// «Today» of every test that serves a fixture: one fixed day, and the page's clock starts on it
+// (useClock), so a test sees the same week, month grid and month boundaries on whatever day it runs.
+// With the real date, six calendar tests failed in the last days of a month (2026-10-29, 2026-11-30):
+// a fixture show or today itself sat among the neighbouring month's days of the grid, and fewer than
+// four days of the month were left to pick from. E2E_TODAY=YYYY-MM-DD runs the suite on another day;
+// the tests hold on any (README «End-to-end tests»).
+const TODAY_ISO = process.env.E2E_TODAY || "2026-10-14";
+if (!/^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO))
+  throw new Error(`E2E_TODAY must be YYYY-MM-DD, not «${TODAY_ISO}»`);
+const [ty, tm, td] = TODAY_ISO.split("-").map(Number);
+const TODAY = new Date(ty, tm - 1, td); // local midnight, like the page's own todayStart()
+// The page's clock starts at noon: far from midnight, so no test runs into the next day.
+const NOW = new Date(ty, tm - 1, td, 12);
+// Calendar days, not 24-hour steps: a step across the switch to winter time stays on its day.
+const plusDays = (n) => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + n);
 // A day in next month, so the histogram always has a second month with a bar.
-const nextMonth = (day) => {
-  const t = today();
-  return new Date(t.getFullYear(), t.getMonth() + 1, day);
-};
+const nextMonth = (day) => new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, day);
 // The month key the page uses for its histogram bars ("YYYY-M", no padding).
 const monthKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}`;
+
+// Set the page's clock (Date, timers) to NOW before the first page load; time then runs on as usual.
+// Once per page: the clock lives in the browser context and survives reloads and navigations.
+const clocked = new WeakSet();
+async function useClock(page) {
+  if (clocked.has(page)) return;
+  clocked.add(page);
+  await page.clock.install({ time: NOW });
+}
 
 const VENUES = {
   Dachstock: { city: "Bern", canton: "BE", lat: 46.953, lon: 7.4407 },
@@ -66,12 +83,13 @@ const FIXTURE = {
   nextMonthKey: monthKey(nextMonth(9)),
 };
 
-// Serve the fixture instead of the real data and silence the install/subscribe callouts, which
-// would otherwise cover the bottom of the phone viewport.
+// Set the clock to TODAY, serve the fixture instead of the real data and silence the install/subscribe
+// callouts, which would otherwise cover the bottom of the phone viewport.
 async function useFixture(page, { callouts = false } = {}) {
+  await useClock(page);
   await page.route("**/data/shows.json", (route) =>
     route.fulfill({
-      json: { updated: new Date().toISOString(), source: "scraper", shows: fixtureShows() },
+      json: { updated: NOW.toISOString(), source: "scraper", shows: fixtureShows() },
     }),
   );
   if (callouts) return;
@@ -126,4 +144,34 @@ async function clickChip(page, selector) {
   await chip.click();
 }
 
-module.exports = { FIXTURE, useFixture, openList, watchErrors, results, chipCount, pill, clickChip };
+// axe on the current state. The entry animations fade rows in; mid-fade, axe measures half-transparent
+// text and reports contrast that a visitor never sees – so animations are off (the callers emulate
+// reduced motion) and the page gets a beat.
+async function axe(page, what) {
+  await page.waitForTimeout(300);
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .exclude(".leaflet-container") // third-party map widget (tiles, attribution from OSM)
+    .analyze();
+  const report = violations.map(
+    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
+  );
+  expect(report, `axe on ${what}`).toEqual([]);
+}
+
+module.exports = {
+  TODAY,
+  NOW,
+  iso,
+  plusDays,
+  FIXTURE,
+  useClock,
+  useFixture,
+  openList,
+  watchErrors,
+  results,
+  chipCount,
+  pill,
+  clickChip,
+  axe,
+};

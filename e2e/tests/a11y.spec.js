@@ -1,23 +1,9 @@
 // Keyboard and screen-reader basics: skip links first, toolbar buttons with names that say what is
 // set, the focus never dropped to <body> after a reset, no tab stops on other-month calendar days –
-// and an axe-core pass (WCAG 2.x A/AA) over every view, so a nameless control cannot slip in again.
+// and an axe-core pass (WCAG 2.x A/AA) over every view, so a nameless control cannot slip in again
+// (the Mischpult's tabs: a11y-mischpult.spec.js).
 const { test, expect } = require("@playwright/test");
-const { default: AxeBuilder } = require("@axe-core/playwright");
-const { useFixture, openList, pill, clickChip } = require("./helpers");
-
-// axe on the current state. The entry animations fade rows in; mid-fade, axe measures half-transparent
-// text and reports contrast that a visitor never sees – so animations are off and the page gets a beat.
-async function axe(page, what) {
-  await page.waitForTimeout(300);
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
-    .exclude(".leaflet-container") // third-party map widget (tiles, attribution from OSM)
-    .analyze();
-  const report = violations.map(
-    (v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`,
-  );
-  expect(report, `axe on ${what}`).toEqual([]);
-}
+const { useFixture, openList, pill, clickChip, axe } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -62,6 +48,8 @@ test("Wo, Wann and ★ announce what is set; a reset never drops the focus to <b
   await expect(where).toHaveAttribute("aria-label", "Wo: alle Orte");
   // A reset from the empty state puts the focus back on the search.
   await page.fill("#q", "xyzzy");
+  // The search applies after a 120 ms pause, in a view transition: a chip tapped meanwhile can lose its click.
+  await expect(page.locator("#status .big")).toHaveText("Nichts zu «xyzzy»");
   await clickChip(page, '#genres .chip[data-genre="ska"]');
   await page.locator("#status #reset").focus();
   await page.keyboard.press("Enter");
@@ -77,11 +65,19 @@ test("Wo, Wann and ★ announce what is set; a reset never drops the focus to <b
 
 test("other-month days in the calendar are not focusable; a tap on one turns the month", async ({ page }) => {
   await page.locator('#view-switch [data-view="calendar"]').click();
-  await expect(page.locator("#calendar .cal-cell.other button")).toHaveCount(0);
-  const other = page.locator("#calendar .cal-cell.other").first();
+  const others = page.locator("#calendar .cal-cell.other");
+  // A month from a Monday to a Sunday (February 2027) has no other-month days: the next one has.
+  if ((await others.count()) === 0) await page.locator('#calendar [data-cal="1"]').click();
+  await expect(others.first()).toBeVisible();
+  // Their day number is no button, only text the screen reader skips. (A show on such a day keeps its
+  // pill: that is a link to the show, not the day.)
+  await expect(page.locator("#calendar .cal-cell.other button.cal-num")).toHaveCount(0);
+  for (const num of await others.locator(".cal-num").all()) {
+    await expect(num).toHaveAttribute("aria-hidden", "true");
+    expect(await num.evaluate((e) => e.tabIndex)).toBe(-1);
+  }
   const title = await page.locator("#calendar .cal-title").textContent();
-  if ((await other.count()) === 0) return; // a month that starts on a Monday and ends on a Sunday
-  await other.click();
+  await others.first().locator(".cal-num").click(); // on the day, not on a show pill in its cell
   await expect(page.locator("#calendar .cal-title")).not.toHaveText(title);
 });
 
@@ -92,7 +88,13 @@ test("choosing a calendar day keeps the focus on it and marks it pressed; the gr
   await page.locator('#view-switch [data-view="calendar"]').click();
   const today = page.locator("#calendar .cal-cell.today .cal-num");
   await expect(today).toHaveAttribute("aria-pressed", "true"); // today is the preselected day
-  const next = page.locator("#calendar .cal-cell:not(.other):not(.past) .cal-num").nth(3);
+  // Another day of this month: three days ahead, or the last one left – on the month's last day, the day
+  // before (the grid only has buttons for this month's days).
+  const ahead = page.locator("#calendar .cal-cell:not(.other):not(.past):not(.today) .cal-num");
+  const left = await ahead.count();
+  const next = left
+    ? ahead.nth(Math.min(2, left - 1))
+    : page.locator("#calendar .cal-cell.past:not(.other) .cal-num").last();
   const day = await next.evaluate((b) => b.closest("[data-day]").dataset.day);
   await next.focus();
   await page.keyboard.press("Enter");
@@ -218,15 +220,5 @@ test.describe("axe-core finds no WCAG A/AA violation", () => {
     await page.click("#toggle-mine");
     await expect(page.locator("body")).toHaveClass(/list-mode/);
     await axe(page, "Meine Shows");
-  });
-
-  test("Mischpult, every tab", async ({ page }) => {
-    // The Prompt tab reads SKILL.md & co. from GitHub; a stub keeps the test offline.
-    await page.route("https://raw.githubusercontent.com/**", (route) => route.fulfill({ body: "# Test\n" }));
-    for (const id of ["status", "laeufe", "aussortiert", "quellen", "prompt", "genres"]) {
-      await page.goto(`/mischpult.html#${id}`);
-      await expect(page.locator('[role="tabpanel"]:visible').first()).toBeVisible();
-      await axe(page, `Mischpult #${id}`);
-    }
   });
 });

@@ -1,5 +1,12 @@
 # Jahgenda scraper monitoring — proposal
 
+> **Changed 2026-11-30 («quiet CI»):** the alert is the `scraper-failed` issue alone. It @-mentions the owner
+> once, when it opens; later checks rewrite its text in place instead of commenting (edits notify nobody);
+> healing posts one comment without a mention and closes it. The workflow no longer fails while the scraper
+> is unhealthy (that mailed a «workflow failed» for every check), only when the watchdog cannot sync the
+> issue. So S3 below is now «the issue mentions me once», and the code in §2 is the original proposal —
+> README «Monitoring» and `scripts/check_freshness.py` are the current behaviour.
+
 Goal: the owner **knows when the scraper ran, knows when it failed, and has one clear scheduler story**. Everything below is stdlib Python + GitHub Actions + small edits to the skill, implementable in about an hour. Tested locally: the watchdog script below was dry-run against the current `data/` plus three fixtures (fresh ok, fresh fail, future timestamp) and gives the right verdict/exit code on Python 3.12+ (ubuntu-latest has 3.12).
 
 ## 0. Requirements as stories (checklist)
