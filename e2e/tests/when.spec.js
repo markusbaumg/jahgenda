@@ -1,6 +1,6 @@
 // The Wann panel: quick picks (Heute / Wochenende / 7 Tage) and the month histogram.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, results } = require("./helpers");
+const { FIXTURE, TODAY, useFixture, openList, results } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -44,7 +44,8 @@ test("quick picks set a range, badge and count; Zurücksetzen clears", async ({ 
   await expect(panel).toBeHidden();
   await page.click("#toggle-when");
   await expect(weekend).toHaveAttribute("aria-pressed", "true");
-  await expect(badge).toHaveText("Wochenende");
+  // On a Sunday the weekend is that Sunday alone (src/lib/state-hash.js) – the range of Heute, which names it.
+  await expect(badge).toHaveText(TODAY.getDay() === 0 ? "Heute" : "Wochenende");
   await expect(weekend).toHaveAttribute("title", /^Wochenende \d{1,2}\.\d{1,2}\.–\d{1,2}\.\d{1,2}\./); // the dates live in the tooltip
 
   await page.click("#when-reset");

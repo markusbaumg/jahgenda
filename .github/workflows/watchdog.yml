@@ -1,3 +1,7 @@
+# The `scraper-failed` issue is the alert, not this workflow's status: the run stays green once the issue
+# is in sync with the verdict (opened with an @-mention, then edited quietly, closed with one comment when
+# healthy again – scripts/check_freshness.py). It fails only when the watchdog itself is broken: GitHub
+# could not be reached or the issue could not be opened, updated or closed.
 name: Scraper watchdog
 
 on:

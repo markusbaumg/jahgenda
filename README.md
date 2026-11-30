@@ -132,8 +132,8 @@ tests/                                 Unit tests (python3 -m unittest, node --t
 e2e/                                   End-to-end tests in a real browser (Playwright against vite preview; make e2e).
 design/                                Logo variants, festival spec, other design documents (the HTML pages are copied into dist/design).
 .github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds), deploys.
-.github/workflows/validate.yml         CI: `make ci` (lint, validate, test, build, smoke, format check) + e2e job on every push and PR.
-.github/workflows/watchdog.yml         Daily freshness check → issue + badge.
+.github/workflows/validate.yml         CI: `make ci` (lint, validate, test, build, smoke, format check) + e2e job on pushes to main and PRs.
+.github/workflows/watchdog.yml         Freshness check 3× a day → the `scraper-failed` issue (the alert).
 Makefile                               Everything you can run: `make` shows the help.
 ```
 
@@ -282,11 +282,18 @@ cloud run, also in summer when the cloud run starts at 07:07 (logs in `~/Library
   `scripts/check_freshness.py`: if the newest scrape-shows timestamp (status.json while it holds the
   scrape-shows heartbeat, the newest scrape-shows run, shows.json `updated` – a harvest-bands run or a hand
   correction with runner `manual` does not count) is older than 30 h, the newest scrape-shows run reported
-  failure (`ok: false` in status.json or in its runs.json entry), or shows.json is empty, it opens (or comments on) one issue labelled `scraper-failed`, @-mentions the owner
-  and turns the badge above red; when healthy again it closes the issue. `make watchdog` runs the same check
-  locally without touching GitHub.
-- **Where to look:** the badge, the `scraper-failed` issue, the Mischpult (below), and the routine's own run
-  log at https://claude.ai/code/routines.
+  failure (`ok: false` in status.json or in its runs.json entry), or shows.json is empty, it opens one issue
+  labelled `scraper-failed` that @-mentions the owner. **The issue is the alert, and it notifies once per
+  problem:** while the scraper stays unhealthy, later checks rewrite the issue's text in place with the latest
+  status, time and links (an edit sends no notification: no comment, no second mention); when healthy again
+  the watchdog posts one short comment without a mention and closes the issue. The workflow run stays green
+  once the issue is in sync, also while the scraper is unhealthy (a red run would mail a «workflow failed»
+  for every check on top); it turns red only when the watchdog itself is broken – GitHub could not be
+  reached, or the issue could not be opened, updated or closed. So the watchdog badge above says «the
+  watchdog works», not «the scraper is fine». `make watchdog` runs the same check locally without touching
+  GitHub; there the exit code is the verdict (1 when unhealthy).
+- **Where to look:** the `scraper-failed` issue, the Mischpult (below), the watchdog badge (the watchdog
+  itself), and the routine's own run log at https://claude.ai/code/routines.
 - **Mischpult (the owners' console, hidden):** https://jahgenda.ch/mischpult.html is one
   Svelte page (second Vite entry, `src/mischpult/`) with six tabs, each reachable by hash: **Status** (`#status`:
   the heartbeat, the watchdog verdict mirrored from `check_freshness.py` – red when the data is older than 30 h or
@@ -424,19 +431,30 @@ desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium. One spec per a
 genre chips, the Wo and Wann panels, the three views (the map really loads Leaflet), Meine Shows with
 share link and `.ics` download, the phone layout of the row actions, mocked geolocation, every page loading without console errors, and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
-«Gehört rein» link, the log/review redirects, hidden from the public page). The interaction tests run
-against a fixture served in place of `data/shows.json` (dates relative to today), so they do not depend
-on what the scraper found; the load and console checks use the real data.
+«Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on
+each of its tabs). The interaction tests run against a fixture served in place of `data/shows.json`, so they
+do not depend on what the scraper found; the load and console checks use the real data. The fixture's dates
+are relative to a fixed «today» (2026-10-14, `e2e/tests/helpers.js`) and the page's clock is set to that day
+(Playwright `page.clock`), so the calendar, the weekend and the month boundaries look the same on every day
+of the year – with the real date, six calendar tests failed in the last days of each month and the axe check
+on every Friday to Sunday. `E2E_TODAY=YYYY-MM-DD` runs the suite on another day; it passes on any (checked:
+every day of a week, month ends, the 1st, 31 Dec, February 2027 and both clock changes), so a test that holds
+on some days only shows up there instead of in a random CI run.
 
 ```sh
 make e2e                                   # build, npm ci, download Chromium, run the suite (vite preview of dist/ on :4173)
+E2E_TODAY=2026-12-31 make e2e              # the same on another «today» (E2E_PORT=4174 when :4173 is taken)
 cd e2e && npx playwright test --project="iPhone 13" tests/phone.spec.js   # one project / one file
 cd e2e && npx playwright test --ui          # Playwright's UI mode
 cd e2e && node adhoc.js https://jahgenda.ch/ shot.png   # ad-hoc script against any URL
 ```
 
 `make e2e` is not part of `make check` (browser download, network for Leaflet and tiles); CI runs it as
-its own job in `validate.yml` and uploads the report and traces when it fails.
+its own job in `validate.yml` and uploads the report and traces when it fails. The fixed «today» is a plain
+Wednesday mid-month, so that job also runs the date-sensitive specs (a11y, views, when, rows, festival) on two
+fixed edge days: Sat 2026-10-31 (a month's last day; today among the next month's leading days of the grid)
+and Sun 2026-11-29 (one day left; a fixture show in a next-month cell). Both put the weekend on today's row,
+where the red-on-red HEUTE pill once failed axe.
 
 ### Changing the logo
 

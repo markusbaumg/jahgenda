@@ -3,13 +3,20 @@
 
 Reads data/status.json (heartbeat written by every scraper run), data/runs.json and
 data/shows.json, decides whether the scraper is healthy, and keeps exactly one GitHub
-issue labelled `scraper-failed` in sync with that verdict:
+issue labelled `scraper-failed` in sync with that verdict. The issue is the alert, and it
+notifies the owner once per problem:
 
-  unhealthy  -> open the issue (or add a comment to the existing one)
-  healthy    -> close the open issue, if any
+  unhealthy, no open issue  -> open one that @-mentions the owner (the one notification)
+  unhealthy, issue open     -> rewrite its body in place with the latest check (an edit
+                               notifies nobody; no comment, no second mention)
+  healthy, issue open       -> one short comment without a mention, then close it
+  healthy, no open issue    -> nothing
 
-Exit code 1 when unhealthy, so the workflow (and its badge) turns red and GitHub mails
-the owner a "workflow failed" notification as well.
+Exit code 0 once the issue is in sync, also when unhealthy: a red run would only mail a
+second "workflow failed" alert for every check while the issue is open. Exit code 1 when
+GitHub could not be reached or the issue could not be opened, updated or closed (a broken
+watchdog must show). Without GitHub (DRY_RUN=1 or no GITHUB_TOKEN, e.g. `make watchdog`)
+the exit code is the verdict: 1 when unhealthy.
 
 Stdlib only. Needs GITHUB_TOKEN (issues: write) and GITHUB_REPOSITORY in the environment.
 Set DRY_RUN=1 to print the verdict without touching GitHub.
@@ -39,6 +46,12 @@ LABEL = "scraper-failed"
 LABEL_COLOR = "d73a4a"
 ISSUE_TITLE = "Scraper is not delivering (watchdog)"
 MENTION = "@" + REPO.split("/")[0]  # an @-mention always notifies, whatever the watch settings
+# Under every text the watchdog writes into the issue, so whoever reads it knows why it stays quiet.
+HOW = (
+    "_The watchdog keeps this issue up to date: while the scraper stays unhealthy it rewrites this text "
+    "on every check (edits send no notification), and it closes the issue with one comment once the "
+    "scraper is healthy again._"
+)
 
 
 def load(path):
@@ -193,11 +206,15 @@ def ensure_label():
 
 
 def report(healthy, lines, now):
+    """Bring the scraper-failed issue in line with the verdict (see the module docstring). True when
+    GitHub has it right afterwards, False when it could not be asked or a write failed."""
     run_url = ""
     if os.environ.get("GITHUB_SERVER_URL") and os.environ.get("GITHUB_RUN_ID"):
         run_url = f"{os.environ['GITHUB_SERVER_URL']}/{REPO}/actions/runs/{os.environ['GITHUB_RUN_ID']}"
     stamp = now.astimezone(ZURICH).strftime("%Y-%m-%d %H:%M %Z")
-    bullets = "\n".join(f"- {line}" for line in lines)
+    # The lines quote status.json, which a prompt writes from web pages: an «@name» in there must not turn
+    # into a mention (a zero-width space after the @ keeps the text and drops the ping).
+    bullets = "\n".join(f"- {line}" for line in lines).replace("@", "@\u200b")
     links = (
         f"\n\nCheck: https://claude.ai/code/routines (last run and its log) · "
         f"{SITE}mischpult.html#status (Mischpult: status, runs) · "
@@ -207,40 +224,53 @@ def report(healthy, lines, now):
     )
     issue = open_issue()
     if issue is False:
-        print("WARN cannot sync the issue, skipping the GitHub update (the run still fails when unhealthy)")
-        return
+        print("WARN cannot sync the scraper-failed issue: GitHub could not be asked")
+        return False
+    if not healthy and not issue:
+        ensure_label()
+        body = f"{MENTION} the watchdog found the scraper unhealthy at {stamp}:\n\n{bullets}{links}\n\n{HOW}"
+        code, created = gh(
+            "POST", f"/repos/{REPO}/issues", {"title": ISSUE_TITLE, "body": body, "labels": [LABEL]}
+        )
+        if code != 201:
+            print(f"WARN cannot open issue: HTTP {code} {created}")
+            return False
+        print(f"opened issue #{created.get('number')}")
+        return True
     if not healthy:
-        body = f"{MENTION} the watchdog found the scraper unhealthy at {stamp}:\n\n{bullets}{links}"
-        if issue:
-            gh(
-                "POST",
-                f"/repos/{REPO}/issues/{issue['number']}/comments",
-                {"body": "Still unhealthy. " + body},
-            )
-            print(f"commented on existing issue #{issue['number']}")
-        else:
-            ensure_label()
-            code, created = gh(
-                "POST", f"/repos/{REPO}/issues", {"title": ISSUE_TITLE, "body": body, "labels": [LABEL]}
-            )
-            if code == 201:
-                print(f"opened issue #{created.get('number')}")
-            else:
-                print(f"WARN cannot open issue: HTTP {code} {created}")
-    elif issue:
-        gh(
-            "POST",
-            f"/repos/{REPO}/issues/{issue['number']}/comments",
-            {"body": f"Healthy again at {stamp}:\n\n{bullets}{links}\n\nClosing."},
+        # No comment and no mention: the owner was told when the issue opened. The body says since when.
+        since = parse_ts(issue.get("created_at"))
+        body = (
+            f"The watchdog has found the scraper unhealthy since {fmt(since)}. "
+            f"Latest check, {stamp}:\n\n{bullets}{links}\n\n{HOW}"
         )
-        gh(
-            "PATCH",
-            f"/repos/{REPO}/issues/{issue['number']}",
-            {"state": "closed", "state_reason": "completed"},
-        )
-        print(f"closed issue #{issue['number']}")
-    else:
+        code, resp = gh("PATCH", f"/repos/{REPO}/issues/{issue['number']}", {"body": body})
+        if code != 200:
+            print(f"WARN cannot update issue #{issue['number']}: HTTP {code} {resp}")
+            return False
+        print(f"still unhealthy: updated issue #{issue['number']} in place (no notification)")
+        return True
+    if not issue:
         print("healthy, no open issue")
+        return True
+    # One short comment, no mention: the close is what matters, a missing comment only costs the note.
+    code, resp = gh(
+        "POST",
+        f"/repos/{REPO}/issues/{issue['number']}/comments",
+        {"body": f"Healthy again at {stamp}, closing.\n\n{bullets}{links}"},
+    )
+    if code != 201:
+        print(f"WARN cannot comment on issue #{issue['number']}: HTTP {code} {resp}")
+    code, resp = gh(
+        "PATCH",
+        f"/repos/{REPO}/issues/{issue['number']}",
+        {"state": "closed", "state_reason": "completed"},
+    )
+    if code != 200:
+        print(f"WARN cannot close issue #{issue['number']}: HTTP {code} {resp}")
+        return False
+    print(f"closed issue #{issue['number']}")
+    return True
 
 
 def main(argv):
@@ -258,10 +288,14 @@ def main(argv):
     for line in lines:
         print("  " + line)
     if DRY_RUN or not TOKEN:
+        # Nothing was reported anywhere, so the exit code carries the verdict (make watchdog).
         print("dry run: GitHub not contacted" if DRY_RUN else "no GITHUB_TOKEN: GitHub not contacted")
-    else:
-        report(healthy, lines, now)
-    return 0 if healthy else 1
+        return 0 if healthy else 1
+    if not report(healthy, lines, now):
+        print("FAILED: the scraper-failed issue is not in sync with the verdict")
+        return 1
+    # The issue carries the alert; a red run would only add a "workflow failed" mail per check.
+    return 0
 
 
 if __name__ == "__main__":

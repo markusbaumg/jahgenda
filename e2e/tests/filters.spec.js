@@ -116,6 +116,8 @@ test("on desktop the active filters stay on the results line, pills horizontal",
   await useFixture(page);
   await openList(page);
   await page.fill("#q", "xyzzy");
+  // The search applies after a 120 ms pause, in a view transition: a chip tapped meanwhile can lose its click.
+  await expect(page.locator("#status .big")).toHaveText("Nichts zu «xyzzy»");
   await clickChip(page, '#genres .chip[data-genre="ska"]');
   await expect(page.locator("#status #reset")).toBeVisible();
   const row = await page.locator(".results-row").boundingBox();

@@ -1,4 +1,6 @@
-"""Tests for scripts/check_freshness.py: assess() is the only thing that pages the owner. Run: make test"""
+"""Tests for scripts/check_freshness.py: assess() decides, report() keeps the one scraper-failed issue in
+sync (the only thing that pages the owner, once per problem), main() turns that into the exit code.
+Run: make test"""
 
 import contextlib
 import io
@@ -7,6 +9,7 @@ import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from unittest import mock
 
 from _scripts import load_script
 
@@ -196,6 +199,136 @@ class Assess(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(C.main(["--max-age-hours"]), 2)
             self.assertEqual(C.main(["--max-age-hours", "soon"]), 2)
+
+
+class FakeGitHub:
+    """Stands in for check_freshness.gh: records every call and answers from `answers`, keyed by
+    (method, path suffix) – the first matching suffix wins; anything unanswered is a 200 with {}."""
+
+    def __init__(self, open_issues=(), answers=None):
+        self.calls = []
+        # The list of open issues, unless `answers` replaces it (GitHub unreachable).
+        self.answers = {("GET", "state=open&per_page=5"): (200, list(open_issues)), **(answers or {})}
+
+    def __call__(self, method, path, body=None):
+        self.calls.append((method, path, body))
+        for (m, suffix), answer in self.answers.items():
+            if m == method and path.endswith(suffix):
+                return answer
+        return 200, {}
+
+    def writes(self):
+        return [(m, p, b) for m, p, b in self.calls if m != "GET"]
+
+
+ISSUE = {"number": 72, "created_at": "2026-11-27T16:47:32Z", "title": C.ISSUE_TITLE}
+LINES = ["data is stale: 40.0 h since the last run, limit is 30 h", "shows.json: 88 shows, source=scraper"]
+
+
+class Report(unittest.TestCase):
+    """The issue is the alert: one mention when it opens, quiet edits while it stays open, one comment
+    without a mention when it closes – and False whenever GitHub does not end up in sync."""
+
+    def report(self, healthy, github):
+        with mock.patch.object(C, "gh", github), contextlib.redirect_stdout(io.StringIO()):
+            return C.report(healthy, LINES, NOW)
+
+    def test_unhealthy_without_an_issue_opens_one_that_mentions_the_owner(self):
+        github = FakeGitHub(answers={("POST", "/issues"): (201, {"number": 80})})
+        self.assertTrue(self.report(False, github))
+        (label, opened) = github.writes()
+        self.assertEqual(label[:2], ("POST", f"/repos/{C.REPO}/labels"))
+        self.assertEqual(opened[:2], ("POST", f"/repos/{C.REPO}/issues"))
+        self.assertEqual(opened[2]["title"], C.ISSUE_TITLE)
+        self.assertEqual(opened[2]["labels"], [C.LABEL])
+        self.assertTrue(opened[2]["body"].startswith(f"{C.MENTION} the watchdog found the scraper unhealthy"))
+        self.assertIn("- " + LINES[0], opened[2]["body"])
+
+    def test_still_unhealthy_edits_the_open_issue_without_comment_or_mention(self):
+        github = FakeGitHub(open_issues=[ISSUE])
+        self.assertTrue(self.report(False, github))
+        self.assertEqual(len(github.writes()), 1, github.writes())
+        method, path, body = github.writes()[0]
+        self.assertEqual((method, path), ("PATCH", f"/repos/{C.REPO}/issues/72"))
+        self.assertEqual(set(body), {"body"})  # the body only: title, label and state stay
+        self.assertNotIn("@", body["body"])  # no mention, so the edit notifies nobody
+        self.assertIn("unhealthy since Fri 2026-11-27 17:47 CET", body["body"])
+        self.assertIn("Latest check, 2026-10-13 10:17 CEST", body["body"])
+        self.assertIn("- " + LINES[0], body["body"])
+        self.assertFalse(any(p.endswith("/comments") for _, p, _ in github.calls))
+
+    def test_healthy_again_comments_once_without_a_mention_and_closes(self):
+        github = FakeGitHub(open_issues=[ISSUE], answers={("POST", "/comments"): (201, {})})
+        self.assertTrue(self.report(True, github))
+        (comment, close) = github.writes()
+        self.assertEqual(comment[:2], ("POST", f"/repos/{C.REPO}/issues/72/comments"))
+        self.assertTrue(comment[2]["body"].startswith("Healthy again at 2026-10-13 10:17 CEST, closing."))
+        self.assertNotIn("@", comment[2]["body"])
+        self.assertEqual(
+            close, ("PATCH", f"/repos/{C.REPO}/issues/72", {"state": "closed", "state_reason": "completed"})
+        )
+
+    def test_an_at_sign_in_the_data_never_becomes_a_mention(self):
+        github = FakeGitHub(open_issues=[ISSUE])
+        with mock.patch.object(C, "gh", github), contextlib.redirect_stdout(io.StringIO()):
+            C.report(False, ["last run reported failure: push rejected for @markusbaumg"], NOW)
+        body = github.writes()[0][2]["body"]
+        self.assertNotRegex(body, r"@[A-Za-z0-9]")
+        self.assertIn("push rejected for @\u200bmarkusbaumg", body)
+
+    def test_healthy_without_an_issue_writes_nothing(self):
+        github = FakeGitHub()
+        self.assertTrue(self.report(True, github))
+        self.assertEqual(github.writes(), [])
+
+    def test_github_unreachable_is_not_in_sync(self):
+        for healthy in (True, False):
+            github = FakeGitHub(answers={("GET", "state=open&per_page=5"): (0, {"message": "timed out"})})
+            self.assertFalse(self.report(healthy, github), healthy)
+            self.assertEqual(github.writes(), [], "never open a duplicate when the list could not be read")
+
+    def test_a_failed_write_is_not_in_sync(self):
+        self.assertFalse(
+            self.report(False, FakeGitHub(answers={("POST", "/issues"): (403, {"message": "no"})}))
+        )
+        self.assertFalse(
+            self.report(False, FakeGitHub(open_issues=[ISSUE], answers={("PATCH", "/issues/72"): (403, {})}))
+        )
+        self.assertFalse(
+            self.report(True, FakeGitHub(open_issues=[ISSUE], answers={("PATCH", "/issues/72"): (500, {})}))
+        )
+        # A lost closing comment does not matter once the issue is closed.
+        self.assertTrue(
+            self.report(True, FakeGitHub(open_issues=[ISSUE], answers={("POST", "/comments"): (500, {})}))
+        )
+
+
+class ExitCode(unittest.TestCase):
+    """Green once the issue is in sync, also when unhealthy (the issue is the alert, a red run would only
+    mail once more per check); red when the sync failed; without GitHub the code is the verdict."""
+
+    def main(self, healthy, synced=True, token="tok", dry_run=False):
+        report = mock.Mock(return_value=synced)
+        with contextlib.ExitStack() as stack:
+            stack.enter_context(mock.patch.object(C, "assess", lambda now, max_age: (healthy, LINES)))
+            stack.enter_context(mock.patch.object(C, "report", report))
+            stack.enter_context(mock.patch.object(C, "TOKEN", token))
+            stack.enter_context(mock.patch.object(C, "DRY_RUN", dry_run))
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            return C.main([]), report.called
+
+    def test_in_sync_is_green_whatever_the_verdict(self):
+        self.assertEqual(self.main(healthy=True), (0, True))
+        self.assertEqual(self.main(healthy=False), (0, True))
+
+    def test_out_of_sync_is_red(self):
+        self.assertEqual(self.main(healthy=True, synced=False), (1, True))
+        self.assertEqual(self.main(healthy=False, synced=False), (1, True))
+
+    def test_without_github_the_exit_code_is_the_verdict(self):
+        for kw in ({"dry_run": True}, {"token": ""}):
+            self.assertEqual(self.main(healthy=True, **kw), (0, False), kw)
+            self.assertEqual(self.main(healthy=False, **kw), (1, False), kw)
 
 
 class ParseTs(unittest.TestCase):

@@ -103,6 +103,12 @@ class AppShell(unittest.TestCase):
         self.assertIn('select(.name == "ci") | .conclusion', PAGES)
         self.assertIn("needs: gate", PAGES)
         self.assertIn("ref: ${{ needs.gate.outputs.sha }}", PAGES)
+        # CI runs on every push to main (the run the deploy waits for) and on pull requests – a branch
+        # push of its own as well ran each PR twice and mailed each failure twice.
+        ci_on = ci.split("\non:\n", 1)[1].split("\njobs:", 1)[0]
+        self.assertIn("\n  push:\n    branches: [main]\n", "\n" + ci_on)
+        self.assertIn("\n  pull_request:\n", "\n" + ci_on)
+        self.assertIn("    branches: [main]\n", on)  # pages.yml: CI runs of main only
 
     def test_every_stylesheet_is_imported_once(self):
         # src/styles/index.css is the cascade order of the page; a .css file outside it would be dead or

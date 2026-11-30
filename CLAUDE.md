@@ -49,7 +49,10 @@ Skills: `/scrape-shows` (update shows), `/harvest-bands` (suggest bands from fes
 Tests: `make test` (`python3 -m unittest discover -s tests`). Every commit on `main` must pass `make check`.
 Before pushing a change to `index.html`, `src/` or `public/`, also run `make e2e` (Playwright, ~30 s) — CI runs it
 on Linux, whose wider fonts have caught overflow that a Mac run missed (2026-10-13: a `white-space: nowrap`
-headline at 200 % text size).
+headline at 200 % text size). The e2e fixture and the page's clock sit on a fixed «today» (2026-10-14,
+`e2e/tests/helpers.js`), so the suite gives the same result on every day; CI also runs the date-sensitive specs
+on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates must also pass with
+`E2E_TODAY=YYYY-MM-DD make e2e` on a month's last day, the 1st, a Friday to Sunday and 31 Dec.
 
 ## Setup and decisions (so nothing gets lost)
 
@@ -73,8 +76,10 @@ headline at 200 % text size).
   Mac, `scripts/scrape_if_stale.sh` scrapes only when no scrape-shows run landed in the last 12 h).
 - **Monitoring:** `.github/workflows/watchdog.yml` + `scripts/check_freshness.py` (daily 08:17, 14:17 and 20:17 Zurich; max age 30 h since #58 — GitHub dropped both cron fires on 2026-10-13; when no run shows up,
   `gh workflow run watchdog.yml` fires it by hand, `make watchdog` runs the check locally): stale
-  > 30 h or `status.json` ok:false → issue labelled `scraper-failed`; README badges. Skills write
-  > `data/status.json` every run and commit even without changes.
+  > 30 h or `status.json` ok:false → issue labelled `scraper-failed`, the one alert: it @-mentions the owner when
+  > it opens, later checks only edit its text (no comments, no new mention), healing posts one comment and closes
+  > it; the run stays green while the issue is in sync and fails only when the watchdog cannot reach or update
+  > GitHub (since 2026-11-30, «quiet CI»). Skills write `data/status.json` every run and commit even without changes.
 - **Scraper proof:** a local run (`claude -p "/scrape-shows"`, branch `scrape-test`, worktree
   `../reggae-scrape-test`) found 29 real shows with sources, coordinates and genres — the skill works; the
   cloud run only lacks network access.
@@ -143,4 +148,6 @@ headline at 200 % text size).
 - **Working style:** big features are built by background workflows in isolated worktrees
   (`.claude/worktrees/…`, gitignored) with a reviewer, then merged by hand into `main`; `make check` must be
   green before every push; GitHub Pages deploys every push to `main` once its CI job `ci` (make check) passed
-  (pages.yml runs on `workflow_run` of CI; a red e2e job does not hold the deploy back).
+  (pages.yml runs on `workflow_run` of CI; a red e2e job does not hold the deploy back). CI runs on pushes to
+  `main` and on pull requests only, so a branch runs it once, through its PR (`gh workflow run validate.yml
+  --ref <branch>` for a branch without one).

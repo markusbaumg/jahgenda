@@ -1,5 +1,5 @@
-"""scripts/ghapi.py: the watchdog's GitHub call returns (status, body) for a success AND for an HTTP error
-(never raises), sends the token and the API version, and parse_ts is UTC."""
+"""scripts/ghapi.py: the watchdog's GitHub call returns (status, body) for a success, an HTTP error and no
+answer at all (never raises), sends the token and the API version, and parse_ts is UTC."""
 
 import io
 import json
@@ -54,6 +54,17 @@ class Gh(unittest.TestCase):
             code, body = G.gh("GET", "/repos/o/r/issues")
         self.assertEqual(code, 403)
         self.assertEqual(body, {"message": "rate limited"})
+
+    def test_no_answer_at_all_is_status_0_not_a_traceback(self):
+        for error in (urllib.error.URLError("Name or service not known"), TimeoutError("timed out")):
+
+            def urlopen(req, timeout, error=error):
+                raise error
+
+            with mock.patch.object(G.urllib.request, "urlopen", urlopen):
+                code, body = G.gh("GET", "/repos/o/r/issues")
+            self.assertEqual(code, 0, error)
+            self.assertIn(str(getattr(error, "reason", error)), body["message"])
 
     def test_empty_body_is_none(self):
         with mock.patch.object(G.urllib.request, "urlopen", lambda req, timeout: FakeResponse(b"")):

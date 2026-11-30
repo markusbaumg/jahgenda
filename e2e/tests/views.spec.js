@@ -1,6 +1,6 @@
 // Liste | Kalender | Karte: the switch, the calendar grid and the Leaflet map with pins.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList } = require("./helpers");
+const { FIXTURE, TODAY, useFixture, openList } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -8,6 +8,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 const viewBtn = (page, v) => page.locator(`#view-switch [data-view="${v}"]`);
+// The calendar's title for the month `step` months from today, as the page writes it («Oktober 2026»).
+const monthTitle = (step) =>
+  new Intl.DateTimeFormat("de-CH", { month: "long", year: "numeric" }).format(
+    new Date(TODAY.getFullYear(), TODAY.getMonth() + step, 1),
+  );
 
 test("switches to the calendar and back", async ({ page }) => {
   await expect(viewBtn(page, "list")).toHaveAttribute("aria-pressed", "true");
@@ -15,16 +20,20 @@ test("switches to the calendar and back", async ({ page }) => {
   await expect(viewBtn(page, "calendar")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#calendar")).toBeVisible();
   await expect(page.locator("#list")).toBeHidden();
-  await expect(page.locator("#calendar .cal-title")).toHaveText(/\d{4}$/);
+  await expect(page.locator("#calendar .cal-title")).toHaveText(monthTitle(0));
   await expect(page.locator("#calendar .cal-dow")).toHaveCount(7);
   await expect(page.locator("#calendar .cal-cell.today")).toHaveCount(1);
   // The show of today sits in the grid (pill on desktop, dot on the phone) and in the day list below.
   await expect(page.locator("#calendar .cal-cell.today .pill")).toHaveCount(1);
   await expect(page.locator("#calendar .cal-day .show")).toHaveCount(1);
 
+  // Next month: none of its own days is today. (In a month's last week today can still show up among the
+  // leading days of the grid, greyed as another month's day – a day of this month, not of the next.)
   await page.locator('#calendar [data-cal="1"]').click(); // next month
-  await expect(page.locator("#calendar .cal-cell.today")).toHaveCount(0);
+  await expect(page.locator("#calendar .cal-title")).toHaveText(monthTitle(1));
+  await expect(page.locator("#calendar .cal-cell.today:not(.other)")).toHaveCount(0);
   await page.locator('#calendar [data-cal="0"]').click(); // Heute
+  await expect(page.locator("#calendar .cal-title")).toHaveText(monthTitle(0));
   await expect(page.locator("#calendar .cal-cell.today")).toHaveCount(1);
 
   await viewBtn(page, "list").click();
