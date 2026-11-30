@@ -1,5 +1,5 @@
 /* Jahgenda client-side storage.
- * Everything the page remembers for a visitor (marks, chosen view, the install sheet's state, …) goes
+ * Everything the page remembers for a visitor (marks, the install sheet's state, the language) goes
  * through this one object, so the backend can change later (localStorage today, a database or account
  * sync tomorrow) without touching the rest of the code. Values are JSON; every call is safe in private
  * mode or with blocked storage (falls back to an in-memory map for the page view). */
@@ -54,7 +54,6 @@
     /** Keys in use — documented here so a future migration knows what to move. */
     KEYS: {
       MARKS: "marks", // { showId: "interested" | "going" }
-      VIEW: "view", // "list" | "calendar" | "map"
       INSTALL: "install", // { auto, last, done } – the install sheet (src/stores/install.svelte.js)
       LANG: "lang", // "de" | "fr" | "en" – the language picked in the switch (src/i18n/i18n.svelte.js)
     },
@@ -62,7 +61,8 @@
 
   // Keys of the old install / subscribe stickers (gone with the callout, PLAN §5.6): removed on every
   // load and never honoured, so a «Nie mehr zeigen» from the sticker does not hide the new install sheet.
-  for (const key of ["install.dismissed", "visits", "callout.install", "callout.subscribe"]) {
+  // «view», the remembered Liste / Kalender / Karte, goes too: the app always opens on Liste (PLAN S7).
+  for (const key of ["install.dismissed", "visits", "callout.install", "callout.subscribe", "view"]) {
     backend.remove(key);
   }
 })();

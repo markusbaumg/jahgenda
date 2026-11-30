@@ -3,7 +3,7 @@
 // filtering while scrolled, a shared show lands under the bar (not behind it), stale show links say so and
 // old list links (#m=…, sharing is cut) go silent.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, watchErrors } = require("./helpers");
+const { FIXTURE, useFixture, openList, watchErrors, tab } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
 test("typing while the data loads keeps the skeleton; a 500 shows an error with a retry", async ({
@@ -28,7 +28,8 @@ test("typing while the data loads keeps the skeleton; a 500 shows an error with 
   release();
   await expect(page.locator("#status .big")).toHaveText("Daten konnten nicht geladen werden"); // online, so not «Kein Empfang»
   await page.fill("#q", "ska");
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await page.locator("#q").blur(); // the keyboard goes down: the tab bar is back (it steps aside for it)
+  await tab(page, "calendar").click();
   await expect(page.locator("#status .big")).toHaveText("Daten konnten nicht geladen werden"); // the error stays
 
   await page.unroute("**/data/shows.json");
@@ -36,7 +37,7 @@ test("typing while the data loads keeps the skeleton; a 500 shows an error with 
   await page.click("#status #retry");
   await expect(page.locator("#status")).toHaveText("");
   await expect(page.locator("#calendar .cal-grid")).toBeVisible(); // the view chosen meanwhile
-  await page.locator('#view-switch [data-view="list"]').click();
+  await tab(page, "list").click();
   await page.fill("#q", "");
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
 });
@@ -45,7 +46,7 @@ test("a search with no result while scrolled brings «Nichts gefunden» into vie
   await useFixture(page);
   await openList(page);
   // Make the page long enough to scroll on the desktop too.
-  await page.evaluate(() => (document.querySelector(".foot").style.minHeight = "3000px"));
+  await page.evaluate(() => (document.getElementById("foot").style.minHeight = "3000px"));
   await page.evaluate(() => window.scrollTo(0, 1200));
   await page.fill("#q", "zzzz");
   await expect(page.locator("#status .big")).toHaveText("Nichts zu «zzzz»"); // the empty state names the cause
@@ -75,7 +76,14 @@ test("a shared show link lands with the row under the sticky bar, also after ven
   const box = await row.boundingBox();
   const bar = await page.locator("#filters").boundingBox();
   expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
-  expect(box.y).toBeLessThan(bar.y + bar.height + 120);
+  // Under the bar – or, for a row at the end of a short list (the last of six here; the list end is a few
+  // lines since S7, no longer the tall About band), as high as the page scrolls, whole above the tab bar.
+  const [y, max] = await page.evaluate(() => [
+    window.scrollY,
+    document.documentElement.scrollHeight - window.innerHeight,
+  ]);
+  if (y < max - 1) expect(box.y).toBeLessThan(bar.y + bar.height + 120);
+  else expect(box.y + box.height).toBeLessThanOrEqual((await page.locator("#tabbar").boundingBox()).y + 1);
 });
 
 test("a link to a show that is gone says so instead of silently showing everything", async ({ page }) => {

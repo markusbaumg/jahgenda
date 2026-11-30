@@ -1,7 +1,7 @@
 // Meine Shows: star → toolbar counter → own list → .ics export. Sharing is cut (2026-11-30): the list has
 // no Teilen / Link / «Alle merken», and an old list link (#m=…, #mine=…) goes silent.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList } = require("./helpers");
+const { FIXTURE, useFixture, openList, tab } = require("./helpers");
 
 test("marks a show, filters to it and exports .ics; the list offers no sharing", async ({
   page,
@@ -34,8 +34,10 @@ test("marks a show, filters to it and exports .ics; the list offers no sharing",
   await expect(seg.locator('[data-state="going"]')).toHaveAttribute("aria-pressed", "true");
   await expect(star.locator(".lbl")).toHaveText("Gemerkt: Ich gehe");
 
+  // ★ in the toolbar opens the Mein Plan tab (until S8 the marked list).
   await toggle.click();
   await expect(toggle).toHaveAttribute("aria-pressed", "true");
+  await expect(tab(page, "plan")).toHaveAttribute("aria-current", "page");
   const panel = page.locator("#mine-panel");
   await expect(panel).toBeVisible();
   await expect(page.locator("#list .show")).toHaveCount(1);
@@ -48,7 +50,7 @@ test("marks a show, filters to it and exports .ics; the list offers no sharing",
   ).toHaveCount(0);
   await expect(panel.locator(".mine-note")).toHaveCount(0);
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
-  await expect(page).not.toHaveURL(/#/); // nothing writes a #m= link any more
+  await expect(page).not.toHaveURL(/[#&](m|mine)=/); // nothing writes a #m= link any more (only #view=plan)
 
   // .ics export of the own list.
   const download = page.waitForEvent("download");
@@ -67,7 +69,7 @@ test("the per-show calendar button downloads one .ics", async ({ page, isMobile 
   expect((await download).suggestedFilename()).toMatch(/\.ics$/);
 });
 
-// A fragment navigation closes Meine Shows like Back does; the old list link then goes silent: the plain
+// A fragment navigation leaves Mein Plan for the plain list; the old list link goes silent: the plain
 // agenda, no note, the m= part gone from the address bar.
 test("an old #m= link tapped while in Meine Shows goes silent: the plain list, no note", async ({
   page,

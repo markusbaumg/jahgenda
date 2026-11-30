@@ -1,7 +1,7 @@
 <script>
   /* «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (PLAN A7) – three plain links in the
-   * footer and the Kalender view, built from the feed next to the page (src/lib/calendar.js feedUrl /
-   * webcalUrl). They took over from the subscribe sticker and move into the Info sheet in S7.
+   * Info sheet (S7) and the Kalender view, built from the feed next to the page (src/lib/calendar.js
+   * feedUrl / webcalUrl). They took over from the subscribe sticker.
    * `region`: one canton's feed (jahgenda-<code>.ics) instead of all shows. */
   import { feedUrl, webcalUrl } from "../lib/calendar.js";
   import { copyText } from "../lib/share.js";

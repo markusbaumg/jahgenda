@@ -1,7 +1,7 @@
 // Phone layout: every row action sits inline on its own line (no «Mehr» sheet any more) – icon-only
 // 44 × 44 targets named by their aria-label, the star in the side column, the feedback word as a plate.
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList } = require("./helpers");
+const { useFixture, openList, tab } = require("./helpers");
 
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone only");
@@ -127,7 +127,7 @@ const hitSpan = (locator) =>
 // A sub-pixel box (339.6 px) loses up to half a pixel at each edge in elementFromPoint: 43 is a full 44.
 const HIT = 43;
 
-test("chips, panel ×, view switch and calendar «Heute» have a 44 px hit span on touch", async ({ page }) => {
+test("chips, panel ×, the tabs and calendar «Heute» have a 44 px hit span on touch", async ({ page }) => {
   expect(await hitSpan(page.locator("#genres .chip").nth(1))).toBeGreaterThanOrEqual(HIT);
   // The row's scroll arrow is a 28 px disc over the last chip: on touch its hit box is 44 × 44.
   const arrow = page.locator(".scroll-btn.right");
@@ -143,7 +143,7 @@ test("chips, panel ×, view switch and calendar «Heute» have a 44 px hit span 
       return w;
     }),
   ).toBeGreaterThanOrEqual(HIT);
-  for (const btn of await page.locator("#view-switch button").all())
+  for (const btn of await page.locator("#tabbar button").all())
     expect(await hitSpan(btn)).toBeGreaterThanOrEqual(HIT);
   await page.click("#toggle-where");
   const cantons = page.locator("#canton-chips .chip[data-canton]");
@@ -159,7 +159,7 @@ test("chips, panel ×, view switch and calendar «Heute» have a 44 px hit span 
   await page.click("#toggle-when");
   expect(await hitSpan(page.locator('#when-panel [data-quick="today"]'))).toBeGreaterThanOrEqual(HIT);
   await page.keyboard.press("Escape");
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await tab(page, "calendar").click();
   expect(await hitSpan(page.locator(".cal-today"))).toBeGreaterThanOrEqual(HIT);
 });
 

@@ -1,10 +1,11 @@
 // Languages (story #48): German by default, French / English from the browser on the first visit, the
-// DE · FR · EN switch (remembered in jahStore «lang»), <html lang> and the hreflang alternates, and no raw
-// message key on screen in any language.
+// DE · FR · EN switch in the Info sheet (remembered in jahStore «lang»), <html lang> and the hreflang
+// alternates, no raw message key on screen in any language, and the tab labels and the header row on a
+// 360 px phone (S7).
 const fs = require("fs");
 const path = require("path");
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, watchErrors } = require("./helpers");
+const { FIXTURE, useFixture, openList, watchErrors, tab, openInfo } = require("./helpers");
 
 // Every key of the German table (the source of truth for fr / en), read from the file itself.
 const DE_KEYS = (() => {
@@ -59,7 +60,8 @@ test.describe("first visit", () => {
     await expect(wo).toHaveText("Wo");
     await expect(wann).toHaveText("Wann");
     await expect(page.locator('.lang-switch [data-lang="de"]')).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#about-title")).toHaveText("Über Jahgenda");
+    await expect(page.locator("#about-title .sr")).toHaveText("Über Jahgenda");
+    await expect(page.locator("#tabbar button")).toHaveText(["Liste", "Karte", "Kalender", "Mein Plan"]);
     await expect(page).toHaveTitle("Jahgenda · Reggae-Shows in der Schweiz");
   });
 
@@ -73,6 +75,13 @@ test.describe("first visit", () => {
       await expect(wann).toHaveText("Quand");
       await expect(page.locator("#q")).toHaveAttribute("placeholder", "Groupe, club, lieu …");
       await expect(page.locator("#results-count")).toHaveText(`${FIXTURE.upcoming} concerts`);
+      await expect(page.locator("#tabbar button")).toHaveText([
+        "Liste",
+        "Carte",
+        "Calendrier",
+        "Mon programme",
+      ]);
+      await expect(page.locator("header .info-pill")).toHaveText(/Infos$/);
       await expect(page.locator('meta[name="description"]')).toHaveAttribute(
         "content",
         "Les prochains concerts reggae, dub et ska en Suisse.",
@@ -103,6 +112,7 @@ test.describe("first visit", () => {
       await expect(wo).toHaveText("Where");
       await expect(wann).toHaveText("When");
       await expect(page).toHaveTitle("Jahgenda · Reggae shows in Switzerland");
+      await expect(page.locator("#tabbar button")).toHaveText(["List", "Map", "Calendar", "My plan"]);
       // Plan S2: the stamp in plain words and «This weekend».
       await expect(page.locator("#updated")).toHaveText(/^Updated today at \d{2}:\d{2}$/);
       await page.click("#toggle-when");
@@ -141,12 +151,18 @@ test("the switch changes toolbar, empty state and About, and survives a reload",
   await useFixture(page);
   const errors = watchErrors(page, baseURL);
   await openList(page);
-  await page.click('.lang-switch [data-lang="fr"]');
-  await expect(page.locator('.lang-switch [data-lang="fr"]')).toHaveAttribute("aria-pressed", "true");
+  const info = await openInfo(page);
+  await info.locator('.lang-switch [data-lang="fr"]').click();
+  await expect(info.locator('.lang-switch [data-lang="fr"]')).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("html")).toHaveAttribute("lang", "fr-CH");
+  // The sheet stays open and speaks French at once.
+  await expect(info.locator(".info-contact")).toContainText("Un concert manque ou est faux");
   await expect(toolbarWords(page)[0]).toHaveText("Où");
-  await expect(page.locator("#about-title")).toHaveText("À propos de Jahgenda");
+  await expect(page.locator("#about-title .sr")).toHaveText("À propos de Jahgenda");
   await expect(page.locator("#results-live")).toHaveText(/^6 concerts · /);
+  await expect(tab(page, "plan")).toHaveText("Mon programme");
+  await info.locator(".sheet-close").click();
+  await expect(info).toBeHidden();
 
   // The empty state speaks French too (and its offer to remove the search).
   await page.fill("#q", "zzzz");
@@ -160,15 +176,16 @@ test("the switch changes toolbar, empty state and About, and survives a reload",
   await page.reload();
   await expect(page.locator("#list .show").first()).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr-CH");
-  await expect(page.locator("#about-title")).toHaveText("À propos de Jahgenda");
+  await expect(page.locator("#about-title .sr")).toHaveText("À propos de Jahgenda");
   expect(await page.evaluate(() => localStorage.getItem("jahgenda.lang"))).toBe('"fr"');
 
   // And back to English, then German: the words follow at once.
-  await page.click('.lang-switch [data-lang="en"]');
+  await openInfo(page);
+  await info.locator('.lang-switch [data-lang="en"]').click();
   await expect(toolbarWords(page)[1]).toHaveText("When");
-  await page.click('.lang-switch [data-lang="de"]');
+  await info.locator('.lang-switch [data-lang="de"]').click();
   await expect(toolbarWords(page)[1]).toHaveText("Wann");
-  await expect(page.locator("#about-title")).toHaveText("Über Jahgenda");
+  await expect(page.locator("#about-title .sr")).toHaveText("Über Jahgenda");
   expect(errors).toEqual([]);
 });
 
@@ -194,7 +211,8 @@ test("hreflang alternates, ?lang= and the canonical", async ({ page }) => {
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.perCanton.ZH);
   await expect(page.locator('#results .fpill[data-remove="canton"]')).toHaveText(/Zurich/);
   // A tap on the switch drops the ?lang= that would override it on the next load.
-  await page.click('.lang-switch [data-lang="fr"]');
+  const info = await openInfo(page);
+  await info.locator('.lang-switch [data-lang="fr"]').click();
   expect(new URL(page.url()).search).toBe("");
   expect(new URL(page.url()).hash).toBe("#wo=ZH");
 });
@@ -216,23 +234,118 @@ for (const lang of ["de", "fr", "en"]) {
     await expect(page.locator("#status .big")).toBeVisible();
     await expectNoRawKeys(page);
     await page.fill("#q", "");
-    await page.click('#view-switch [data-view="calendar"]');
+    await page.locator("#q").blur(); // the keyboard goes down: the tab bar is back
+    await tab(page, "calendar").click();
     await expect(page.locator("#calendar .cal-grid")).toBeVisible();
     await expectNoRawKeys(page);
-    await page.click('#view-switch [data-view="list"]');
+    await tab(page, "list").click();
+    // Mein Plan empty, then with a show; the Info sheet.
+    await tab(page, "plan").click();
+    await expect(page.locator("#status .big")).toBeVisible();
+    await expectNoRawKeys(page);
+    await tab(page, "list").click();
     await page.locator("#list .show .star").first().click();
     await page.click("#toggle-mine");
     await expect(page.locator("#mine-panel")).toBeVisible();
     await expectNoRawKeys(page);
+    await openInfo(page);
+    await expectNoRawKeys(page);
   });
 }
+
+// The tab labels on a 360 px phone (PLAN S7): at 100 % every label stays inside its tab on one line;
+// at 200 % text a long one («Mon programme») may break between its words, never run out of its tab or
+// under the next one. The bar grows with the text, the page still ends above it.
+for (const lang of ["fr", "en"]) {
+  test(`the tab labels fit a 360 px phone (${lang}), at 100 % and 200 % text`, async ({ page }) => {
+    await useFixture(page);
+    await page.addInitScript((l) => localStorage.setItem("jahgenda.lang", JSON.stringify(l)), lang);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await openList(page);
+    const measure = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll("#tabbar button")].map((b) => {
+          const label = b.querySelector(".tab-label");
+          const lb = label.getBoundingClientRect();
+          const bb = b.getBoundingClientRect();
+          const lineH = parseFloat(getComputedStyle(label).lineHeight);
+          return {
+            text: label.textContent,
+            inside: lb.left >= bb.left - 0.5 && lb.right <= bb.right + 0.5 && lb.bottom <= bb.bottom + 0.5,
+            overflow: label.scrollWidth > label.clientWidth + 1 || b.scrollWidth > b.clientWidth + 1,
+            lines: Math.round(lb.height / lineH),
+          };
+        }),
+      );
+    for (const t of await measure()) {
+      expect(t.inside, `${t.text} inside its tab`).toBe(true);
+      expect(t.overflow, `${t.text} overflows`).toBe(false);
+      expect(t.lines, `${t.text} on one line`).toBe(1);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    await page.addStyleTag({ content: "html { font-size: 200% }" });
+    for (const t of await measure()) {
+      expect(t.inside, `${t.text} inside its tab at 200 %`).toBe(true);
+      expect(t.overflow, `${t.text} overflows at 200 %`).toBe(false);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+    const bar = await page.locator("#tabbar").boundingBox();
+    expect(bar.y + bar.height).toBeLessThanOrEqual(780 + 0.5);
+  });
+}
+
+// The header row on small phones (PLAN §3.1 A, «Small Android 360×780: the layout is the same»): at 100 %
+// text the lockup, «App» and «ⓘ Info» share one row at 360 and 375 px in every language – the pills do not
+// drop under JAHGENDA and push the list 42 px down. The lockup may give way a little, not shrink to a dot.
+// Tagged @phone: also on the small Android and in WebKit.
+test.describe("the header row on a small phone", { tag: "@phone" }, () => {
+  for (const lang of ["de", "fr", "en"]) {
+    test(`lockup, «App» and «ⓘ Info» share one row at 360 and 375 px (${lang})`, async ({ page }) => {
+      await useFixture(page);
+      await page.addInitScript((l) => localStorage.setItem("jahgenda.lang", JSON.stringify(l)), lang);
+      for (const width of [360, 375]) {
+        await page.setViewportSize({ width, height: 780 });
+        await openList(page);
+        // A desktop shows «App» once the browser offers install (a stand-in event); a phone always.
+        await page.evaluate(() => {
+          const e = new Event("beforeinstallprompt", { cancelable: true });
+          e.prompt = () => Promise.resolve();
+          e.userChoice = Promise.resolve({ outcome: "dismissed", platform: "web" });
+          window.dispatchEvent(e);
+        });
+        await expect(page.locator("header .app-pill")).toBeVisible();
+        const r = await page.evaluate(() => {
+          const box = (sel) => document.querySelector(sel).getBoundingClientRect();
+          const lockup = box(".logo-link");
+          const pills = [box(".app-pill .head-pill-face"), box(".info-pill .head-pill-face")];
+          const mid = (b) => b.top + b.height / 2;
+          const size = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+          return {
+            oneRow: pills.every((p) => mid(p) > lockup.top && mid(p) < lockup.bottom),
+            inOrder: lockup.right <= pills[0].left && pills[0].right <= pills[1].left,
+            right: Math.max(...pills.map((p) => p.right)),
+            scale: size(".logo-link") / size(".logo"),
+            rowH: box(".head-row").height,
+          };
+        });
+        const at = `${width} px`;
+        expect(r.oneRow, `${at}: «App» and «ⓘ Info» beside the lockup`).toBe(true);
+        expect(r.inOrder, `${at}: lockup, «App», «ⓘ Info» from left to right`).toBe(true);
+        expect(r.right, `${at}: «ⓘ Info» inside the gutter`).toBeLessThanOrEqual(width - 16 + 0.5);
+        expect(r.rowH, `${at}: one row (44 px pill targets)`).toBeLessThan(60);
+        expect(r.scale, `${at}: the lockup keeps at least 80 % of its size`).toBeGreaterThanOrEqual(0.8);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
+    });
+  }
+});
 
 test("the map's «loading» corner note speaks the page language", async ({ page }) => {
   await useFixture(page);
   await page.route("**/tile.openstreetmap.org/**", () => {}); // the tiles never arrive: the note stays
   await page.addInitScript(() => localStorage.setItem("jahgenda.lang", JSON.stringify("fr")));
   await openList(page);
-  await page.click('#view-switch [data-view="map"]');
+  await tab(page, "map").click();
   const map = page.locator("#map.tiles-pending");
   await expect(map).toBeVisible({ timeout: 20_000 });
   const note = await map.evaluate((m) => getComputedStyle(m, "::after").content);

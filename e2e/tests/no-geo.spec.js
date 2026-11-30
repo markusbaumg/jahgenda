@@ -3,7 +3,7 @@
 // map – and shows no distance, no «Distanz & Zug anzeigen», no SBB and no «you are here». An old link
 // with the distance radius (#r=25) still opens, without it.
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList, pill } = require("./helpers");
+const { useFixture, openList, pill, tab } = require("./helpers");
 
 // The worst case for a silent auto-locate: the browser already allows the position.
 test.use({ geolocation: { latitude: 46.9481, longitude: 7.4474 }, permissions: ["geolocation"] });
@@ -59,9 +59,9 @@ test("with the position granted, navigator.geolocation is never called", async (
   await expect(page.locator("#where-panel")).toBeHidden();
 
   // The calendar and the map: no position either, and no «you are here» pin or legend entry.
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await tab(page, "calendar").click();
   await expect(page.locator("#calendar")).toBeVisible();
-  await page.locator('#view-switch [data-view="map"]').click();
+  await tab(page, "map").click();
   await expect(page.locator("#map-view")).toBeVisible();
   // Leaflet comes from the net: wait for the map, or for its offline note when the net is not there.
   await expect(page.locator("#map.leaflet-container, #map .map-note.offline").first()).toBeVisible({

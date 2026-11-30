@@ -87,7 +87,10 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
 - **Data rules:** genres only from `data/genres.json` (its order = filter order); Seraina's core list is
   reggae, ska, rocksteady, ska-punk, dub — dancehall is included, open question whether it stays. Nearby places abroad
   (criteria.md → Nearby) use country codes D/F/I/A/FL as `canton`. Every show needs `source_url` and a venue in
-  `data/venues.json`. Optional `tickets` link. Festivals: spec in `design/festival-spec.md` (end_date + days).
+  `data/venues.json`. Optional `tickets` link. Optional `sold_out: true` (#98, owner call 2026-11-30): set only
+  when the ticket or event page says sold out, dropped once it sells again, never `false`, never «ausverkauft»
+  in the title; the row says it and the Tickets link stays but is not green. Festivals: spec in
+  `design/festival-spec.md` (end_date + days).
   Optional `type` (story S5 of the redesign): one slug of `data/types.json` (concert, soundsystem, party, festival),
   set only when the event page says so and only on a show that has none (skills never change or remove an
   existing `type`, it may be a hand fix), never backfilled; a show with `end_date` can only be `festival`; without

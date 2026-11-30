@@ -1,7 +1,7 @@
 // The filter state lives in the URL: a filtered view survives a reload and can be bookmarked; show links
 // keep the hash for themselves. There is no button that copies or shares it (sharing is cut, 2026-11-30).
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, results, clickChip } = require("./helpers");
+const { FIXTURE, useFixture, openList, results, clickChip, tab } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
 test("filters are written to the hash and restored after a reload", async ({ page }) => {
@@ -55,15 +55,15 @@ test("a filter link opens filtered, with no button to copy it; a show link keeps
 test("the view switch writes #view=…, Liste removes it, and a reload keeps the view", async ({ page }) => {
   await useFixture(page);
   await openList(page);
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await tab(page, "calendar").click();
   await expect(page).toHaveURL(/#view=calendar$/);
   await clickChip(page, '#genres .chip[data-genre="ska"]');
   await expect(page).toHaveURL(/#g=ska&view=calendar$/); // a filter keeps the view in the hash
   await page.reload();
   await expect(page.locator("#calendar .cal-grid")).toBeVisible();
-  await expect(page.locator('#view-switch [data-view="calendar"]')).toHaveAttribute("aria-pressed", "true");
+  await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
   await expect(page.locator('#genres .chip[data-genre="ska"]')).toHaveAttribute("aria-pressed", "true");
-  await page.locator('#view-switch [data-view="list"]').click();
+  await tab(page, "list").click();
   await expect(page).toHaveURL(/#g=ska$/);
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.ska);
 });
@@ -99,14 +99,14 @@ test("a filter link arriving on the open page is applied, and the plain address 
   await expect(page).toHaveURL(/#view=calendar$/);
 });
 
-// Desktop keeps the results row one line: the active-filter pills sit between the count and the view
-// switch, horizontal. A forced line break meant for phones once ate the nowrap row and squeezed the pills
-// into a vertical column next to the switch (CI screenshot, 2026-10-13).
+// Desktop keeps the results row one line: the active-filter pills sit right of the count, horizontal. A
+// forced line break meant for phones once ate the nowrap row and squeezed the pills into a vertical column
+// next to the view switch (CI screenshot, 2026-10-13; the switch is the tab bar since S7).
 test("on desktop the active filters stay on the results line, pills horizontal", async ({
   page,
   isMobile,
 }) => {
-  test.skip(isMobile, "the phone wraps the pills under the switch on purpose");
+  test.skip(isMobile, "the phone wraps the pills under the count on purpose");
   await useFixture(page);
   await openList(page);
   await page.fill("#q", "xyzzy");
@@ -115,9 +115,10 @@ test("on desktop the active filters stay on the results line, pills horizontal",
   await clickChip(page, '#genres .chip[data-genre="ska"]');
   await expect(page.locator("#status #reset")).toBeVisible();
   const row = await page.locator(".results-row").boundingBox();
-  const seg = await page.locator(".results-row .seg").boundingBox();
+  const note = await page.locator(".results-row .note-pill summary").boundingBox();
+  const count = await page.locator(".results-row .results-count").boundingBox();
   const pillBox = await page.locator('#results .fpill[data-remove="q"]').boundingBox();
-  expect(row.height).toBeLessThan(seg.height * 2.5); // pills may wrap once, never stack per letter
+  expect(row.height).toBeLessThan(note.height * 2.5); // pills may wrap once, never stack per letter
   expect(pillBox.width).toBeGreaterThan(pillBox.height); // not stacked letter by letter
-  expect(pillBox.x + pillBox.width).toBeLessThanOrEqual(seg.x); // pills left of the switch
+  if (count) expect(pillBox.x).toBeGreaterThanOrEqual(count.x + count.width); // pills right of the count
 });

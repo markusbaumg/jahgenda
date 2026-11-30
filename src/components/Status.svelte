@@ -70,7 +70,26 @@
       >{t("status.retry")}</button
     >
   {:else if !agenda.visible.length}
-    {#if agenda.list}
+    {#if agenda.list && !Object.keys(mine.marks).length}
+      <!-- The Mein-Plan tab with nothing marked yet (S7; S8 brings the plan's own empty state). -->
+      <p class="state-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true"
+          ><path
+            fill="currentColor"
+            d="m12 2 3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.8 5.8 21.4l1.4-7.1L2 9.4l7-.8z"
+          /></svg
+        >
+      </p>
+      <p class="big">{t("status.planEmpty")}</p>
+      <p>{t("status.planEmptyText")}</p>
+      <button
+        type="button"
+        class="primary"
+        id="reset"
+        title={t("status.back")}
+        onclick={() => mine.closeListMode()}>{t("status.back")}</button
+      >
+    {:else if agenda.list}
       <p class="state-icon">
         <svg viewBox="0 0 24 24" aria-hidden="true"
           ><path

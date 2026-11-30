@@ -25,7 +25,11 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - genre chips per show, acts line for multi-band bills, canton coats of arms / country flags
 - "In Kalender" (.ics) and Google Calendar per show. On an iPhone or iPad, online, "In Kalender" opens the
   show's own file `ics/<id>.ics` (a blob download is unreliable in the installed app); offline and everywhere
-  else the page builds the file itself
+  else the page builds the file itself. The data has no end time, so an entry ends by a rule (#97): an
+  all-night show – a start at 22:00 or later, `type` soundsystem or party, or the genre soundsystem (also
+  without a type) – ends at 04:00 the next morning;
+  a start after midnight (00:00–03:59) and every other show last 3 h; a show without a time is all-day. The
+  page, the feeds and the per-show files share it (`src/lib/calendar.js`, `scripts/make_ics.py`)
 - installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
   the exact steps for that browser comes once on the first visit – after the first ★ – and the «App» pill in
   the header opens it any time)
@@ -48,31 +52,34 @@ vite.config.js / package.json          Vite 6 + Svelte 5 build, pinned; the jahg
 src/styles/index.css                   The stylesheets in cascade order (imported by src/main.js; concatenated into dist/style.css for design/logos.html).
 src/styles/tokens.css / base.css       Design tokens and the display face; reset, atmosphere, focus ring, stripes, column, skip links.
 src/styles/links.css / motion.css      Link colours (late on purpose); motion, performance and the reduced-motion / contrast / forced-colours rules.
-src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, sheet, toast, mine, festival, views).
-src/main.js / src/App.svelte           Mounts the page: skip links, stripes, header, agenda, footer.
-src/components/Header.svelte           Lockup (H1 «Jahgenda»), «App» pill (opens the install sheet), tagline (spoken «Reggae, Dub, Ska, Schweiz») and one of the slogans per load.
+src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, info, tabbar, sheet, toast, mine, festival, views).
+src/main.js / src/App.svelte           Mounts the page, the shell of an app: skip links, stripes, header, tab bar, agenda, list end, sheets.
+src/components/Header.svelte           Lockup (H1 «Jahgenda»), «App» pill (opens the install sheet), «ⓘ Info» (opens the Info sheet), tagline (spoken «Reggae, Dub, Ska, Schweiz») and one of the slogans per load.
+src/components/TabBar.svelte           The tabs Liste · Karte · Kalender · Mein Plan, fixed at the bottom (safe area); a tab never adds a Back entry.
 src/components/ShowList.svelte         Month sections with festival ghost rows.
 src/components/DayGroup.svelte         One <section class="day"> per date with the shared date cell (HEUTE / MORGEN, weekend rule).
 src/components/Row.svelte              One show: title, acts / line-up, meta line, coat of arms, star, actions.
 src/components/Status.svelte           Loading skeleton, error state with retry, empty states.
-src/components/Footer.svelte           «Über Jahgenda» and the bottom bar (one stamp line, feed links, «App installieren», mail, language switch).
-src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (footer and Kalender; one canton's feed there).
+src/components/ListEnd.svelte          The list end: «Das sind alle {n} Shows.», «Über Jahgenda · Kontakt ›» (opens the Info sheet), the stamp line.
+src/components/info/InfoSheet.svelte   The Info sheet: install card or «Du nutzt die App ✓», «Über Jahgenda», feed links, contact mail, language switch, stamp.
+src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (Info sheet and Kalender; one canton's feed there).
 src/components/Icon.svelte             The inline SVG icons of the row actions.
 src/components/festival/               Festival card parts: range date cell (LÄUFT), line-up by day, ghost row.
 src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list, the stamp; the quiet reload after 1 h.
-src/stores/filters.svelte.js           Filter UI state: open panel, view, Wann range, position, active-filter pills, the URL hash.
+src/stores/filters.svelte.js           Filter UI state: open panel, the tab (#view=), Wann range, active-filter pills, the URL hash.
 src/components/filters/                The filter bar (search, Wo / Wann toggles, genre chips, panels), results row, empty state, past footer, URL / history glue.
 src/stores/reveal.svelte.js            Deep links #<short>: scroll under the bar, highlight, stale-link note.
 src/stores/feedback.svelte.js          Feedback words of the row actions («Gespeichert» …) for 1.2 s; announced through live.svelte.js.
 src/components/list/                   The stale-link note (LinkNote) and the list styles.
-src/stores/marks.svelte.js             Meine Shows: marks (jahStore), star / state / undo, list mode, list .ics.
+src/stores/marks.svelte.js             Meine Shows: marks (jahStore), star / state / undo, the list mode (= the Mein-Plan tab until S8), list .ics.
 src/components/mine/                   ★ toolbar toggle, list head («Zurück zur Agenda»), list panel, undo toast.
-src/stores/views.svelte.js             Kalender / Karte state on top of ui.view: calendar month/day, list mode, pill/popup jumps.
+src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), calendar month/day, pill/popup jumps.
+src/stores/info.svelte.js              Whether the Info sheet is open («ⓘ Info», the list end).
 src/components/views/                  Calendar (month grid, day list), MapView (Leaflet on demand, pins, clusters).
 src/stores/festival.svelte.js          Open line-ups (kept across re-renders, deep links).
 src/components/sheet/                  The one sheet (Sheet.svelte + sheet.css): modal <dialog>, bottom sheet / centred dialog, ✕ · Esc · scrim · swipe · Back.
 src/stores/install.svelte.js           Install: when the sheet opens on its own (first ★, once per visit, again after 3 days), jahStore «install».
-src/stores/history.js                  Back button (panels, Meine Shows, views, calendar/map jumps) and scroll restoration.
+src/stores/history.js                  Back button (sheets, panels, calendar/map jumps; never tabs or filters) and scroll restoration.
 src/stores/live.svelte.js              Live regions: the results line (#results-live) and the feedback words (#feedback).
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
 src/lib/hash.js / text.js              … split by topic: hashes and the hash parser, text/date helpers.
@@ -81,8 +88,9 @@ src/lib/dates.js / regions.js          … the formatters (in the page language)
 src/lib/search.js                      … search folding, aliases, the haystack per show.
 src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
 src/lib/festival.js                    … festival rules: day count, calendar days, ghost months, line-up by day / «Tag offen».
+src/lib/show.js                        … a show's own flags: isSoldOut (#98: the row's «Ausverkauft», a muted Tickets link).
 src/lib/actions.js                     … the row actions (.ics – on an iPhone ics/<id>.ics –, the show link) – rows and the Meine-Shows store use them.
-src/lib/scroll.js                      … scrolls the page makes itself (deep links, view switches, a calendar day).
+src/lib/scroll.js                      … scrolls the page makes itself (deep links, a tab tapped again, a calendar day).
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, star echo); a contract test checks components render them.
 src/lib/share.js                       … copy to the clipboard (1 s timeout), for every copy button (sharing is cut; a test guards it).
@@ -94,9 +102,9 @@ src/lib/markdown.js                    … minimal, escaping Markdown renderer f
 src/i18n/core.js                       Languages (see «Languages»): the locale, t(key, params) with plurals, the Intl date formatters.
 src/i18n/i18n.svelte.js                … the runes store: first-visit choice, the switch (jahStore «lang»), <html lang> and the head.
 src/i18n/de.js / fr.js / en.js         … the message tables: German is the source, French and English translate it.
-src/components/LangSwitch.svelte       The DE · FR · EN switch at the end of the footer bar (44 px targets).
+src/components/LangSwitch.svelte       The DE · FR · EN switch in the Info sheet (44 px targets).
 public/                                Static files, copied as they are into dist/ (img/, fonts, robots.txt, the pages below).
-public/store.js                        Client storage abstraction (marks, view, install, lang) — localStorage today, swappable later; drops old keys.
+public/store.js                        Client storage abstraction (marks, install, lang) — localStorage today, swappable later; drops old keys (view too).
 src/sw.js                              Service worker source (vite-plugin-pwa injectManifest → dist/sw.js): shell precache, data network-first (4 s).
 src/stores/pwa.svelte.js               PWA glue: worker registration and the «Neue Version» state; the manifest is in vite.config.js.
 src/components/pwa/UpdateToast.svelte  The «Neue Version von Jahgenda · Aktualisieren» toast.
@@ -143,7 +151,7 @@ tests/                                 Unit tests (python3 -m unittest, node --t
 e2e/                                   End-to-end tests in a real browser (Playwright against vite preview; make e2e).
 e2e/live/                              Post-deploy smoke against https://jahgenda.ch (secure context, worker, offline reload; make smoke-live).
 design/                                Logo variants, festival spec, other design documents (the HTML pages are copied into dist/design).
-.github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds and per-show files), deploys.
+.github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds and per-show files), deploys (up to 3 tries, for GitHub hiccups).
 .github/workflows/validate.yml         CI: `make ci` (lint, validate, test, build, smoke, format check) + e2e job on pushes to main and PRs.
 .github/workflows/watchdog.yml         Freshness check 3× a day → the `scraper-failed` issue (the alert).
 Makefile                               Everything you can run: `make` shows the help.
@@ -189,8 +197,11 @@ calendar export and Google link span the whole range, calendar dots and map pins
 
 ### Views
 
-The filtered shows are available as **Liste**, **Kalender** or **Karte** (switch above the list; the browser
-remembers the choice and the Back button returns from a switch; the result count stands next to the switch). The calendar is a month grid (Mo–So, ‹ ›
+The filtered shows are available as the tabs **Liste**, **Karte** and **Kalender**, next to **Mein Plan** (the
+tab bar at the bottom, always on screen; the app always opens on Liste, a tab is only kept in the hash
+`#view=map|calendar|plan` and never adds a Back entry; tapping the active tab scrolls to the top). About,
+the calendar feeds, the contact address and the language switch sit in the Info sheet («ⓘ Info» in the header,
+«Über Jahgenda · Kontakt ›» at the list end). The calendar is a month grid (Mo–So, ‹ ›
 and "Heute", the month in the display face on the tricolor rule, today with a gold ring) with one pill per
 show (genre colour, «★» and green for «Ich gehe»); on the phone it becomes a compact grid with dots and the
 list of the tapped day below. The map (rounded frame) loads Leaflet 1.9.4 and OpenStreetMap tiles on first
@@ -325,7 +336,7 @@ cloud run, also in summer when the cloud run starts at 07:07 (logs in `~/Library
 ### When a run fails
 
 - **Nothing breaks.** A failed run commits nothing; the page keeps showing the last good state
-  («Aktualisiert vor 2 Tagen» in the footer; after three days «Zuletzt aktualisiert am 26. Nov. – manches ist
+  («Aktualisiert vor 2 Tagen» at the list end; after three days «Zuletzt aktualisiert am 26. Nov. – manches ist
   vielleicht nicht mehr aktuell», also above the list). The browser hides past shows anyway.
 - **Where to look:** https://claude.ai/code/routines → routine → last run → log. Or the Mischpult's «Läufe» tab
   (`mischpult.html#laeufe`) if the run got as far as writing `data/runs.json`.
@@ -395,6 +406,7 @@ make harvest      # suggest bands from festival line-ups
 | `canton`     | yes           | Canton code (`ZH`) or country code `D`, `F`, `I`, `A`, `FL` for nearby places abroad |
 | `url`        | no            | Event page                                                                           |
 | `tickets`    | no            | Ticket shop link                                                                     |
+| `sold_out`   | no            | `true` when the ticket or event page says sold out; absent = on sale, never `false`  |
 | `source_url` | for `scraper` | Page where the show was found                                                        |
 | `lat`, `lon` | no            | Coordinates (from the venue), both or none                                           |
 | `type`       | no            | Event type, one slug from `data/types.json`; with `end_date` only `festival`         |
@@ -407,6 +419,12 @@ show that has none. A human may set it by hand (a sound night with live MCs, a p
 scraper never changes or removes an existing `type`. A show without it stays valid – the page derives the type
 from the title. A range entry (`end_date`) can only be a `festival`.
 
+`sold_out` is optional and only ever `true`: the scraper sets it when the show's ticket or event page says
+sold out («ausverkauft», «complet», «sold out») and drops the field once that page sells tickets again; a
+run that did not open either page leaves it as it is. The word never goes into the `title`. The page then
+says «Ausverkauft» / «Complet» / «Sold out» in the row, and the Tickets link stays (waiting lists, resale)
+but is no longer the green call to action. «Letzte Tickets» / «low tickets» is not sold out.
+
 `data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
 "Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,
 `maps` tells the scraper what the slug covers. `family` groups the genres into the styles Reggae · Dub · Ska: a
@@ -416,7 +434,8 @@ family is a genre whose own family is itself (`reggae`, `dub`, `ska`), every oth
 `data/types.json` (human-owned, the same shape): `{ "note": "…", "types": [ { "slug": "soundsystem", "label":
 "Soundsystem & DJ", "maps": "sound-system session, selecta, DJ set, sound clash" } ] }` with the four types
 `concert` (Konzert), `soundsystem` (Soundsystem & DJ), `party` (Party) and `festival` (Festival), in filter
-order. The feeds (`make_ics.py`) add a show's `type` to its `CATEGORIES`.
+order. The feeds (`make_ics.py`) add a show's `type` to its `CATEGORIES`; a `soundsystem` or `party` show's
+calendar entry runs to 04:00 the next morning (#97), as does one with the genre `soundsystem`.
 
 `data/venues.json`: `{ "venues": { "Dachstock": { "city": "Bern", "canton": "BE", "lat": 46.953, "lon": 7.4407,
 "url": "https://www.dachstock.ch/events", "scrape": true, "checked": "2026-10-15", "hint": "…" } } }` –
@@ -507,7 +526,7 @@ The agenda speaks German, French and English (story #48); the owners' console (`
 `review.html` only redirect there) and the stickers stay German.
 
 - **Which language:** `?lang=fr|en|de` (the hreflang alternates in `index.html`) → the visitor's choice in
-  the DE · FR · EN switch (footer bar, saved in jahStore under `lang`) → on the first visit the first of the
+  the DE · FR · EN switch (Info sheet, saved in jahStore under `lang`) → on the first visit the first of the
   browser's languages (`navigator.languages`, in its order) that is `de*`, `fr*` or `en*` – «it-CH, en-GB» gets
   English → German. The URL hash (filters, show links) never
   carries the language, so every link works in every language.

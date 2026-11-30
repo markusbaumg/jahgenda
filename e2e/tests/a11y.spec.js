@@ -1,9 +1,9 @@
 // Keyboard and screen-reader basics: skip links first, toolbar buttons with names that say what is
-// set, the focus never dropped to <body> after a reset, no tab stops on other-month calendar days –
-// and an axe-core pass (WCAG 2.x A/AA) over every view, so a nameless control cannot slip in again
-// (the Mischpult's tabs: a11y-mischpult.spec.js).
+// set, the focus never dropped to <body> after a reset, no tab stops on other-month calendar days, the
+// tab bar and the Info sheet (S7) – and an axe-core pass (WCAG 2.x A/AA) over every view, so a nameless
+// control cannot slip in again (the Mischpult's tabs: a11y-mischpult.spec.js).
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList, pill, clickChip, axe } = require("./helpers");
+const { useFixture, openList, pill, clickChip, axe, tab, openInfo } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -93,7 +93,7 @@ test("Wo, Wann and ★ announce what is set; a reset never drops the focus to <b
 });
 
 test("other-month days in the calendar are not focusable; a tap on one turns the month", async ({ page }) => {
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await tab(page, "calendar").click();
   const others = page.locator("#calendar .cal-cell.other");
   // A month from a Monday to a Sunday (February 2027) has no other-month days: the next one has.
   if ((await others.count()) === 0) await page.locator('#calendar [data-cal="1"]').click();
@@ -114,7 +114,7 @@ test("choosing a calendar day keeps the focus on it and marks it pressed; the gr
   page,
   isMobile,
 }) => {
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await tab(page, "calendar").click();
   const today = page.locator("#calendar .cal-cell.today .cal-num");
   await expect(today).toHaveAttribute("aria-pressed", "true"); // today is the preselected day
   // Another day of this month: three days ahead, or the last one left – on the month's last day, the day
@@ -223,6 +223,80 @@ test("row actions name their show, so a screen reader's lists of links and butto
   );
 });
 
+// --- The app shell (PLAN S7) ---------------------------------------------------------------------------
+
+test("the tab bar is a named navigation reached right after the header; the active tab is the page", async ({
+  page,
+}) => {
+  const nav = page.getByRole("navigation", { name: "Ansichten" });
+  await expect(nav.getByRole("button", { name: "Liste" })).toHaveAttribute("aria-current", "page");
+  // From «ⓘ Info» one Tab lands on the first tab (the bar is drawn at the bottom, but comes early).
+  await page.locator("header .info-pill").focus();
+  await page.keyboard.press("Tab");
+  await expect(tab(page, "list")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await expect(tab(page, "map")).toBeFocused();
+});
+
+test("«ⓘ Info» in the header is named «Info», opens the sheet and gets the focus back", async ({ page }) => {
+  const button = page.locator("header").getByRole("button", { name: "Info", exact: true });
+  await expect(button).toBeVisible();
+  await expect(button).toHaveAttribute("aria-haspopup", "dialog");
+  await button.click();
+  const info = page.locator("dialog.sheet-info");
+  await expect(info).toBeVisible();
+  await expect(info).toHaveAccessibleName("Jahgenda");
+  await expect(info.locator(".sheet-title")).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(info).toBeHidden();
+  await expect(button).toBeFocused();
+  // The KI note's «Mehr unter «Info»» opens the same sheet.
+  await page.locator("#note summary").click();
+  await page.locator("#note").getByRole("button", { name: "Mehr unter «Info»" }).click();
+  await expect(info).toBeVisible();
+});
+
+// The section title is set in capitals (text-transform); Chromium puts that into the accessibility tree,
+// so a screen reader would spell «ÜBER JAHGENDA». The visible copy is hidden from it, a plain copy speaks.
+test("the Info sheet's heading is spoken «Über Jahgenda», not in capitals", async ({ page }) => {
+  const info = await openInfo(page);
+  await expect(info.getByRole("heading", { name: "Über Jahgenda", level: 3 })).toBeVisible();
+  await expect(info.locator("section.about")).toHaveAccessibleName("Über Jahgenda");
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  const headings = nodes.filter((n) => n.role?.value === "heading").map((n) => n.name?.value);
+  expect(headings).toContain("Über Jahgenda");
+  const caps = nodes.map((n) => n.name?.value || "").filter((s) => s.includes("ÜBER JAHGENDA"));
+  expect(caps).toEqual([]);
+});
+
+test("375×667 at 200 % text: the Info sheet's ✕ stays on screen, its body scrolls inside", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // measured where it rests, not mid-slide
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  const info = await openInfo(page);
+  const onScreen = async (loc) => {
+    const b = await loc.boundingBox();
+    return Boolean(b && b.x >= -0.5 && b.y >= -0.5 && b.x + b.width <= 375.5 && b.y + b.height <= 667.5);
+  };
+  const close = info.locator(".sheet-close");
+  expect(await onScreen(close), "✕ on screen").toBe(true);
+  const panel = await info.locator(".sheet-panel").boundingBox();
+  expect(panel.y).toBeGreaterThanOrEqual(0);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(667 + 1);
+  const body = info.locator(".sheet-body");
+  const [scrollH, clientH] = await body.evaluate((b) => [b.scrollHeight, b.clientHeight]);
+  expect(scrollH, "the content scrolls inside the sheet").toBeGreaterThan(clientH);
+  await body.evaluate((b) => (b.scrollTop = b.scrollHeight));
+  await expect(info.locator(".info-stamp")).toBeInViewport();
+  expect(await onScreen(close), "✕ on screen").toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
 test.describe("axe-core finds no WCAG A/AA violation", () => {
   test.beforeEach(async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "reduce" });
@@ -240,20 +314,28 @@ test.describe("axe-core finds no WCAG A/AA violation", () => {
     await axe(page, "the open KI note");
   });
 
-  test("calendar, map and Meine Shows", async ({ page, isMobile }) => {
-    await page.locator('#view-switch [data-view="calendar"]').click();
+  test("calendar, map, Mein Plan (empty and with a show)", async ({ page, isMobile }) => {
+    await tab(page, "calendar").click();
     await expect(page.locator("#calendar .cal-grid")).toBeVisible();
     await axe(page, "the calendar");
-    await page.locator('#view-switch [data-view="map"]').click();
+    await tab(page, "map").click();
     await expect(page.locator("#map-view")).toBeVisible();
     await axe(page, "the map");
-    await page.locator('#view-switch [data-view="list"]').click();
+    await tab(page, "plan").click();
+    await expect(page.locator("#status .big")).toHaveText("Noch nichts in deinem Plan");
+    await axe(page, "Mein Plan, empty");
+    await tab(page, "list").click();
     const row = page.locator("#list .show").first();
     if (!isMobile) await row.hover();
     await row.locator(".act.star").click();
-    await page.click("#toggle-mine");
+    await tab(page, "plan").click();
     await expect(page.locator("body")).toHaveClass(/list-mode/);
-    await axe(page, "Meine Shows");
+    await axe(page, "Mein Plan");
+  });
+
+  test("the Info sheet", async ({ page }) => {
+    await openInfo(page);
+    await axe(page, "the Info sheet");
   });
 
   test("the install sheet", async ({ page }) => {

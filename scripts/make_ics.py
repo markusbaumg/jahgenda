@@ -27,7 +27,16 @@ ROOT = Path(__file__).resolve().parent.parent
 SHOWS = ROOT / "data" / "shows.json"
 SITE = "https://jahgenda.ch/"
 TZID = "Europe/Zurich"
-DEFAULT_HOURS = 3  # shows without an end: a 3-hour block
+# How long a timed show's entry lasts (#97): the data has a start `time` but no end. An all-night show – one
+# that starts at 22:00 or later, whose `type` (data/types.json) is soundsystem or party, or whose `genres`
+# (data/genres.json) include soundsystem (also without a type) – ends at 04:00 the next morning; a show that
+# starts after midnight (00:00–03:59) is already in its night and, like every other show, lasts SHOW_HOURS.
+# The same rule as the page (src/lib/calendar.js showSpan); see show_span.
+SHOW_HOURS = 3
+NIGHT_FROM = 22  # a start at this hour or later is an all-night show
+NIGHT_END = 4  # an all-night show ends at this hour the next morning
+NIGHT_TYPES = ("soundsystem", "party")  # types that run all night, whenever they start
+NIGHT_GENRES = ("soundsystem",)  # genres that run all night, whenever they start (owner, 2026-11-30)
 # A show id that may name a file in ics/: the validator's id shape (validate_shows.ID_RE), so nothing
 # outside that folder is ever written, whatever the data says.
 FILE_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -111,6 +120,18 @@ def categories(s):
     return list(dict.fromkeys([typ, *genres])) if typ else genres
 
 
+def show_span(s):
+    """(start, end) of a timed show as naive Zurich wall-clock times (the rule above SHOW_HOURS): 04:00 the
+    next morning for an all-night show, else start + SHOW_HOURS. A show without a time stays all-day and a
+    festival spans its days; the callers handle those."""
+    h, m = (int(x) for x in s["time"].split(":"))
+    start = datetime.strptime(s["date"], "%Y-%m-%d").replace(hour=h, minute=m)
+    nightly = s.get("type") in NIGHT_TYPES or any(g in NIGHT_GENRES for g in s.get("genres") or [])
+    if h >= NIGHT_END and (h >= NIGHT_FROM or nightly):
+        return start, (start + timedelta(days=1)).replace(hour=NIGHT_END, minute=0)
+    return start, start + timedelta(hours=SHOW_HOURS)
+
+
 def vevent(s, stamp):
     uid = f"{s['id']}@jahgenda"
     d = s["date"].replace("-", "")
@@ -121,9 +142,7 @@ def vevent(s, stamp):
         lines.append(f"DTSTART;VALUE=DATE:{d}")
         lines.append(f"DTEND;VALUE=DATE:{last.strftime('%Y%m%d')}")
     elif s.get("time"):
-        h, m = (int(x) for x in s["time"].split(":"))
-        start = datetime.strptime(s["date"], "%Y-%m-%d").replace(hour=h, minute=m)
-        end = start + timedelta(hours=DEFAULT_HOURS)
+        start, end = show_span(s)
         lines.append(f"DTSTART;TZID={TZID}:{start.strftime('%Y%m%dT%H%M%S')}")
         lines.append(f"DTEND;TZID={TZID}:{end.strftime('%Y%m%dT%H%M%S')}")
     else:
@@ -184,9 +203,7 @@ def show_vevent(s, stamp, link):
         last = datetime.strptime(s["end_date"], "%Y-%m-%d") + timedelta(days=1)
         lines += [f"DTSTART;VALUE=DATE:{d}", f"DTEND;VALUE=DATE:{last:%Y%m%d}"]
     elif s.get("time"):
-        h, m = (int(x) for x in s["time"].split(":"))
-        start = datetime.strptime(s["date"], "%Y-%m-%d").replace(hour=h, minute=m)
-        end = start + timedelta(hours=DEFAULT_HOURS)
+        start, end = show_span(s)
         lines += [f"DTSTART;TZID={TZID}:{start:%Y%m%dT%H%M%S}", f"DTEND;TZID={TZID}:{end:%Y%m%dT%H%M%S}"]
     else:
         lines.append(f"DTSTART;VALUE=DATE:{d}")  # an all-day show: one day, no DTEND (as the page)

@@ -229,8 +229,8 @@
 }
 .map {
   /* Never taller than what fits under the bar (dvh: the real viewport on iOS, vh as the fallback). */
-  height: min(70vh, calc(100vh - var(--bar-h, 64px) - 24px));
-  height: min(70vh, calc(100dvh - var(--bar-h, 64px) - 24px));
+  height: min(70vh, calc(100vh - var(--bar-h, 64px) - 24px - var(--dock)));
+  height: min(70vh, calc(100dvh - var(--bar-h, 64px) - 24px - var(--dock))); /* above the tab bar */
   min-height: 320px;
   border: 1px solid var(--line);
   border-radius: var(--r-3);

@@ -33,6 +33,7 @@ SHOW_ORDER = [
     "canton",
     "url",
     "tickets",
+    "sold_out",
     "source_url",
     "lat",
     "lon",

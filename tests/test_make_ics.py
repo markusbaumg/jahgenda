@@ -97,6 +97,61 @@ class Events(unittest.TestCase):
         self.assertIn("DTEND;VALUE=DATE:20261017", lines)
         self.assertIn("SUMMARY:Dub Collective", lines)  # no acts → no bracket
 
+    def test_show_length_follows_the_night_rule(self):
+        # #97: the data has no end time. An all-night show (22:00 or later, type soundsystem/party, or the
+        # genre soundsystem, also without a type) ends at 04:00 the next morning, a start after midnight and
+        # every other show last 3 h, a show without a time is all-day – in the feeds and ics/<id>.ics alike.
+        def span(**over):
+            feed = M.vevent(show(**over), STAMP)
+            cal = M.show_file(show(**over), STAMP).split("\r\n")
+            out = []
+            for lines in (feed, cal):
+                when = [x.split(":", 1)[1] for x in lines if x.startswith(("DTSTART;", "DTEND;"))]
+                out.append("/".join(when))
+            return out
+
+        cases = [
+            # an early concert keeps its three hours
+            ({"time": "19:00", "type": "concert"}, "20261016T190000/20261016T220000"),
+            # a 23:00 sound night runs past midnight to 04:00
+            ({"time": "23:00", "type": "soundsystem"}, "20261016T230000/20261017T040000"),
+            # a party is an all-night show from 21:00 on
+            ({"time": "21:00", "type": "party"}, "20261016T210000/20261017T040000"),
+            ({"time": "20:00", "type": "soundsystem"}, "20261016T200000/20261017T040000"),
+            # the genre soundsystem makes an all-night show too, also without a type (owner, 2026-11-30) …
+            ({"time": "21:00", "genres": ["soundsystem", "dub"]}, "20261016T210000/20261017T040000"),
+            ({"time": "21:00", "genres": ["dub", "soundsystem"]}, "20261016T210000/20261017T040000"),
+            # … while a 21:00 concert, or a show of other genres, keeps its three hours
+            ({"time": "21:00", "type": "concert"}, "20261016T210000/20261017T000000"),
+            ({"time": "21:00", "genres": ["dub", "reggae"]}, "20261016T210000/20261017T000000"),
+            ({"time": "21:00", "genres": []}, "20261016T210000/20261017T000000"),
+            # 22:00 is the first all-night start whatever the type; 21:59 without one still gets three hours
+            ({"time": "22:00"}, "20261016T220000/20261017T040000"),
+            ({"time": "23:30", "type": "concert"}, "20261016T233000/20261017T040000"),
+            ({"time": "21:59"}, "20261016T215900/20261017T005900"),
+            # after midnight the night is already on: three hours, whatever the type (never a day later)
+            ({"time": "00:30", "type": "party"}, "20261016T003000/20261016T033000"),
+            ({"time": "03:00"}, "20261016T030000/20261016T060000"),
+            ({"time": "01:00", "genres": ["soundsystem"]}, "20261016T010000/20261016T040000"),
+            # across a month and a year
+            ({"date": "2026-12-31", "time": "23:00"}, "20261231T230000/20270101T040000"),
+            ({"date": "2026-10-31", "time": "21:00", "type": "party"}, "20261031T210000/20261101T040000"),
+        ]
+        for over, want in cases:
+            self.assertEqual(span(**over), [want, want], over)
+        # A show without a time stays all-day: the feed gives the day (DTEND exclusive), the file one DATE.
+        self.assertEqual(span(time="", type="soundsystem"), ["20261016/20261017", "20261016"])
+
+    def test_night_types_are_types_of_the_data(self):
+        # The all-night types must be slugs of data/types.json, or a rename there would quietly end the rule.
+        types = json.loads((ROOT / "data" / "types.json").read_text(encoding="utf-8"))["types"]
+        self.assertLessEqual(set(M.NIGHT_TYPES), {t["slug"] for t in types})
+
+    def test_night_genres_are_genres_of_the_data(self):
+        # Likewise the all-night genres must be slugs of data/genres.json.
+        genres = json.loads((ROOT / "data" / "genres.json").read_text(encoding="utf-8"))["genres"]
+        self.assertLessEqual(set(M.NIGHT_GENRES), {g["slug"] for g in genres})
+
     def test_calendar_envelope(self):
         cal = M.calendar("Jahgenda – BE", [show()], STAMP)
         self.assertTrue(cal.startswith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"))
@@ -138,11 +193,19 @@ class Events(unittest.TestCase):
     def test_show_file_is_the_event_the_page_builds(self):
         # The same calendar entry on every device: what an iPhone gets from ics/<id>.ics is, line for line,
         # what the page's «In Kalender» builds itself (src/lib/calendar.js vevent, German, run in node) for
-        # the same show and the same #<short> link – a timed show, a late one, one without a time, odd
-        # characters and a non-http «url», a festival with a line-up by day and one with a flat list.
+        # the same show and the same #<short> link – a timed show, a late one, an all-night party, a sound
+        # night over New Year, a start after midnight, a 21:00 sound night by genre only and a 21:00 concert
+        # (#97), one without a time, odd characters and a non-http «url», a festival with a line-up by day and
+        # one with a flat list.
         cases = [
             show(),
             show(time="23:15", url="", tickets=""),
+            show(time="21:00", type="party"),
+            show(date="2026-12-31", time="20:00", type="soundsystem"),
+            show(time="21:00", genres=["soundsystem", "dub"]),
+            show(time="21:00", type="concert"),
+            show(time="00:30", type="party"),
+            show(time="21:59", type="concert"),
             show(time="", title="Dub; Club, Night\\Two\r\nLines\rCR", url="www.no-scheme.ch", acts=[]),
             show(
                 end_date="2026-10-18",

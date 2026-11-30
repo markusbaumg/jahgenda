@@ -580,6 +580,15 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+/* Sold out (#98): the word leads the meta line in red; the Tickets link stays reachable (waiting lists,
+ * resale) but drops the green that marks it as the row's call to action. */
+.meta .sold-out-word {
+  color: var(--red-text);
+  font-weight: 600;
+}
+.show.sold-out .actions .act.tickets {
+  color: var(--muted);
+}
 
 .canton {
   display: flex;

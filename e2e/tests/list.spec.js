@@ -1,5 +1,5 @@
 // The list: loads with month headings (real data), search and genre chips filter (fixture); the data stamp
-// in plain words, «Dieses Wochenende» and the centred About photo (plan S2).
+// in plain words, «Dieses Wochenende» and the centred About photo (plan S2); the list end (S7).
 const { test, expect } = require("@playwright/test");
 const {
   FIXTURE,
@@ -13,6 +13,8 @@ const {
   clickChip,
   show,
   plusDays,
+  tab,
+  openInfo,
 } = require("./helpers");
 
 test("loads the real data and groups shows by month", async ({ page }) => {
@@ -34,58 +36,66 @@ test.describe("the data stamp (plan S2)", () => {
   // Days before the page's clock (helpers.js sets it to noon of a fixed «today»).
   const ago = (days) => new Date(NOW.getTime() - days * 86_400_000);
 
-  test("fresh data: one plain stamp line in the footer bar, nothing above the list", async ({ page }) => {
+  test("fresh data: one plain stamp line at the list end and in Info, nothing above the list", async ({
+    page,
+  }) => {
     await useFixture(page);
     await openList(page);
     await expect(page.locator("#updated")).toHaveText(/^Aktualisiert heute um \d{2}:\d{2}$/);
     await expect(page.locator("#stamp-note")).toHaveCount(0);
-    // The count + month span, Roadmap and GitHub left the footer bar; feed, mail and languages stay.
-    const bar = page.locator(".foot-bar");
-    await expect(bar.locator("#results-text")).toHaveCount(0);
-    await expect(bar.getByRole("link", { name: /Roadmap|GitHub/ })).toHaveCount(0);
-    await expect(bar.getByRole("link", { name: "info@jahgenda.ch" })).toBeVisible();
+    // The Info sheet carries the feeds, the mail address and the languages – no Roadmap or GitHub.
+    const info = await openInfo(page);
+    await expect(info.locator(".info-stamp")).toHaveText(
+      (await page.locator("#updated").textContent()) || "",
+    );
+    await expect(info.getByRole("link", { name: /Roadmap|GitHub/ })).toHaveCount(0);
+    await expect(info.getByRole("link", { name: "info@jahgenda.ch" })).toBeAttached();
     // The language buttons are 44 px targets.
-    for (const b of await bar.locator(".lang-switch button").all()) {
+    for (const b of await info.locator(".lang-switch button").all()) {
       const box = await b.boundingBox();
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
   });
 
-  // On phones DE · FR · EN can wrap under the footer links; their 44 px targets once reached up over the
-  // letters of «Kalender abonnieren», and a tap there switched the language. The feed links (S1) and the
-  // «App installieren» / «Adresse kopieren» buttons count as footer links too.
-  test("the language targets never cover the footer links", async ({ page, hasTouch }) => {
+  // DE · FR · EN sit in their own row of the Info sheet now; their 44 px targets once reached up over the
+  // letters of «Kalender abonnieren» in the footer bar, and a tap there switched the language. The feed
+  // links and «Adresse kopieren» count as links too.
+  test("the language targets never cover the links of the Info sheet", async ({ page, hasTouch }) => {
     await useFixture(page);
     await openList(page);
-    await page.locator(".foot-bar").scrollIntoViewIfNeeded();
+    const info = await openInfo(page);
+    await info.locator(".info-lang").scrollIntoViewIfNeeded();
     const report = await page.evaluate(() => {
       const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const buttons = [...document.querySelectorAll(".lang-switch button")].map((b) =>
+      const buttons = [...document.querySelectorAll(".info .lang-switch button")].map((b) =>
         b.getBoundingClientRect(),
       );
       const out = [];
-      for (const a of document.querySelectorAll(".foot-links a, .foot-links .linkish")) {
+      for (const a of document.querySelectorAll(".info .info-row a, .info .info-row .linkish")) {
+        a.scrollIntoView({ block: "center", behavior: "instant" });
         const box = a.getBoundingClientRect();
         if (buttons.some((b) => meet(box, b)))
           out.push(`${a.textContent}: target overlaps a language button`);
         // Along the bottom edge of its letters, every point belongs to the link.
         const range = document.createRange();
         range.selectNodeContents(a);
-        const text = range.getBoundingClientRect();
-        for (let x = text.left + 1; x < text.right - 1; x += 4) {
-          const hit = document.elementFromPoint(x, text.bottom - 1);
-          if (hit?.closest("a, button") !== a)
-            out.push(`${a.textContent} at x ${Math.round(x)}: ${hit?.className}`);
+        for (const text of range.getClientRects()) {
+          for (let x = text.left + 1; x < text.right - 1; x += 4) {
+            const hit = document.elementFromPoint(x, text.bottom - 1);
+            if (hit?.closest("a, button") !== a)
+              out.push(`${a.textContent} at x ${Math.round(x)}: ${hit?.className}`);
+          }
         }
       }
       return out;
     });
     expect(report).toEqual([]);
     if (!hasTouch) return;
-    // A real tap on the lower edge of the letters of the link line next to the switch reaches the link
-    // (kept from opening the mail app).
-    const link = page.locator(".foot-bar").getByRole("link", { name: "info@jahgenda.ch" });
+    // A real tap on the lower edge of the letters of the mail address reaches the link (kept from opening
+    // the mail app), never a language button.
+    const link = info.getByRole("link", { name: "info@jahgenda.ch" });
+    await link.scrollIntoViewIfNeeded();
     await link.evaluate((a) =>
       a.addEventListener("click", (e) => {
         e.preventDefault();
@@ -110,7 +120,9 @@ test.describe("the data stamp (plan S2)", () => {
     await expect(page.locator("#stamp-note")).toHaveCount(0);
   });
 
-  test("older than three days: the stale line above the first month and in the footer", async ({ page }) => {
+  test("older than three days: the stale line above the first month and at the list end", async ({
+    page,
+  }) => {
     await useFixture(page, { updated: ago(5) });
     await openList(page);
     const note = page.locator("#stamp-note");
@@ -132,20 +144,56 @@ test("the coming weekend's rule reads «Dieses Wochenende»", async ({ page }) =
   await expect(page.locator("#list .rule-weekend")).toHaveText("Dieses Wochenende");
 });
 
-// The photo of «Über Jahgenda» sits in the middle on phones (point 9): a later desktop rule used to push it
-// to the left edge.
+// The photo of «Über Jahgenda» sits in the middle on phones (point 9), in the Info sheet now.
 for (const width of [390, 360]) {
   test(`the About photo is centred under its heading at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await useFixture(page);
     await openList(page);
-    const photo = page.locator(".about-photo");
+    const info = await openInfo(page);
+    const photo = info.locator(".about-photo");
     await photo.scrollIntoViewIfNeeded();
     const p = await photo.boundingBox();
-    const h = await page.locator("#about-title").boundingBox();
+    const h = await info.locator("#about-title").boundingBox();
     expect(Math.abs(p.x + p.width / 2 - (h.x + h.width / 2))).toBeLessThanOrEqual(2);
   });
 }
+
+// The list end (PLAN §3.1 A, S7): «Das sind alle 6 Shows.», one link to the Info sheet, the stamp.
+test("the list end counts the shows and opens Info; Kontakt is a real mailto: link", async ({ page }) => {
+  await useFixture(page);
+  await openList(page);
+  const end = page.locator("#foot");
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  // A filter: the count is the shown list's.
+  await clickChip(page, '#genres .chip[data-genre="ska"]');
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.ska} Shows.`);
+  await clickChip(page, '#genres .chip[data-genre="ska"]'); // off again
+  await page.fill("#q", "Dub Station");
+  await expect(end.locator(".end-all")).toHaveText("Das ist die einzige Show.");
+  await page.fill("#q", "");
+  await page.locator("#q").blur();
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  const link = end.getByRole("button", { name: "Über Jahgenda · Kontakt" });
+  await link.scrollIntoViewIfNeeded();
+  await link.click();
+  const info = page.locator("dialog.sheet-info");
+  await expect(info).toBeVisible();
+  await expect(info.getByRole("heading", { name: "Jahgenda", level: 2 })).toBeFocused();
+  await expect(info.locator(".info-contact")).toHaveText(/^Show fehlt oder falsch\? info@jahgenda\.ch$/);
+  await expect(info.getByRole("link", { name: "info@jahgenda.ch" })).toHaveAttribute(
+    "href",
+    "mailto:info@jahgenda.ch",
+  );
+  // ✕ closes it, the focus goes back to the link at the list end.
+  await info.locator(".sheet-close").click();
+  await expect(info).toBeHidden();
+  await expect(link).toBeFocused();
+  // Under the calendar there is no list to count.
+  await tab(page, "calendar").click();
+  await expect(end.locator(".end-all")).toHaveCount(0);
+  await expect(end.locator(".end-info")).toBeVisible();
+});
 
 test.describe("with fixture data", () => {
   test.beforeEach(async ({ page }) => {
