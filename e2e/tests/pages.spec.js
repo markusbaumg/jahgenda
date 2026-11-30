@@ -272,6 +272,35 @@ test("Mischpult Aussortiert: one entry per candidate, «Gehört rein» opens a p
   await expect(panel(page, "aussortiert").locator(".mp-run-head")).toHaveCount(2);
 });
 
+test("Mischpult Genres: every genre with its style family, then the event types of data/types.json", async ({
+  page,
+}) => {
+  await useConsoleFixture(page); // genres.json and types.json are the real files of the build
+  await page.goto("/mischpult.html#genres");
+  const row = (table, slug) =>
+    table
+      .locator("tbody tr")
+      .filter({ has: page.locator("td:first-child", { hasText: new RegExp(`^${slug}$`) }) });
+  const genres = panel(page, "genres").getByRole("region", { name: "Genres" });
+  await expect(genres.locator("thead th")).toHaveText(["Slug", "Label", "Familie", "Deckt ab"]);
+  await expect(row(genres, "dancehall").locator("td").nth(2)).toHaveText("Reggae");
+  await expect(row(genres, "soundsystem").locator("td").nth(2)).toHaveText("Dub");
+  await expect(row(genres, "ska-punk").locator("td").nth(2)).toHaveText("Ska");
+  await expect(row(genres, "festival").locator("td").nth(2)).toHaveText("–");
+
+  const types = panel(page, "genres").getByRole("region", { name: "Event-Typen" });
+  await expect(types.locator("tbody td:first-child")).toHaveText([
+    "concert",
+    "soundsystem",
+    "party",
+    "festival",
+  ]);
+  await expect(row(types, "soundsystem").locator("td").nth(1)).toHaveText("Soundsystem & DJ");
+  await expect(
+    panel(page, "genres").getByRole("link", { name: "types.json auf GitHub bearbeiten" }),
+  ).toHaveAttribute("href", "https://github.com/markusbaumg/jahgenda/edit/main/data/types.json");
+});
+
 test("log.html and review.html redirect to their Mischpult tab", async ({ page, baseURL }) => {
   await useConsoleFixture(page);
   const errors = watchErrors(page, baseURL);

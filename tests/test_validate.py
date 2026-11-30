@@ -17,8 +17,10 @@ V = load_script("validate_shows")
 F = load_script("format_data")
 
 TOMORROW = (date.today() + timedelta(days=1)).isoformat()
+IN_3_DAYS = (date.today() + timedelta(days=3)).isoformat()
 YESTERDAY = (date.today() - timedelta(days=1)).isoformat()
 ALLOWED = {"reggae", "dub", "ska", "roots"}
+TYPES = {"concert", "soundsystem", "party", "festival"}
 
 
 def show(**over):
@@ -127,6 +129,133 @@ class ShowChecks(unittest.TestCase):
         self.assertTrue(V.check_shows("nope", False, ALLOWED))
         self.assertTrue(V.check_shows({"shows": [None, 3]}, False, ALLOWED))
         self.assertTrue(V.check_shows(shows_doc({"id": 5}), False, ALLOWED))
+
+
+class TypeChecks(unittest.TestCase):
+    """The optional event type (PLAN S5): one slug of data/types.json; a range entry is a festival."""
+
+    def errs(self, *items):
+        return V.check_shows(shows_doc(*items), False, ALLOWED | {"festival"}, types=TYPES)
+
+    def festival(self, **over):
+        return show(
+            id=f"{TOMORROW}-reggae-festival-bern",
+            title="Reggae Festival",
+            end_date=IN_3_DAYS,
+            genres=["festival", "reggae"],
+            **over,
+        )
+
+    def test_missing_type_is_fine(self):
+        # No backfill: every show without `type` stays valid, the page derives it from the title.
+        self.assertEqual(self.errs(show()), [])
+        self.assertEqual(self.errs(self.festival()), [])
+        for typ in sorted(TYPES):
+            self.assertEqual(self.errs(show(type=typ)), [], typ)
+
+    def test_unknown_type_fails(self):
+        errs = self.errs(show(type="rave"))
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("type 'rave' is not in data/types.json", errs[0])
+        label = show(type="Soundsystem & DJ")  # the label, not the slug
+        self.assertTrue(any("must be a lowercase slug" in e for e in self.errs(label)))
+        self.assertTrue(any("'type' has wrong type" in e for e in self.errs(show(type=["party"]))))
+        self.assertTrue(any("must be a lowercase slug" in e for e in self.errs(show(type=""))))
+
+    def test_festival_mismatch_fails(self):
+        errs = self.errs(self.festival(type="concert"))
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("a show with end_date can only have the type 'festival', not 'concert'", errs[0])
+        self.assertEqual(self.errs(self.festival(type="festival")), [])
+
+    def test_without_the_types_list_only_the_shape_is_checked(self):
+        # Like genres: data/types.json missing is reported once by main(), not on every show.
+        self.assertEqual(V.check_shows(shows_doc(show(type="anything")), False, ALLOWED), [])
+        self.assertTrue(V.check_shows(shows_doc(show(type="Not A Slug")), False, ALLOWED))
+
+
+def genre(slug, family=None, **over):
+    g = {"slug": slug, "label": slug.title(), "maps": slug}
+    if family:
+        g["family"] = family
+    g.update(over)
+    return g
+
+
+class GenreFamilies(unittest.TestCase):
+    """genres.json `family` (PLAN S5): the styles Reggae · Dub · Ska of the Was filter."""
+
+    def errs(self, *genres):
+        return V.check_genres_file({"note": "n", "genres": list(genres)})
+
+    def test_families_pass(self):
+        ok = [genre("reggae", "reggae"), genre("dancehall", "reggae"), genre("ska", "ska"), genre("festival")]
+        self.assertEqual(self.errs(*ok), [])
+
+    def test_non_festival_genre_without_family_fails(self):
+        errs = self.errs(genre("reggae", "reggae"), genre("roots"), genre("festival"))
+        self.assertEqual(errs, ["genres[1]: 'family' missing – every genre except 'festival' belongs to one"])
+
+    def test_family_must_be_a_family_genre(self):
+        # A family is a genre of the file whose own family is itself: no unknown names, no chains.
+        errs = self.errs(genre("reggae", "reggae"), genre("roots", "rasta"))
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("genres[1]: family 'rasta' is not a family genre (one of: reggae;", errs[0])
+        errs = self.errs(genre("reggae", "reggae"), genre("roots", "reggae"), genre("dub", "roots"))
+        self.assertEqual(len(errs), 1, errs)
+        self.assertIn("genres[2]: family 'roots' is not a family genre", errs[0])
+
+    def test_festival_has_no_family(self):
+        errs = self.errs(genre("reggae", "reggae"), genre("festival", "reggae"))
+        self.assertEqual(errs, ["genres[1]: 'festival' is a format, not a style – it has no 'family'"])
+
+    def test_repo_genres_all_have_a_family(self):
+        doc = json.loads((ROOT / "data" / "genres.json").read_text(encoding="utf-8"))
+        self.assertEqual(V.check_genres_file(doc), [])
+        families = {g["slug"]: g.get("family") for g in doc["genres"]}
+        self.assertEqual(families["dancehall"], "reggae", "owner decision §0.4: dancehall is Reggae")
+        self.assertEqual(families["soundsystem"], "dub")
+        self.assertIsNone(families["festival"])
+
+
+class TypesFile(unittest.TestCase):
+    """data/types.json: the shape of genres.json ({note, types: [{slug, label, maps}]}), with 'festival'."""
+
+    def test_shape(self):
+        self.assertEqual(V.check_types_file([]), ["types.json: must be an object with a 'types' list"])
+        ok = {"note": "n", "types": [{"slug": "festival", "label": "Festival", "maps": "open air"}]}
+        self.assertEqual(V.check_types_file(ok), [])
+        errs = V.check_types_file(
+            {
+                "types": [
+                    {"slug": "Party Night", "label": "Party"},
+                    {"slug": "festival", "label": ""},
+                    {"slug": "festival", "label": "Festival", "family": "reggae"},
+                    "concert",
+                ],
+                "order": [],
+            }
+        )
+        self.assertEqual(
+            errs,
+            [
+                "types[0]: 'slug' must be a lowercase slug like 'concert' or 'soundsystem'",
+                "types[1]: 'label' must be a non-empty string",
+                "types[2]: duplicate slug 'festival'",
+                "types[2]: unknown field 'family'",
+                "types[3]: not an object",
+                "types.json: unknown field 'order'",
+            ],
+        )
+
+    def test_festival_must_stay(self):
+        errs = V.check_types_file({"types": [{"slug": "concert", "label": "Konzert"}]})
+        self.assertEqual(
+            errs, ["types.json: the type 'festival' is missing (every show with end_date is one)"]
+        )
+
+    def test_slugs_are_read_from_types_json(self):
+        self.assertEqual(V.allowed_types(), TYPES)
 
 
 class ArtistChecks(unittest.TestCase):
@@ -260,6 +389,11 @@ class Formatter(unittest.TestCase):
         self.assertLess(out.index('"2027-01-01-a-bern"'), out.index('"2027-01-02-b-bern"'))
         self.assertEqual(out.count("\n    {"), 2)
         self.assertEqual(json.loads(out)["source"], "scraper")
+
+    def test_type_sits_before_genres(self):
+        s = show(type="party")
+        out = json.loads(F.format_shows(shows_doc({k: s[k] for k in reversed(list(s))})))["shows"][0]
+        self.assertEqual(list(out)[-4:], ["lat", "lon", "type", "genres"])
 
     def test_artists_sorted_case_insensitive(self):
         out = F.format_artists(

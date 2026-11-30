@@ -3,6 +3,7 @@ the region codes (validator, src/lib/regions.js, public/img/cantons/*.svg) and t
 (the vite-plugin-pwa precache globs in vite.config.js, src/sw.js, pages.yml, the Makefile).
 Stdlib only. Run: make test"""
 
+import json
 import re
 import unittest
 from pathlib import Path
@@ -193,6 +194,41 @@ class Slogans(unittest.TestCase):
                 json.loads(m.group(1)), data[lang], f"index.html #slogans-{lang} vs data/slogans.json"
             )
             self.assertTrue(8 <= len(data[lang]) <= 15, f"{lang}: 8–15 taglines")
+
+
+class TypesJson(unittest.TestCase):
+    """data/types.json (PLAN S5 §5.2): the event types of the optional show field `type`, in the shape of
+    data/genres.json. Its slugs are the `art=` values of the filter hash (PLAN §6) and the order of the Was
+    sheet. (The check types.json ↔ src/lib/types.js ↔ i18n arrives with the Was sheet, S9.)"""
+
+    TYPES = json.loads((ROOT / "data" / "types.json").read_text(encoding="utf-8"))
+    GENRES = json.loads((ROOT / "data" / "genres.json").read_text(encoding="utf-8"))
+
+    def test_same_shape_as_genres_json(self):
+        self.assertEqual(V.check_types_file(self.TYPES), [])
+        self.assertEqual(sorted(self.TYPES), ["note", "types"])
+        self.assertEqual(sorted(self.GENRES), ["genres", "note"])
+        for t in self.TYPES["types"]:
+            self.assertEqual(sorted(t), ["label", "maps", "slug"], t)
+            self.assertTrue(t["maps"].strip(), t)
+
+    def test_the_four_types_in_filter_order(self):
+        self.assertEqual(
+            [(t["slug"], t["label"]) for t in self.TYPES["types"]],
+            [
+                ("concert", "Konzert"),
+                ("soundsystem", "Soundsystem & DJ"),
+                ("party", "Party"),
+                ("festival", "Festival"),
+            ],
+        )
+        self.assertIn(V.FESTIVAL, V.allowed_types(), "a range entry's type must be a known slug")
+
+    def test_genre_families_are_the_three_styles(self):
+        # The `stil=` values of the filter hash (PLAN §6): Reggae · Dub · Ska, each a genre of the file.
+        families = [g.get("family") for g in self.GENRES["genres"]]
+        self.assertEqual(sorted({f for f in families if f}), ["dub", "reggae", "ska"])
+        self.assertEqual([g["slug"] for g in self.GENRES["genres"] if "family" not in g], ["festival"])
 
 
 class ReadmeLayout(unittest.TestCase):

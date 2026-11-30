@@ -94,8 +94,9 @@
       tryJson(DATA.venues),
       tryJson(DATA.genres),
       tryJson(DATA.artists),
-    ]).then(([status, runs, shows, venues, genres, artists]) => {
-      files = { status, runs, shows, venues, genres, artists };
+      tryJson(DATA.types),
+    ]).then(([status, runs, shows, venues, genres, artists, types]) => {
+      files = { status, runs, shows, venues, genres, artists, types };
     });
   });
 </script>

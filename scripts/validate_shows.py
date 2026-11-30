@@ -9,7 +9,8 @@ Usage: python3 scripts/validate_shows.py [--allow-past]
                  scraper itself runs strict so it never commits past shows)
 Exit code 0 = valid, 1 = problems found (printed one per line).
 
-The list of allowed genre slugs is read from data/genres.json.
+The list of allowed genre slugs is read from data/genres.json, the event types of the optional
+show field `type` from data/types.json.
 """
 
 import difflib
@@ -27,6 +28,7 @@ RUNS = ROOT / "data" / "runs.json"
 STATUS = ROOT / "data" / "status.json"
 VENUES = ROOT / "data" / "venues.json"
 GENRES = ROOT / "data" / "genres.json"
+TYPES = ROOT / "data" / "types.json"
 SLOGANS = ROOT / "data" / "slogans.json"
 
 CANTONS = {
@@ -69,6 +71,9 @@ URL_RE = re.compile(r"^https?://")
 LAT = (45.4, 48.3)
 LON = (5.4, 11.0)
 MAX_GENRES = 3
+# The format genre and event type of range entries: the one genre without a style family, and the only
+# `type` a show with `end_date` may carry.
+FESTIVAL = "festival"
 # Range entries (festivals, open airs, weekenders: design/festival-spec.md) carry `end_date` and may add
 # `festival` to their music genres; a range longer than this is a season, not an event.
 MAX_FESTIVAL_GENRES = 4
@@ -87,6 +92,7 @@ SHOW_OPTIONAL = {
     "acts": list,
     "end_date": str,
     "days": dict,
+    "type": str,
 }
 ARTIST_FIELDS = {"genres", "source", "checked", "festivals", "tour_checked"}
 VENUE_REQUIRED = {"city": str, "canton": str, "lat": (int, float), "lon": (int, float)}
@@ -94,7 +100,8 @@ VENUE_OPTIONAL = {"url": str, "scrape": bool, "hint": str, "checked": str}
 SKILLS = ("scrape-shows", "harvest-bands")
 STATUS_FIELDS = {"ok", "skill", "at", "runner", "counts", "failed_sources", "error"}
 COUNT_KEYS = {"added", "updated", "removed", "total"}
-GENRE_FIELDS = {"slug", "label", "maps"}
+GENRE_FIELDS = {"slug", "label", "family", "maps"}
+TYPE_FIELDS = {"slug", "label", "maps"}
 
 
 def load(path):
@@ -115,20 +122,30 @@ def allowed_genres():
         return set()
 
 
-def check_genres_file(data):
-    """data/genres.json: the single source for slugs, labels and chip order - so every entry needs a
-    unique slug and a label, and nothing else goes unnoticed (allowed_genres() only skims the slugs)."""
-    if not isinstance(data, dict) or not isinstance(data.get("genres"), list):
-        return ["genres.json: must be an object with a 'genres' list"]
+def allowed_types():
+    """Slugs from data/types.json. Empty = file missing or malformed."""
+    try:
+        data = json.loads(TYPES.read_text(encoding="utf-8"))
+        return {t["slug"] for t in data["types"] if SLUG_RE.match(str(t.get("slug", "")))}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        return set()
+
+
+def check_slug_list(data, name, fields, example):
+    """The shape shared by data/genres.json and data/types.json: {note, <name>: [{slug, label, maps}]} -
+    every entry needs a unique slug and a label, and nothing else goes unnoticed (allowed_genres() and
+    allowed_types() only skim the slugs)."""
+    if not isinstance(data, dict) or not isinstance(data.get(name), list):
+        return [f"{name}.json: must be an object with a '{name}' list"]
     errs, seen = [], set()
-    for i, g in enumerate(data["genres"]):
-        where = f"genres[{i}]"
+    for i, g in enumerate(data[name]):
+        where = f"{name}[{i}]"
         if not isinstance(g, dict):
             errs.append(f"{where}: not an object")
             continue
         slug = g.get("slug")
         if not isinstance(slug, str) or not SLUG_RE.match(slug):
-            errs.append(f"{where}: 'slug' must be a lowercase slug like 'roots' or 'ska-punk'")
+            errs.append(f"{where}: 'slug' must be a lowercase slug like {example}")
         elif slug in seen:
             errs.append(f"{where}: duplicate slug '{slug}'")
         else:
@@ -138,11 +155,50 @@ def check_genres_file(data):
         if "maps" in g and not isinstance(g["maps"], str):
             errs.append(f"{where}: 'maps' must be a string")
         for key in g:
-            if key not in GENRE_FIELDS:
+            if key not in fields:
                 errs.append(f"{where}: unknown field '{key}'")
     for key in data:
-        if key not in ("note", "genres"):
-            errs.append(f"genres.json: unknown field '{key}'")
+        if key not in ("note", name):
+            errs.append(f"{name}.json: unknown field '{key}'")
+    return errs
+
+
+def check_genres_file(data):
+    """data/genres.json: the single source for slugs, labels, chip order and the style families."""
+    errs = check_slug_list(data, "genres", GENRE_FIELDS, "'roots' or 'ska-punk'")
+    if isinstance(data, dict) and isinstance(data.get("genres"), list):
+        errs += check_families(data["genres"])
+    return errs
+
+
+def check_families(genres):
+    """`family` groups the genres into the styles of the Was filter (Reggae · Dub · Ska): every genre except
+    the format `festival` names one, and a family is a genre of this file whose own family is itself - so
+    each style has a slug and a label here and the page needs no list of its own."""
+    genres = [(i, g) for i, g in enumerate(genres) if isinstance(g, dict)]
+    heads = [g["slug"] for _, g in genres if isinstance(g.get("slug"), str) and g.get("family") == g["slug"]]
+    errs = []
+    for i, g in genres:
+        where = f"genres[{i}]"
+        if g.get("slug") == FESTIVAL:
+            if "family" in g:
+                errs.append(f"{where}: '{FESTIVAL}' is a format, not a style – it has no 'family'")
+        elif "family" not in g:
+            errs.append(f"{where}: 'family' missing – every genre except '{FESTIVAL}' belongs to one")
+        elif g["family"] not in heads:
+            errs.append(
+                f"{where}: family '{g['family']}' is not a family genre "
+                f"(one of: {', '.join(heads) or 'none'}; a family genre is its own family)"
+            )
+    return errs
+
+
+def check_types_file(data):
+    """data/types.json: the event types a show's optional `type` may name, in filter order. It must keep
+    'festival', the type of every range entry (end_date)."""
+    errs = check_slug_list(data, "types", TYPE_FIELDS, "'concert' or 'soundsystem'")
+    if not errs and FESTIVAL not in {t.get("slug") for t in data["types"]}:
+        errs.append(f"types.json: the type '{FESTIVAL}' is missing (every show with end_date is one)")
     return errs
 
 
@@ -195,7 +251,7 @@ def check_genres(where, genres, allowed, limit=MAX_GENRES):
     return errs
 
 
-def check_show(s, i, allow_past, today, allowed):
+def check_show(s, i, allow_past, today, allowed, types=None):
     where = f"shows[{i}]" + (f" ({s.get('id')})" if isinstance(s, dict) and s.get("id") else "")
     if not isinstance(s, dict):
         return [f"{where}: not an object"]
@@ -263,6 +319,8 @@ def check_show(s, i, allow_past, today, allowed):
         errs += check_genres(where, s["genres"], allowed, MAX_FESTIVAL_GENRES if end else MAX_GENRES)
     if end and "festival" not in (s.get("genres") or []):
         errs.append(f"{where}: a show with end_date must carry the genre 'festival'")
+    if "type" in s:
+        errs += check_type(where, s["type"], types, end)
     acts = s.get("acts", [])
     seen_acts = {}
     for a in acts:
@@ -278,6 +336,18 @@ def check_show(s, i, allow_past, today, allowed):
     if "days" in s:
         errs += check_days(where, s["days"], d, end, seen_acts)
     return errs
+
+
+def check_type(where, typ, types, end):
+    """The optional event type: a slug of data/types.json (types None or empty = only the shape is
+    checked); a range entry (end_date) can only be a festival. Without `type` the page derives it."""
+    if not SLUG_RE.match(typ):
+        return [f"{where}: type '{typ}' must be a lowercase slug like 'concert'"]
+    if types and typ not in types:
+        return [f"{where}: type '{typ}' is not in data/types.json ({', '.join(sorted(types))})"]
+    if end and typ != FESTIVAL:
+        return [f"{where}: a show with end_date can only have the type '{FESTIVAL}', not '{typ}'"]
+    return []
 
 
 def check_days(where, days, d, end, act_keys):
@@ -419,9 +489,10 @@ def check_venues(data):
 VENUE_DRIFT = 0.03
 
 
-def check_shows(data, allow_past, allowed, venue_keys=None, venues=None):
+def check_shows(data, allow_past, allowed, venue_keys=None, venues=None, types=None):
     """venue_keys: {norm_key: name} of data/venues.json (scraped shows must use a known venue);
-    venues: the venue records by name – scraped shows must then sit in their venue's canton and place."""
+    venues: the venue records by name – scraped shows must then sit in their venue's canton and place;
+    types: the slugs of data/types.json a show's optional `type` must be one of."""
     if not isinstance(data, dict):
         return ["shows.json: top level must be an object"]
     errs = []
@@ -440,7 +511,7 @@ def check_shows(data, allow_past, allowed, venue_keys=None, venues=None):
     allow_past = allow_past or source == "mock"  # mock data may age
     seen_ids, seen_slots = {}, {}
     for i, s in enumerate(shows):
-        errs += check_show(s, i, allow_past, today, allowed)
+        errs += check_show(s, i, allow_past, today, allowed, types)
         if not isinstance(s, dict):
             continue
         sid = s.get("id")
@@ -671,12 +742,18 @@ def check_status(data):
 def main(argv):
     allow_past = "--allow-past" in argv
     allowed = allowed_genres()
+    types = allowed_types()
     errs = []
     if not allowed:
         errs.append("data/genres.json: missing or malformed (no genre slugs)")
     else:
         genres, e = load(GENRES)
         errs += e or check_genres_file(genres)
+    if not types:
+        errs.append("data/types.json: missing or malformed (no type slugs)")
+    else:
+        type_doc, e = load(TYPES)
+        errs += e or check_types_file(type_doc)
     if SLOGANS.exists():  # optional: without it the page keeps its static tagline
         slogans, e = load(SLOGANS)
         errs += e or check_slogans(slogans)
@@ -695,6 +772,7 @@ def main(argv):
             allowed,
             venue_keys if venues is not None else None,
             venues["venues"] if isinstance(venues, dict) and isinstance(venues.get("venues"), dict) else None,
+            types,
         )
     artists, e = load(ARTISTS)
     errs += e
@@ -715,6 +793,7 @@ def main(argv):
     print(
         f"ok: {len(shows['shows'])} shows, {len(venues['venues'])} venues, "
         f"{len(artists['artists'])} artists, {len(runs['runs'])} runs, {len(allowed)} genre slugs, "
+        f"{len(types)} types, "
         f"status.json {'ok' if status else 'absent'}"
     )
     return 0
