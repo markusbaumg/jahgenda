@@ -6,6 +6,11 @@
   import { live } from "../stores/live.svelte.js";
   import { stampFmt } from "../lib/dates.js";
   import { t } from "../i18n/i18n.svelte.js";
+  import { webcalUrl } from "../lib/calendar.js";
+
+  // The feed next to the page: jahgenda.ch, or wherever the page is served from (preview, old address).
+  const feed =
+    typeof location === "undefined" ? "webcal://jahgenda.ch/jahgenda.ics" : webcalUrl("", location.href);
 
   let online = $state(typeof navigator === "undefined" || navigator.onLine !== false);
 
@@ -55,9 +60,7 @@
         <span id="results-text">{live.resultsText}</span><span id="updated">{stamp}</span>
       </p>
       <p class="foot-links">
-        <a href="webcal://markusbaumg.github.io/jahgenda/jahgenda.ics" title={t("foot.subscribeTitle")}
-          >{t("foot.subscribe")}</a
-        >
+        <a href={feed} title={t("foot.subscribeTitle")}>{t("foot.subscribe")}</a>
         · <a href="mailto:info@jahgenda.ch" title={t("foot.mailTitle")}>info@jahgenda.ch</a> ·
         <a
           href="https://github.com/users/markusbaumg/projects/2"

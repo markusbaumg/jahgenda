@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 REPO = os.environ.get("GITHUB_REPOSITORY", "markusbaumg/jahgenda")
 TOKEN = os.environ.get("GITHUB_TOKEN", "")
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
-SITE = "https://markusbaumg.github.io/jahgenda/"
+SITE = "https://jahgenda.ch/"
 API = "https://api.github.com"
 
 

@@ -23,12 +23,12 @@
 **Recommendation:** register **jahgenda.ch** at **Hostpoint** (CHF 15/yr, transparent, Swiss, VAT incl.) or Infomaniak (similar, verify in cart). Skip Gandi (renewals 2–3× higher). .com/.net are optional defensive buys; for a Swiss-only audience .ch alone is enough and reads best on a sticker.
 
 **Pointing it at GitHub Pages** (docs.github.com, verified):
-1. Repo → Settings → Pages → Custom domain: enter `jahgenda.ch`. GitHub commits a `CNAME` file (content: `jahgenda.ch`) to the publishing branch – keep it in the repo so deploys don't delete it. Optionally verify the domain first under Profile → Settings → Pages (reduces takeover risk).
+1. Repo → Settings → Pages → Custom domain: enter `jahgenda.ch`. The site deploys through Actions (`pages.yml`), so no `CNAME` file is needed – the setting alone holds the domain. Verify the domain first under Profile → Settings → Pages (reduces takeover risk).
 2. DNS at the registrar:
    - Apex `@` → A records `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153` (optionally AAAA `2606:50c0:8000::153` … `8003::153`).
    - `www` → CNAME `markusbaumg.github.io` (no repo name). GitHub redirects www ↔ apex automatically.
 3. Wait for DNS, then tick **Enforce HTTPS** (Let's Encrypt cert is issued automatically; the checkbox can take up to 24 h to appear).
-4. The old `markusbaumg.github.io/jahgenda/` URL keeps redirecting to the custom domain, so nothing already shared breaks. Check `manifest.webmanifest`/`sw.js` scopes and absolute paths (`/jahgenda/` prefix) once the site lives at the root.
+4. The old `markusbaumg.github.io/jahgenda/` URL keeps redirecting to the custom domain, so nothing already shared breaks. The build is root-agnostic (Vite `base: "./"`, manifest `start_url`/`scope` `./`, feed links built from `location`). Home-screen installs and saved marks of the old address stay with that origin – reinstall from jahgenda.ch.
 
 ## 2. Sticker printing in Switzerland
 
@@ -75,7 +75,7 @@ Alternates: "Reggae-Agenda für d'Schwiiz", "Wo lauft hüt Reggae? Lueg uf jahge
 
 ## 5. Checklist to review with Seraina
 
-- [ ] Domain: go with `jahgenda.ch` only, or also .com/.net? Registrar: Hostpoint vs Infomaniak (verify cart prices)
+- [x] Domain: `jahgenda.ch` only, registered at Hostpoint on 2026-11-30
 - [ ] Who owns the registrar account / pays the ~CHF 15/yr; renewal on auto-pay
 - [ ] Sticker shape: round ø5 cm vs square 5×5 cm vs die-cut Swiss-cross
 - [ ] Material: matte vinyl (recommended) vs gloss vs paper

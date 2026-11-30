@@ -1,5 +1,5 @@
 // Ad-hoc Playwright script: open any URL, print the title and console errors, save a screenshot.
-//   cd e2e && node adhoc.js https://markusbaumg.github.io/jahgenda/ [shot.png] [--phone]
+//   cd e2e && node adhoc.js https://jahgenda.ch/ [shot.png] [--phone]
 // Copy and extend it for one-off checks; it uses the same browser as the test suite.
 const { chromium, devices } = require("@playwright/test");
 

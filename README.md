@@ -6,7 +6,13 @@ A static site, kept up to date by AI agents, hosted on GitHub Pages.
 [![Deploy](https://github.com/markusbaumg/jahgenda/actions/workflows/pages.yml/badge.svg)](https://github.com/markusbaumg/jahgenda/actions/workflows/pages.yml)
 [![Scraper watchdog](https://github.com/markusbaumg/jahgenda/actions/workflows/watchdog.yml/badge.svg)](https://github.com/markusbaumg/jahgenda/actions/workflows/watchdog.yml)
 
-**Live:** https://markusbaumg.github.io/jahgenda/ · **Board:** https://github.com/users/markusbaumg/projects/2
+**Live:** https://jahgenda.ch/ · **Board:** https://github.com/users/markusbaumg/projects/2
+
+**Domain:** `jahgenda.ch` (registered 2026-11-30 at Hostpoint, DNS there too) is the GitHub Pages custom domain:
+apex A/AAAA records → GitHub Pages, `www` CNAME → `markusbaumg.github.io`, verified on the account
+(github.com/settings/pages). The domain is set in the repo's Pages settings – no `CNAME` file, since `pages.yml`
+deploys through Actions. The old https://markusbaumg.github.io/jahgenda/ redirects to it. Page and feed links
+are relative or built from `location`, so the build does not care which host serves it.
 
 ## What it is
 
@@ -20,7 +26,7 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - "In Kalender" (.ics), WhatsApp share and direct link per show; nearest-show hint from your location
 - installable as an app on the phone (PWA: offline, own icon, update toast; the install sticker shows from
   the second visit and never over a panel or the map)
-- subscribable calendar feeds: `webcal://markusbaumg.github.io/jahgenda/jahgenda.ics` (all shows) and
+- subscribable calendar feeds: `webcal://jahgenda.ch/jahgenda.ics` (all shows) and
   `jahgenda-<canton>.ics` per canton — built by CI from `data/shows.json` on every deploy (`make ics`)
 - no login, no ads, no tracking
 
@@ -278,7 +284,7 @@ at 06:10 (logs in `~/Library/Logs/jahgenda/`); `make cron-uninstall` removes it.
   locally without touching GitHub.
 - **Where to look:** the badge, the `scraper-failed` issue, the Mischpult (below), and the routine's own run
   log at https://claude.ai/code/routines.
-- **Mischpult (the owners' console, hidden):** https://markusbaumg.github.io/jahgenda/mischpult.html is one
+- **Mischpult (the owners' console, hidden):** https://jahgenda.ch/mischpult.html is one
   Svelte page (second Vite entry, `src/mischpult/`) with six tabs, each reachable by hash: **Status** (`#status`:
   the heartbeat, the watchdog verdict mirrored from `check_freshness.py` – red when the data is older than 30 h or
   the last run said `ok: false` – the data stamp, links to the routines and the `scraper-failed` issues),
@@ -423,7 +429,7 @@ on what the scraper found; the load and console checks use the real data.
 make e2e                                   # build, npm ci, download Chromium, run the suite (vite preview of dist/ on :4173)
 cd e2e && npx playwright test --project="iPhone 13" tests/phone.spec.js   # one project / one file
 cd e2e && npx playwright test --ui          # Playwright's UI mode
-cd e2e && node adhoc.js https://markusbaumg.github.io/jahgenda/ shot.png   # ad-hoc script against any URL
+cd e2e && node adhoc.js https://jahgenda.ch/ shot.png   # ad-hoc script against any URL
 ```
 
 `make e2e` is not part of `make check` (browser download, network for Leaflet and tiles); CI runs it as
@@ -435,7 +441,7 @@ Logo #10 (Swiss cross on red/gold/green stripes) is active: `public/img/logo/jah
 the header (`src/components/Header.svelte`) and the Mischpult, as favicon, in the sticky bar and in
 the manifest (`vite.config.js`) / the PWA icons (`make icons` re-renders those). All ten variants live in
 `public/img/logo/NN-name.svg` (icon) and `NN-name-wordmark.svg` (icon + wordmark); the picker page is
-`design/logos.html` (https://markusbaumg.github.io/jahgenda/design/logos.html). To switch: copy the chosen
+`design/logos.html` (https://jahgenda.ch/design/logos.html). To switch: copy the chosen
 icon over `public/img/logo/jahgenda.svg`, run `make icons`, commit.
 
 ### Languages

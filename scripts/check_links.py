@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
 BROKEN_STATUS = {404, 410}
 TIMEOUT = 15
-AGENT = "Mozilla/5.0 (compatible; jahgenda-linkcheck; +https://markusbaumg.github.io/jahgenda/)"
+AGENT = "Mozilla/5.0 (compatible; jahgenda-linkcheck; +https://jahgenda.ch/)"
 
 
 def collect(shows_doc, venues_doc):

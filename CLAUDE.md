@@ -55,7 +55,9 @@ headline at 200 % text size).
 
 - **Owners:** Kusi (markus.baumgartner@gmail.com / markus.baumgartner@amaise.com for the cloud routines, GitHub `markusbaumg`) and Seraina. Site UI German, everything
   else English. Kusi is called "Kusi" on the site, never "Markus".
-- **Repo / live / board:** github.com/markusbaumg/jahgenda · https://markusbaumg.github.io/jahgenda/ ·
+- **Repo / live / board:** github.com/markusbaumg/jahgenda · https://jahgenda.ch/ (custom domain since 2026-11-30,
+  Hostpoint DNS → GitHub Pages, set in the repo's Pages settings, no `CNAME` file; the old
+  markusbaumg.github.io/jahgenda/ redirects; README «Domain») ·
   project board https://github.com/users/markusbaumg/projects/2 (public; columns Backlog / Let's Build /
   In progress / In review / Done; every story has an area prefix `scraper:` `data:` `ui:` `ops:` `docs:`
   and matching labels; keep it in sync with real work).

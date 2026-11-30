@@ -86,7 +86,9 @@ class Build(unittest.TestCase):
                 json.dumps(
                     {
                         "shows": [
-                            show(),
+                            # Upcoming by a fixed far date: the base show (2026-10-16) has passed, and the
+                            # feed drops past shows – that turned CI red on 2026-11-26.
+                            show(id="2099-01-02-dub-collective-bern", date="2099-01-02"),
                             show(id="2099-01-01-x-zurich", date="2099-01-01", canton="ZH", city="Zürich"),
                             show(id="2000-01-01-old-bern", date="2000-01-01"),
                         ]
