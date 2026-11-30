@@ -148,7 +148,7 @@ tests/                                 Unit tests (python3 -m unittest, node --t
 e2e/                                   End-to-end tests in a real browser (Playwright against vite preview; make e2e).
 e2e/live/                              Post-deploy smoke against https://jahgenda.ch (secure context, worker, offline reload; make smoke-live).
 design/                                Logo variants, festival spec, other design documents (the HTML pages are copied into dist/design).
-.github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds and per-show files), deploys.
+.github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds and per-show files), deploys (up to 3 tries, for GitHub hiccups).
 .github/workflows/validate.yml         CI: `make ci` (lint, validate, test, build, smoke, format check) + e2e job on pushes to main and PRs.
 .github/workflows/watchdog.yml         Freshness check 3× a day → the `scraper-failed` issue (the alert).
 Makefile                               Everything you can run: `make` shows the help.
