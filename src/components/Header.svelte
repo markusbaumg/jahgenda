@@ -34,7 +34,9 @@
     Reggae<span class="tri-dots" aria-hidden="true"><i></i><i></i><i></i></span>Dub<span
       class="tri-dots"
       aria-hidden="true"><i></i><i></i><i></i></span
-    >Ska <span>{t("header.country")}</span>
+    >Ska<span class="tri-dots" aria-hidden="true"><i></i><i></i><i></i></span><span
+      >{t("header.country")}</span
+    >
   </p>
   <p class="slogan" id="tagline">{slogan}</p>
 </header>

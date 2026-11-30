@@ -12,7 +12,7 @@ export default {
   "skip.agenda": "Skip to the shows",
   "skip.footer": "Skip to the bottom",
   "header.home": "Back to the top: all shows, no filters",
-  "header.country": "— Switzerland",
+  "header.country": "Switzerland",
   "lang.label": "Language",
   "lang.self": "Show the page in English",
   close: "Close",
