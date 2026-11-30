@@ -127,7 +127,7 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   (a Disallow line would advertise it), not in the service worker's precache. Never call it «admin» (scanners
   try that path first).
 - **Design documents:** `design/logos.html` (picker), `design/festival-spec.md`, `design/pwa-spec.md`,
-  `design/promo-plan.md` (domain jahgenda.ch is free; stickers; QR), `design/monitoring-plan.md`,
+  `design/promo-plan.md` (domain jahgenda.ch, registered 2026-11-30; stickers; QR), `design/monitoring-plan.md`,
   `design/ui-revamp.md` (when the panel delivers). Promo concept for Seraina as a Claude artifact:
   https://claude.ai/artifact/V4gf752tMY4EaeDRgaaoAD
 - **Revamp merged (2026-10-13 14:30):** the «Soundsystem Swiss» revamp S1–S8 (#21–#28) and festival support (#6)

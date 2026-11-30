@@ -6,7 +6,7 @@
 
 | Domain | Status |
 |---|---|
-| jahgenda.ch | **free** – SWITCH: "We do not have an entry in our database matching your query." |
+| jahgenda.ch | **registered 2026-11-30** at Hostpoint (on 2026-10-12 still free – SWITCH: "We do not have an entry in our database matching your query.") |
 | jahgenda.net | **free** – "No match for domain JAHGENDA.NET" |
 | jahgenda.com | **free** – "No match for domain JAHGENDA.COM" |
 
@@ -76,7 +76,7 @@ Alternates: "Reggae-Agenda für d'Schwiiz", "Wo lauft hüt Reggae? Lueg uf jahge
 ## 5. Checklist to review with Seraina
 
 - [x] Domain: `jahgenda.ch` only, registered at Hostpoint on 2026-11-30
-- [ ] Who owns the registrar account / pays the ~CHF 15/yr; renewal on auto-pay
+- [x] Who owns the registrar account / pays the ~CHF 15/yr; renewal on auto-pay – the owner who registered the domain keeps the Hostpoint account; auto-renew on since 2026-11-30 (#104)
 - [ ] Sticker shape: round ø5 cm vs square 5×5 cm vs die-cut Swiss-cross
 - [ ] Material: matte vinyl (recommended) vs gloss vs paper
 - [ ] Quantity for first run: 250 or 500 (per-piece price drops steeply)
@@ -85,7 +85,7 @@ Alternates: "Reggae-Agenda für d'Schwiiz", "Wo lauft hüt Reggae? Lueg uf jahge
 - [ ] Layout: logo + QR + `jahgenda.ch` + claim fit legibly at 5 cm; QR ≥ 2 cm with white quiet zone
 - [ ] Colours checked in CMYK proof (red/gold/green on dark brown)
 - [ ] QR tested on both phones from a printed sample before mass order
-- [ ] Custom domain live + HTTPS enforced **before** stickers are printed
+- [x] Custom domain live + HTTPS enforced **before** stickers are printed (live and HTTPS enforced since 2026-11-30)
 - [ ] Where to hand them out / consent of venues; also a small stack for bands and bars
 - [ ] Optional: `?src=sticker` tracking or a `/s` redirect to measure sticker scans
 
