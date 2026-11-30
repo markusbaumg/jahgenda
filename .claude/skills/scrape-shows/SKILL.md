@@ -189,8 +189,8 @@ Only these fields are allowed per artist: `genres, source, checked, festivals, t
    event page says so – it names the event a «Konzert» / «live», a «Party» / «Clubnacht», a «Sound System
    Session» / «Sound Clash» / «DJ-Set» – and that fits the type's `maps`. When unsure, leave it out – the
    page derives it. Never guess a festival: `festival` only on a range entry with `end_date` (step 2.5),
-   and a range entry takes no other type (the validator rejects it). An existing show keeps its `type`
-   when you merge (a human may have set it), unless the event page now clearly names another one.
+   and a range entry takes no other type (the validator rejects it). Never change or remove an existing
+   show's `type`; only a human does. Add `type` only to a show that has none.
 
 ## 5. Merge and write
 
@@ -199,7 +199,7 @@ Only these fields are allowed per artist: `genres, source, checked, festivals, t
    `Dub Inc`) — unless the venue clearly lists two separate events that night (e.g. a concert at 19:00 and
    an afterparty at 22:00). Keep the most complete record; prefer the venue's or ticket page as `url`.
 2. **Merge with existing shows** by the same rule (date + venue). A match keeps the existing `id` and takes
-   the fresher fields. No match → new show with
+   the fresher fields, except `type` (step 4.5). No match → new show with
    `id` = `<date>-<slug of headliner or title>-<slug of city>` (ASCII, lowercase, hyphens).
 3. Drop past shows: gone when `(end_date or date) < today` — a running festival stays. Sort by date,
    then time, then title.

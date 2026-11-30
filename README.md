@@ -397,9 +397,10 @@ make harvest      # suggest bands from festival line-ups
 
 `source` is `mock` (sample data, the page shows a notice) or `scraper`.
 
-`type` is optional and never backfilled: the scraper sets it only when the event page says so, a human may
-set it by hand (a sound night with live MCs, a party billed as a concert), and a show without it stays valid –
-the page derives the type from the title. A range entry (`end_date`) can only be a `festival`.
+`type` is optional and never backfilled: the scraper sets it only when the event page says so and only on a
+show that has none. A human may set it by hand (a sound night with live MCs, a party billed as a concert); the
+scraper never changes or removes an existing `type`. A show without it stays valid – the page derives the type
+from the title. A range entry (`end_date`) can only be a `festival`.
 
 `data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
 "Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,

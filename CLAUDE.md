@@ -89,7 +89,8 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   (criteria.md → Nearby) use country codes D/F/I/A/FL as `canton`. Every show needs `source_url` and a venue in
   `data/venues.json`. Optional `tickets` link. Festivals: spec in `design/festival-spec.md` (end_date + days).
   Optional `type` (story S5 of the redesign): one slug of `data/types.json` (concert, soundsystem, party, festival),
-  set only when the event page says so, never backfilled; a show with `end_date` can only be `festival`; without
+  set only when the event page says so and only on a show that has none (skills never change or remove an
+  existing `type`, it may be a hand fix), never backfilled; a show with `end_date` can only be `festival`; without
   it the page derives the type from the title. Every genre except `festival` has a `family` in genres.json (a
   genre whose own family is itself: reggae, dub, ska — the Was filter's styles); dancehall is Reggae (owner
   decision 2026-11-30).
