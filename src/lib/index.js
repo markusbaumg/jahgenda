@@ -6,4 +6,15 @@
  * the old root lib.js (window.jahLib), now one ES module per topic. */
 export { shortId, parseHash, safeDecode } from "./hash.js";
 export { venueKey, safeUrl, escape, parseDay, pad2 } from "./text.js";
-export { vevent, icsWrap, icsFor, gcalUrl, lineupLines, dateText, feedUrl, webcalUrl } from "./calendar.js";
+export {
+  vevent,
+  icsWrap,
+  icsFor,
+  gcalUrl,
+  lineupLines,
+  dateText,
+  feedUrl,
+  webcalUrl,
+  icsFileUrl,
+  iosDevice,
+} from "./calendar.js";

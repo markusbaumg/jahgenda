@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Smoke test: load the built pages (dist/: index.html, log.html, review.html, mischpult.html) in headless
+# Smoke test: load the built pages (dist/: index.html, log.html, review.html, mischpult.html, 404.html) in headless
 # Chrome and fail on any uncaught JS error. Used by `make check` after `make build` when Chrome is
 # available (macOS app path or google-chrome on Linux CI).
 #
@@ -75,7 +75,7 @@ if [ "$selfcheck_ok" = 0 ]; then
 fi
 
 fail=0
-for page in index.html log.html review.html mischpult.html; do
+for page in index.html log.html review.html mischpult.html 404.html; do
   load "http://127.0.0.1:$PORT/$page" "$page"
   if ! grep -q '</html>' "$PROFILE/$page.dom"; then
     echo "smoke: $page did not finish loading within the time limit"
