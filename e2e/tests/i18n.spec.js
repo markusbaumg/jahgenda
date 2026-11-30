@@ -148,24 +148,18 @@ test("hreflang alternates, ?lang= and the canonical", async ({ page }) => {
   await expect(alt).toHaveCount(4);
   const langs = await alt.evaluateAll((els) => els.map((e) => `${e.hreflang} ${e.getAttribute("href")}`));
   expect(langs).toEqual([
-    "de https://markusbaumg.github.io/jahgenda/",
-    "fr https://markusbaumg.github.io/jahgenda/?lang=fr",
-    "en https://markusbaumg.github.io/jahgenda/?lang=en",
-    "x-default https://markusbaumg.github.io/jahgenda/",
+    "de https://jahgenda.ch/",
+    "fr https://jahgenda.ch/?lang=fr",
+    "en https://jahgenda.ch/?lang=en",
+    "x-default https://jahgenda.ch/",
   ]);
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-    "href",
-    "https://markusbaumg.github.io/jahgenda/",
-  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://jahgenda.ch/");
 
   // ?lang=en (an hreflang alternate) wins over the de-CH browser; the hash scheme is the same.
   await page.goto("/?lang=en#wo=ZH");
   await expect(page.locator("#list .show").first()).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
-  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
-    "href",
-    "https://markusbaumg.github.io/jahgenda/?lang=en",
-  );
+  await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://jahgenda.ch/?lang=en");
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.perCanton.ZH);
   await expect(page.locator('#results .fpill[data-remove="canton"]')).toHaveText(/Zurich/);
   // A tap on the switch drops the ?lang= that would override it on the next load.

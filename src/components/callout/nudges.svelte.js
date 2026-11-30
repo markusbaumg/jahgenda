@@ -21,9 +21,7 @@ import { parseHash } from "../../lib/hash.js";
 import { quietScroll, isQuietScroll } from "../../lib/scroll.js";
 import { t } from "../../i18n/core.js";
 import { copyText } from "../../lib/share.js";
-
-const FEED_BASE = "https://markusbaumg.github.io/jahgenda/";
-const feedUrl = (region) => FEED_BASE + (region ? `jahgenda-${region}.ics` : "jahgenda.ics");
+import { feedUrl, webcalUrl } from "../../lib/calendar.js";
 
 let quietUntil = 0; // no nudge for a moment after a filter interaction or a deep-link landing
 
@@ -51,7 +49,7 @@ export function quiet(ms) {
 function showSubscribe(force) {
   const cs = agenda.filters.cantons;
   const canton = cs.size === 1 ? [...cs][0] : "";
-  const url = feedUrl(canton);
+  const url = feedUrl(canton, location.href);
   callout.show({
     id: "subscribe",
     force,
@@ -65,7 +63,7 @@ function showSubscribe(force) {
       {
         label: () => t("sub.apple"),
         primary: true,
-        href: url.replace("https://", "webcal://"),
+        href: webcalUrl(canton, location.href),
         title: () => t("sub.appleTitle"),
       },
       {

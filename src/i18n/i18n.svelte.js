@@ -21,7 +21,7 @@ import {
 export { t, has, LOCALES, INTL, LANG_NAMES };
 
 const KEY = "lang";
-const SITE = "https://markusbaumg.github.io/jahgenda/";
+const SITE = "https://jahgenda.ch/";
 const store = () => (typeof window !== "undefined" ? window.jahStore : null);
 const valid = (l) => (LOCALES.includes(l) ? l : "");
 

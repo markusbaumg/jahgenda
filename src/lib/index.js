@@ -7,4 +7,14 @@
 export { shortId, parseHash, safeDecode } from "./hash.js";
 export { venueKey, safeUrl, escape, parseDay, pad2 } from "./text.js";
 export { distanceKm, formatKm } from "./geo.js";
-export { vevent, icsWrap, icsFor, gcalUrl, sbbUrl, lineupLines, dateText } from "./calendar.js";
+export {
+  vevent,
+  icsWrap,
+  icsFor,
+  gcalUrl,
+  sbbUrl,
+  lineupLines,
+  dateText,
+  feedUrl,
+  webcalUrl,
+} from "./calendar.js";

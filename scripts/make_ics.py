@@ -5,7 +5,7 @@ Output (into the given directory, default the repo root):
   jahgenda.ics          all upcoming shows
   jahgenda-<CANTON>.ics one feed per canton/region that has shows (e.g. jahgenda-ZH.ics)
 
-Subscribe with webcal://markusbaumg.github.io/jahgenda/jahgenda.ics (Apple/Google/Outlook refresh it
+Subscribe with webcal://jahgenda.ch/jahgenda.ics (Apple/Google/Outlook refresh it
 themselves). Generated in CI before every deploy (see .github/workflows/pages.yml), so the feed follows
 the scraper. Stdlib only.
 
@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SHOWS = ROOT / "data" / "shows.json"
-SITE = "https://markusbaumg.github.io/jahgenda/"
+SITE = "https://jahgenda.ch/"
 TZID = "Europe/Zurich"
 DEFAULT_HOURS = 3  # shows without an end: a 3-hour block
 

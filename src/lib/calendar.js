@@ -134,6 +134,14 @@ export const icsWrap = (events) =>
 // The .ics file for one show; opts as for vevent.
 export const icsFor = (show, opts) => icsWrap(vevent(show, opts));
 
+// The subscription feeds (scripts/make_ics.py) sit next to the page, so their address follows the page's
+// own: https://jahgenda.ch/jahgenda.ics, or the old github.io address while that one still served the page.
+// region: a canton/country code for jahgenda-ZH.ics, or "" for all shows. page: the page's URL (location.href).
+export const feedUrl = (region, page) =>
+  new URL(region ? `jahgenda-${region}.ics` : "jahgenda.ics", page).href;
+// The same feed for Apple Calendar & co.: webcal:// makes the phone offer the subscription.
+export const webcalUrl = (region, page) => feedUrl(region, page).replace(/^https?:/, "webcal:");
+
 // "Add to Google Calendar" link (works in the Google Calendar app and on the web). opts: { url }.
 export function gcalUrl(show, opts) {
   const { url = "" } = opts || {};

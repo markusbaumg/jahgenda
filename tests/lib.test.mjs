@@ -8,7 +8,7 @@ import * as lib from "../src/lib/index.js";
 const require = createRequire(import.meta.url);
 const shows = require("../data/shows.json").shows;
 
-const PAGE = "https://markusbaumg.github.io/jahgenda/#1tsjh1k";
+const PAGE = "https://jahgenda.ch/#1tsjh1k";
 const NOW = new Date("2026-10-13T06:00:00Z");
 const show = (over = {}) => ({
   id: "2026-10-16-dub-collective-bern",
@@ -128,6 +128,16 @@ test("gcalUrl: timed and all-day dates, Zurich timezone, trimmed details, encode
   assert.equal(withUrl.searchParams.get("details"), `https://x.ch/e\n${PAGE}`);
   const unsafe = new URL(lib.gcalUrl(show({ url: "javascript:alert(1)" }), { url: PAGE }));
   assert.equal(unsafe.searchParams.get("details"), PAGE, "non-http urls are dropped");
+});
+
+test("feedUrl / webcalUrl: the subscription feeds next to the page, on whichever host serves it", () => {
+  assert.equal(lib.feedUrl("", "https://jahgenda.ch/?lang=fr#wo=ZH"), "https://jahgenda.ch/jahgenda.ics");
+  assert.equal(lib.feedUrl("ZH", "https://jahgenda.ch/#1tsjh1k"), "https://jahgenda.ch/jahgenda-ZH.ics");
+  assert.equal(
+    lib.webcalUrl("BE", "https://markusbaumg.github.io/jahgenda/#wo=BE"),
+    "webcal://markusbaumg.github.io/jahgenda/jahgenda-BE.ics",
+  );
+  assert.equal(lib.webcalUrl("", "http://127.0.0.1:4173/"), "webcal://127.0.0.1:4173/jahgenda.ics");
 });
 
 test("sbbUrl: arrival one hour before the show, 20:00 default, encoded towns, empty without origin or in town", () => {

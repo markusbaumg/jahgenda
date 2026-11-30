@@ -78,7 +78,7 @@ harvest: ## Suggest bands from festival line-ups (Claude Code)
 deploy: check ## Check, commit (if needed) and push → GitHub Pages deploys
 	@git diff --quiet && git diff --cached --quiet || git commit -am "Update site"
 	git push origin main
-	@echo "→ https://markusbaumg.github.io/jahgenda/  (status: make status)"
+	@echo "→ https://jahgenda.ch/  (status: make status)"
 
 icons: ## Render PWA icons (public/img/icons/*.png) from public/img/logo/jahgenda.svg
 	scripts/make_icons.sh
