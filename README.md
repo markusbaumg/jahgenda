@@ -126,7 +126,7 @@ scripts/make_stickers.py               Renders the promo stickers in design/stic
 scripts/check_links.py                 Dead-link check of show/ticket/venue links, run by hand (404/410/DNS only; bot walls ignored).
 scripts/ghapi.py                       Used by check_freshness.py: repo/token env, ISO timestamp parser, GitHub REST call.
 scripts/launchd/                       Local fallback job for the daily scrape (macOS launchd).
-scripts/scrape_if_stale.sh             Mac fallback: scrapes only when data/status.json is older than 20 h (launchd).
+scripts/scrape_if_stale.sh             Mac fallback: scrapes only when the last scrape-shows run is > 12 h old (launchd).
 tests/                                 Unit tests (python3 -m unittest, node --test for src/lib).
 e2e/                                   End-to-end tests in a real browser (Playwright against vite preview; make e2e).
 design/                                Logo variants, festival spec, other design documents (the HTML pages are copied into dist/design).
@@ -269,7 +269,7 @@ connectors attached on purpose: the runs read untrusted web pages.
 Create or change them with `/schedule` in Claude Code, or in the web UI.
 
 **Local fallback:** `make cron-install` installs a launchd job that runs `scripts/scrape_if_stale.sh` on this Mac
-every day at 07:10: it scrapes only when `data/status.json` is older than 20 h, so it never doubles a
+every day at 07:10: it scrapes only when no scrape-shows run landed in the last 12 h, so it never doubles a
 cloud run (logs in `~/Library/Logs/jahgenda/`); `make cron-uninstall` removes it.
 
 ### Monitoring: how we know it ran

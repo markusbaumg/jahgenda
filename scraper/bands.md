@@ -217,3 +217,46 @@ Setting: **Search suggestions automatically: yes**
 - Claasilisque — dancehall, soundsystem, found via Kuppel
 - Music Monks — reggae, dancehall (Seeed-Tribute), found via Club Vaudeville
 - Clinton Fearon — reggae, roots, found via Noumatrouff
+- The Wailers — reggae · Rototom 2025, Rototom 2024
+- Ammoye — reggae · Reggae Jam 2026
+- Anthony B — reggae, roots · Chiemsee 2026
+- Aswad — reggae · Rototom 2025
+- Babylon Circus — ska, reggae · Mighty Sounds 2025
+- Bad Manners — ska · Rototom 2024
+- Black Uhuru — reggae, dub · Rototom 2024
+- Catbite — ska, ska-punk · Mighty Sounds 2025
+- Chuck Fenda — reggae, dancehall · Lakesplash 2026
+- Dexta Daps — dancehall, reggae · Summerjam 2026
+- DiscoBalls — ska · Mighty Sounds 2026
+- Dub Invaders — reggae · Chiemsee 2026
+- Easy Star All-Stars — reggae, ska, dub · Rototom 2025
+- Echo Minott — reggae, dancehall · Reggae Jam 2026
+- Eek-A-Mouse — reggae, dancehall · Rototom 2025
+- Errol Dunkley — rocksteady, reggae · Reggae Jam 2026
+- Fyahbwoy — reggae · Rototom 2024
+- Green Valley — reggae, dancehall · Rototom 2024
+- Jah9 — roots, reggae, dub · Summerjam 2025
+- Ken Boothe — rocksteady, ska, reggae · Rototom 2025
+- Mad Caddies — ska-punk, reggae · Mighty Sounds 2025
+- Marcia Griffiths — roots, reggae · Rototom 2025
+- Mellow Mood — reggae, dub, rocksteady · Rototom 2025
+- Misty in Roots — roots, reggae · Rototom 2025
+- Morodo — reggae, dancehall, roots · Rototom 2025
+- Naomi Cowan — reggae · Rototom 2024
+- Neville Staple — ska · Chiemsee 2026
+- Panteón Rococó — ska · Mighty Sounds 2024
+- Patrice — reggae · Chiemsee 2026
+- Shaggy — reggae, dancehall · Rototom 2025
+- Skip Marley — reggae · Rototom 2024
+- Sto zvířat — ska, rocksteady, reggae · Mighty Sounds 2024
+- The Aggrolites — reggae, ska · Mighty Sounds 2026
+- The Cimarons — roots, reggae, dub · Rototom 2025
+- The Gladiators — roots, reggae · Rototom 2024
+- The Hotknives — ska · Mighty Sounds 2024
+- The Locos — ska-punk · Mighty Sounds 2024
+- The Meditations — roots, reggae, dub · Rototom 2025
+- The Selecter — ska · Mighty Sounds 2026
+- The Toasters — ska · Mighty Sounds 2025
+- Tribal Seeds — reggae · Rototom 2025
+- Vybz Kartel — dancehall, reggae · Summerjam 2025
+- Yellowman — dancehall, reggae · Lakesplash 2026
