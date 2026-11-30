@@ -57,6 +57,19 @@ jobs:
         working-directory: e2e
       - run: npx playwright test
         working-directory: e2e
+      # The suite above runs on one fixed «today», a Wednesday mid-month (e2e/tests/helpers.js), so it never
+      # sees a weekend «today» or a month's end. The date-sensitive specs run again on two edge days, also
+      # fixed: Sat 2026-10-31 (a month's last day, today among the next month's leading days of the grid) and
+      # Sun 2026-11-29 (one day left, a fixture show in a next-month cell of the grid). Both put the weekend
+      # red on HEUTE – the red-on-red contrast that axe found only on a real Friday to Sunday (2026-11-06).
+      - name: Date-sensitive specs on two edge days (E2E_TODAY)
+        working-directory: e2e
+        run: |
+          for day in 2026-10-31 2026-11-29; do
+            echo "::group::E2E_TODAY=$day"
+            E2E_TODAY=$day npx playwright test tests/a11y.spec.js tests/views.spec.js tests/when.spec.js tests/rows.spec.js tests/festival.spec.js
+            echo "::endgroup::"
+          done
       - name: Upload report and traces
         if: failure()
         uses: actions/upload-artifact@v4

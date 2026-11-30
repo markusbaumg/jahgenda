@@ -12,7 +12,9 @@ const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate(
 // With the real date, six calendar tests failed in the last days of a month (2026-10-29, 2026-11-30):
 // a fixture show or today itself sat among the neighbouring month's days of the grid, and fewer than
 // four days of the month were left to pick from. E2E_TODAY=YYYY-MM-DD runs the suite on another day;
-// the tests hold on any (README «End-to-end tests»).
+// the tests hold on any (README «End-to-end tests»). The default is a plain Wednesday mid-month, so CI
+// also runs the date-sensitive specs on two fixed edge days, a Saturday and a Sunday at a month's end
+// (validate.yml): the weekend on today's row and the month boundaries stay covered.
 const TODAY_ISO = process.env.E2E_TODAY || "2026-10-14";
 if (!/^\d{4}-\d{2}-\d{2}$/.test(TODAY_ISO))
   throw new Error(`E2E_TODAY must be YYYY-MM-DD, not «${TODAY_ISO}»`);

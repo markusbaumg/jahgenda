@@ -50,8 +50,9 @@ Tests: `make test` (`python3 -m unittest discover -s tests`). Every commit on `m
 Before pushing a change to `index.html`, `src/` or `public/`, also run `make e2e` (Playwright, ~30 s) — CI runs it
 on Linux, whose wider fonts have caught overflow that a Mac run missed (2026-10-13: a `white-space: nowrap`
 headline at 200 % text size). The e2e fixture and the page's clock sit on a fixed «today» (2026-10-14,
-`e2e/tests/helpers.js`), so the suite gives the same result on every day; a test that touches dates must also
-pass with `E2E_TODAY=YYYY-MM-DD make e2e` on a month's last day, the 1st, a Friday to Sunday and 31 Dec.
+`e2e/tests/helpers.js`), so the suite gives the same result on every day; CI also runs the date-sensitive specs
+on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates must also pass with
+`E2E_TODAY=YYYY-MM-DD make e2e` on a month's last day, the 1st, a Friday to Sunday and 31 Dec.
 
 ## Setup and decisions (so nothing gets lost)
 

@@ -450,7 +450,11 @@ cd e2e && node adhoc.js https://jahgenda.ch/ shot.png   # ad-hoc script against 
 ```
 
 `make e2e` is not part of `make check` (browser download, network for Leaflet and tiles); CI runs it as
-its own job in `validate.yml` and uploads the report and traces when it fails.
+its own job in `validate.yml` and uploads the report and traces when it fails. The fixed «today» is a plain
+Wednesday mid-month, so that job also runs the date-sensitive specs (a11y, views, when, rows, festival) on two
+fixed edge days: Sat 2026-10-31 (a month's last day; today among the next month's leading days of the grid)
+and Sun 2026-11-29 (one day left; a fixture show in a next-month cell). Both put the weekend on today's row,
+where the red-on-red HEUTE pill once failed axe.
 
 ### Changing the logo
 
