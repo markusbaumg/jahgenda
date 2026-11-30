@@ -23,12 +23,15 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - festivals as one multi-day entry (card with line-up by day, «läuft» while it runs)
 - filters by canton (click a coat of arms to filter) and genre, full-text search
 - genre chips per show, acts line for multi-band bills, canton coats of arms / country flags
-- "In Kalender" (.ics) and Google Calendar per show
+- "In Kalender" (.ics) and Google Calendar per show. On an iPhone or iPad, online, "In Kalender" opens the
+  show's own file `ics/<id>.ics` (a blob download is unreliable in the installed app); offline and everywhere
+  else the page builds the file itself
 - installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
   the exact steps for that browser comes once on the first visit – after the first ★ – and the «App» pill in
   the header opens it any time)
 - subscribable calendar feeds: `webcal://jahgenda.ch/jahgenda.ics` (all shows) and
-  `jahgenda-<canton>.ics` per canton — built by CI from `data/shows.json` on every deploy (`make ics`)
+  `jahgenda-<canton>.ics` per canton — built by CI from `data/shows.json` on every deploy (`make ics`), together
+  with one file per show, `ics/<id>.ics` (its event URL is the show's `#<short>` link; never precached)
 - no login, no ads, no tracking
 
 The data is researched daily by a Claude Code agent (see [Scraper](#scraper)). What counts as reggae is a
@@ -72,12 +75,12 @@ src/stores/history.js                  Back button (panels, Meine Shows, views, 
 src/stores/live.svelte.js              Live regions: the results line (#results-live) and the feedback words (#feedback).
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
 src/lib/hash.js / text.js              … split by topic: hashes and the hash parser, text/date helpers.
-src/lib/calendar.js                    … .ics / Google Calendar links, festival line-up text.
+src/lib/calendar.js                    … .ics / Google Calendar links, festival line-up text, the feed and per-show file URLs.
 src/lib/dates.js / regions.js          … the formatters (in the page language) and calendar arithmetic; cantons, nearby places, region groups.
 src/lib/search.js                      … search folding, aliases, the haystack per show.
 src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
 src/lib/festival.js                    … festival rules: day count, calendar days, ghost months, line-up by day / «Tag offen».
-src/lib/actions.js                     … the row actions (.ics, the show link) – rows and the Meine-Shows store use them.
+src/lib/actions.js                     … the row actions (.ics – on an iPhone ics/<id>.ics –, the show link) – rows and the Meine-Shows store use them.
 src/lib/scroll.js                      … scrolls the page makes itself (deep links, view switches, a calendar day).
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, star echo); a contract test checks components render them.
@@ -128,7 +131,7 @@ scripts/check_freshness.py             Watchdog: data stale or last run failed �
 scripts/check_venues.py                Re-checks venue coordinates against OpenStreetMap (make venues-check).
 scripts/smoke.sh                       Loads the built pages (dist/) in headless Chrome, fails on JS errors (make check).
 scripts/make_icons.sh                  Renders the PWA icons from public/img/logo/jahgenda.svg.
-scripts/make_ics.py                    Builds the subscribable calendar feeds (jahgenda.ics + one per region) before deploy.
+scripts/make_ics.py                    Builds the subscribable calendar feeds (jahgenda.ics + one per region) and one file per show (ics/<id>.ics) before deploy.
 scripts/make_stickers.py               Renders the promo stickers in design/stickers/ (make stickers).
 scripts/check_links.py                 Dead-link check of show/ticket/venue links, run by hand (404/410/DNS only; bot walls ignored).
 scripts/ghapi.py                       Used by check_freshness.py: repo/token env, ISO timestamp parser, GitHub REST call.
@@ -138,7 +141,7 @@ tests/                                 Unit tests (python3 -m unittest, node --t
 e2e/                                   End-to-end tests in a real browser (Playwright against vite preview; make e2e).
 e2e/live/                              Post-deploy smoke against https://jahgenda.ch (secure context, worker, offline reload; make smoke-live).
 design/                                Logo variants, festival spec, other design documents (the HTML pages are copied into dist/design).
-.github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds), deploys.
+.github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds and per-show files), deploys.
 .github/workflows/validate.yml         CI: `make ci` (lint, validate, test, build, smoke, format check) + e2e job on pushes to main and PRs.
 .github/workflows/watchdog.yml         Freshness check 3× a day → the `scraper-failed` issue (the alert).
 Makefile                               Everything you can run: `make` shows the help.
@@ -453,8 +456,9 @@ desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium; the specs tagg
 install sheet, `install.spec.js`) also run on «Android 360» (Chromium 360×780, touch) and «iPhone WebKit»
 (the iPhone 13 in WebKit). One spec per area – list, search and
 genre chips, the Wo and Wann panels, the three views (the map really loads Leaflet), Meine Shows with
-`.ics` download, old list links going silent, the phone layout of the row actions, a spy that the page never
-touches `navigator.geolocation`, every page loading without console errors, and the
+`.ics` download, «In Kalender» opening `ics/<id>.ics` on an iPhone (`ics.spec.js`; the blob offline and on a
+desktop), old list links going silent, the phone layout of the row actions, a spy that the page never touches
+`navigator.geolocation`, every page loading without console errors, and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
 «Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on
 each of its tabs). The interaction tests run against a fixture served in place of `data/shows.json`, so they

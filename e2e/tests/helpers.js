@@ -85,6 +85,20 @@ const FIXTURE = {
   nextMonthKey: monthKey(nextMonth(9)),
 };
 
+// GitHub Pages serves one calendar file per show next to the page, ics/<id>.ics (scripts/make_ics.py at
+// deploy), as text/calendar: what «In Kalender» opens on an iPhone. vite preview has none (its SPA fallback
+// would answer index.html), so the fixture brings them along – one per fixture show, 404 for any other id.
+const icsFile = (id) =>
+  [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "BEGIN:VEVENT",
+    `UID:${id}@jahgenda`,
+    "END:VEVENT",
+    "END:VCALENDAR",
+    "",
+  ].join("\r\n");
+
 // Set the clock to TODAY and serve the fixture instead of the real data. The install sheet would open on its
 // own after the first ★ on the phone projects (PLAN §5.6) and cover the page: the other specs start as after
 // «Verstanden» (install.spec.js passes { install: true }). The «App» pill stays, so a spec can still open the sheet.
@@ -96,6 +110,12 @@ async function useFixture(page, { install = false, updated = NOW, extra = [] } =
       json: { updated: updated.toISOString(), source: "scraper", shows: [...fixtureShows(), ...extra] },
     }),
   );
+  await page.route("**/ics/*.ics", (route) => {
+    const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop().slice(0, -4));
+    if (![...fixtureShows(), ...extra].some((s) => s.id === id))
+      return route.fulfill({ status: 404, body: "Not Found" });
+    return route.fulfill({ contentType: "text/calendar", body: icsFile(id) });
+  });
   if (install) return;
   await page.addInitScript(() => {
     try {

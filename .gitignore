@@ -19,6 +19,7 @@ e2e/adhoc.png
 .idea/
 .vscode/
 jahgenda*.ics
+/ics/
 
 # Workflow scratch pages and Claude Code session locks
 /_*.html

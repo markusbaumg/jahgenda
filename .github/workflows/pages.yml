@@ -81,7 +81,7 @@ jobs:
       # that list into its cache name, so a new shell gets a new cache – and writes manifest.webmanifest.
       - name: Build the page (vite build → dist/)
         run: npm ci --no-fund --no-audit && npm run build
-      - name: Build calendar feeds (jahgenda.ics + per canton) into dist/
+      - name: Build calendar feeds (jahgenda.ics + per canton) and one file per show (ics/<id>.ics) into dist/
         run: python3 scripts/make_ics.py dist
       - name: Check the service worker precache was injected
         run: |

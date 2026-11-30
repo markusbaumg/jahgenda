@@ -7,6 +7,8 @@
  * - data/*.json is network-first with the cached copy as offline fallback, so the agenda is always
  *   fresh when online and still readable offline.
  * - Leaflet from unpkg is cached on first use; map tiles are never cached.
+ * - ics/<id>.ics (one calendar file per show, written at deploy by scripts/make_ics.py) is never precached
+ *   or cached: there is one per show, each deploy rewrites them, and «In Kalender» only opens one online.
  * The build replaces the injection point below with the shell files of dist/ (vite.config.js, globPatterns) and
  * their revisions; BUILD is a hash of that list, so a new shell gets a new cache (and the browser a new
  * worker → «Neue Version»), and old caches are deleted on activate. Plain JS without imports: the
@@ -35,6 +37,7 @@ const SHELL = ["./", ...MANIFEST.map((e) => (typeof e === "string" ? e : e.url))
 // The same list as paths, to tell a shell request (cache-first) from any other same-origin file.
 const SHELL_PATHS = new Set(SHELL.map((u) => new URL(u, self.location.href).pathname));
 const IMG_PREFIX = new URL("img/", self.location.href).pathname;
+const ICS_PREFIX = new URL("ics/", self.location.href).pathname;
 // The agenda itself: fetched into the data cache on install, so the first visit (whose own data
 // requests ran before this worker controlled the page) already leaves an offline-readable agenda.
 // The slogans are inline in index.html (no request any more). venues.web.json is the venue database
@@ -118,6 +121,8 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.hostname.endsWith("openstreetmap.org") || url.hostname.endsWith("cartocdn.com")) return; // tiles: always live
   if (url.origin !== location.origin) return;
+  // The per-show calendar files: network only, never stored (see the top of this file).
+  if (url.pathname.startsWith(ICS_PREFIX)) return;
   // The shell, and images (canton flags, …) on first use: cache-first. Anything else (pages and chunks
   // outside the precache list) is network-only, so it is always as fresh as the last deploy.
   if (SHELL_PATHS.has(url.pathname) || url.pathname.startsWith(IMG_PREFIX)) {

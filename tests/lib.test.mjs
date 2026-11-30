@@ -138,6 +138,48 @@ test("feedUrl / webcalUrl: the subscription feeds next to the page, on whichever
   assert.equal(lib.webcalUrl("", "http://127.0.0.1:4173/"), "webcal://127.0.0.1:4173/jahgenda.ics");
 });
 
+test("icsFileUrl: one show's file (scripts/make_ics.py writes ics/<id>.ics) next to the page", () => {
+  const id = "2026-10-16-dub-collective-bern";
+  assert.equal(lib.icsFileUrl(id, "https://jahgenda.ch/?lang=fr#wo=ZH"), `https://jahgenda.ch/ics/${id}.ics`);
+  assert.equal(
+    lib.icsFileUrl(id, "https://jahgenda.ch/index.html#1tsjh1k"),
+    `https://jahgenda.ch/ics/${id}.ics`,
+  );
+  assert.equal(
+    lib.icsFileUrl(id, "https://markusbaumg.github.io/jahgenda/"),
+    `https://markusbaumg.github.io/jahgenda/ics/${id}.ics`,
+  );
+  // An id never leaves ics/ (the validator only lets slugs through, but the URL does not rely on it).
+  assert.equal(lib.icsFileUrl("../x", "https://jahgenda.ch/"), "https://jahgenda.ch/ics/..%2Fx.ics");
+});
+
+test("iosDevice: iPhone, iPad and an iPad asking for desktop pages – never a Mac, Android or Windows", () => {
+  const ua = {
+    iphone:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1",
+    ipad: "Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+    crios:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0 Mobile/15E148 Safari/604.1",
+    mac: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Safari/605.1.15",
+    android:
+      "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36",
+    windows:
+      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+  };
+  assert.equal(lib.iosDevice({ userAgent: ua.iphone, maxTouchPoints: 5 }), true);
+  assert.equal(lib.iosDevice({ userAgent: ua.ipad, maxTouchPoints: 5 }), true);
+  assert.equal(
+    lib.iosDevice({ userAgent: ua.crios, maxTouchPoints: 5 }),
+    true,
+    "every iOS browser is WebKit",
+  );
+  assert.equal(lib.iosDevice({ userAgent: ua.mac, maxTouchPoints: 5 }), true, "iPadOS desktop mode");
+  assert.equal(lib.iosDevice({ userAgent: ua.mac, maxTouchPoints: 0 }), false, "a Mac keeps the blob");
+  assert.equal(lib.iosDevice({ userAgent: ua.android, maxTouchPoints: 5 }), false);
+  assert.equal(lib.iosDevice({ userAgent: ua.windows, maxTouchPoints: 0 }), false);
+  assert.equal(lib.iosDevice(undefined), false);
+});
+
 test("parseHash: a show, a view, combinations, bad escapes; an old list link m= recognised and dropped", () => {
   assert.deepEqual(lib.parseHash("#1tsjh1k"), { id: "1tsjh1k", mine: "", view: "" });
   assert.deepEqual(lib.parseHash("#2026-10-16-dub-collective-bern"), {

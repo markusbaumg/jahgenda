@@ -48,6 +48,21 @@ class Helpers(unittest.TestCase):
         self.assertEqual(folded.replace("\r\n ", ""), line)
         self.assertEqual(M.fold("short"), "short")
 
+    def test_short_id_is_the_page_link_hash(self):
+        # The same pinned values as tests/lib.test.mjs (src/lib/hash.js shortId): a per-show file links to
+        # https://jahgenda.ch/#<short>, the hash the page opens a show by.
+        pinned = {
+            "2026-10-16-dub-collective-bern": "1tsjh1k",
+            "2026-10-13-the-slackers-geneve": "1llepoq",
+            "2026-10-14-soul-explicit-annecy": "vpg0p9",
+            "2026-10-15-brushy-one-string-thun": "8457sz",
+            "2026-10-16-rude-rebel-ska-fest-luzern": "189g2nh",
+            "2026-10-16-boom-ah-yeah-luzern": "yy7wmy",
+            "2026-10-16-scorchers-bern": "8hvjmi",
+        }
+        for show_id, short in pinned.items():
+            self.assertEqual(M.short_id(show_id), short, show_id)
+
 
 class Events(unittest.TestCase):
     def test_timed_show_has_zurich_tz_and_three_hour_block(self):
@@ -86,6 +101,33 @@ class Events(unittest.TestCase):
         self.assertIn("BEGIN:VTIMEZONE\r\nTZID:Europe/Zurich\r\n", cal)
         self.assertTrue(cal.endswith("END:VEVENT\r\nEND:VCALENDAR\r\n"))
         self.assertNotIn("\n\n", cal)
+        # The feed links a show by its id and names the organiser's page as the event URL.
+        self.assertIn("URL:https://dachstock.ch/x\r\n", cal)
+
+    def test_show_file_is_one_event_that_links_the_short_hash(self):
+        # ics/<id>.ics, what «In Kalender» opens on an iPhone: one VEVENT, added once – no calendar name and
+        # no refresh hints (the phone would offer a new calendar or a subscription) – and the event URL is
+        # the show's #<short> link, as in the .ics the page builds itself (src/lib/calendar.js).
+        cal = M.show_file(show(), STAMP)
+        self.assertTrue(cal.startswith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"))
+        self.assertEqual(cal.count("BEGIN:VEVENT"), 1)
+        self.assertIn("UID:2026-10-16-dub-collective-bern@jahgenda\r\n", cal)
+        self.assertIn("DTSTART;TZID=Europe/Zurich:20261016T203000\r\n", cal)
+        self.assertIn("BEGIN:VTIMEZONE\r\nTZID:Europe/Zurich\r\n", cal)
+        self.assertIn("URL:https://jahgenda.ch/#1tsjh1k\r\n", cal)
+        desc = cal.split("DESCRIPTION:", 1)[1].split("\r\nURL:", 1)[0].replace("\r\n ", "")
+        self.assertTrue(desc.endswith("\\nhttps://jahgenda.ch/#1tsjh1k"), desc)
+        self.assertIn("Tickets: https://petzi.ch/t", desc)
+        for feed_only in ("X-WR-CALNAME", "REFRESH-INTERVAL", "X-PUBLISHED-TTL"):
+            self.assertNotIn(feed_only, cal)
+        self.assertTrue(cal.endswith("END:VEVENT\r\nEND:VCALENDAR\r\n"))
+        self.assertNotIn("\n\n", cal)
+
+    def test_show_file_of_a_festival_is_one_all_day_range(self):
+        cal = M.show_file(show(end_date="2026-10-18", days={"2026-10-17": ["Dub Collective"]}), STAMP)
+        self.assertEqual(cal.count("BEGIN:VEVENT"), 1)
+        self.assertIn("DTSTART;VALUE=DATE:20261016\r\nDTEND;VALUE=DATE:20261019\r\n", cal)
+        self.assertIn("URL:https://jahgenda.ch/#1tsjh1k\r\n", cal)
 
 
 class Build(unittest.TestCase):
@@ -112,10 +154,37 @@ class Build(unittest.TestCase):
             with contextlib.redirect_stdout(io.StringIO()):
                 self.assertEqual(M.main([str(out)]), 0)
             names = sorted(p.name for p in out.iterdir())
-            self.assertEqual(names, ["jahgenda-BE.ics", "jahgenda-ZH.ics", "jahgenda.ics"])
+            self.assertEqual(names, ["ics", "jahgenda-BE.ics", "jahgenda-ZH.ics", "jahgenda.ics"])
             self.assertNotIn("old-bern", (out / "jahgenda.ics").read_text(encoding="utf-8"))
             self.assertIn("x-zurich", (out / "jahgenda-ZH.ics").read_text(encoding="utf-8"))
             self.assertNotIn("x-zurich", (out / "jahgenda-BE.ics").read_text(encoding="utf-8"))
+
+    def test_main_writes_one_file_per_show_into_ics(self):
+        # dist/ics/<id>.ics for every show in data/shows.json – past ones too (a past row can still be on
+        # screen) – each with exactly its own VEVENT. A file left from an earlier run whose show is gone
+        # is removed, and an id outside the validator's shape never names a file (no path outside ics/).
+        with tempfile.TemporaryDirectory() as tmp:
+            data = Path(tmp) / "shows.json"
+            ids = ["2099-01-02-dub-collective-bern", "2099-01-01-x-zurich", "2000-01-01-old-bern"]
+            bad = ["../2099-01-03-escape", "2099-01-04-UPPER"]
+            data.write_text(
+                json.dumps({"shows": [show(id=i, date=i[:10]) for i in ids + bad]}),
+                encoding="utf-8",
+            )
+            M.SHOWS = data
+            out = Path(tmp) / "out"
+            (out / "ics").mkdir(parents=True)
+            (out / "ics" / "2098-12-31-gone-bern.ics").write_text("old", encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(M.main([str(out)]), 0)
+            files = sorted(p.name for p in (out / "ics").iterdir())
+            self.assertEqual(files, sorted(f"{i}.ics" for i in ids))
+            self.assertFalse((Path(tmp) / "2099-01-03-escape.ics").exists())
+            for i in ids:
+                cal = (out / "ics" / f"{i}.ics").read_text(encoding="utf-8")
+                self.assertEqual(cal.count("BEGIN:VEVENT"), 1, i)
+                self.assertIn(f"UID:{i}@jahgenda", cal)
+                self.assertIn(f"URL:https://jahgenda.ch/#{M.short_id(i)}", cal)
 
 
 if __name__ == "__main__":

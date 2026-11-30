@@ -4,6 +4,9 @@
 Output (into the given directory, default the repo root):
   jahgenda.ics          all upcoming shows
   jahgenda-<CANTON>.ics one feed per canton/region that has shows (e.g. jahgenda-ZH.ics)
+  ics/<id>.ics          one file per show in data/shows.json (one VEVENT): what «In Kalender» opens on an
+                        iPhone or iPad (src/lib/actions.js saveIcs), where a blob download is unreliable in
+                        the installed app. Its URL points to the show's page, https://jahgenda.ch/#<short>.
 
 Subscribe with webcal://jahgenda.ch/jahgenda.ics (Apple/Google/Outlook refresh it
 themselves). Generated in CI before every deploy (see .github/workflows/pages.yml), so the feed follows
@@ -24,6 +27,10 @@ SHOWS = ROOT / "data" / "shows.json"
 SITE = "https://jahgenda.ch/"
 TZID = "Europe/Zurich"
 DEFAULT_HOURS = 3  # shows without an end: a 3-hour block
+# A show id that may name a file in ics/: the validator's id shape (validate_shows.ID_RE), so nothing
+# outside that folder is ever written, whatever the data says.
+FILE_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
+B36 = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
 def esc(text):
@@ -48,6 +55,22 @@ def fold(line):
         raw = b" " + raw[cut:]
     out.append(raw.decode("utf-8"))
     return "\r\n".join(out)
+
+
+def short_id(show_id):
+    """The page's short per-show hash (src/lib/hash.js shortId, the link contract): FNV-1a over the id's
+    UTF-16 code units, base36 – «2026-10-16-dub-collective-bern» → «1tsjh1k»."""
+    raw = str(show_id).encode("utf-16-le")
+    h = 0x811C9DC5
+    for i in range(0, len(raw), 2):
+        h ^= raw[i] | (raw[i + 1] << 8)
+        h = (h * 0x01000193) & 0xFFFFFFFF
+    out = ""
+    while True:
+        h, r = divmod(h, 36)
+        out = B36[r] + out
+        if not h:
+            return out
 
 
 DOW = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
@@ -86,7 +109,10 @@ def categories(s):
     return list(dict.fromkeys([typ, *genres])) if typ else genres
 
 
-def vevent(s, stamp):
+def vevent(s, stamp, link=None):
+    """One VEVENT as lines. link: the show's page on Jahgenda – a per-show file (show_file) passes the
+    #<short> link and uses it as the event URL, like the page's own .ics; the feeds keep #<id> in the
+    description and the organiser's page as the URL."""
     uid = f"{s['id']}@jahgenda"
     d = s["date"].replace("-", "")
     lines = ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}"]
@@ -116,9 +142,9 @@ def vevent(s, stamp):
         desc.append(s["url"])
     if s.get("tickets"):
         desc.append("Tickets: " + s["tickets"])
-    desc.append(SITE + "#" + s["id"])
+    desc.append(link or SITE + "#" + s["id"])
     lines.append(f"DESCRIPTION:{esc(chr(10).join(x for x in desc if x))}")
-    lines.append(f"URL:{s.get('url') or SITE}")
+    lines.append(f"URL:{link or s.get('url') or SITE}")
     if isinstance(s.get("lat"), (int, float)) and isinstance(s.get("lon"), (int, float)):
         lines.append(f"GEO:{s['lat']};{s['lon']}")
     lines.append("CATEGORIES:" + esc(",".join(categories(s))))
@@ -127,16 +153,33 @@ def vevent(s, stamp):
 
 
 def calendar(name, shows, stamp):
+    """A subscribable feed: named, with the refresh hints the calendar apps poll by."""
+    props = [
+        f"X-WR-CALNAME:{esc(name)}",
+        f"X-WR-TIMEZONE:{TZID}",
+        "REFRESH-INTERVAL;VALUE=DURATION:PT12H",
+        "X-PUBLISHED-TTL:PT12H",
+    ]
+    body = []
+    for s in shows:
+        body += vevent(s, stamp)
+    return envelope(props, body)
+
+
+def show_file(s, stamp):
+    """ics/<id>.ics: one show to add once – no calendar name and no refresh hints (the phone would offer
+    a subscription or a new calendar), the event URL is the show's #<short> link."""
+    return envelope([f"X-WR-TIMEZONE:{TZID}"], vevent(s, stamp, link=SITE + "#" + short_id(s["id"])))
+
+
+def envelope(props, events):
     head = [
         "BEGIN:VCALENDAR",
         "VERSION:2.0",
         "PRODID:-//Jahgenda//Reggae-Agenda Schweiz//DE",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
-        f"X-WR-CALNAME:{esc(name)}",
-        f"X-WR-TIMEZONE:{TZID}",
-        "REFRESH-INTERVAL;VALUE=DURATION:PT12H",
-        "X-PUBLISHED-TTL:PT12H",
+        *props,
         "BEGIN:VTIMEZONE",
         f"TZID:{TZID}",
         "BEGIN:STANDARD",
@@ -153,10 +196,7 @@ def calendar(name, shows, stamp):
         "END:DAYLIGHT",
         "END:VTIMEZONE",
     ]
-    body = []
-    for s in shows:
-        body += vevent(s, stamp)
-    return "\r\n".join(fold(x) for x in head + body + ["END:VCALENDAR"]) + "\r\n"
+    return "\r\n".join(fold(x) for x in head + events + ["END:VCALENDAR"]) + "\r\n"
 
 
 def main(argv):
@@ -176,8 +216,27 @@ def main(argv):
         (outdir / f"jahgenda-{c}.ics").write_text(
             calendar(f"Jahgenda – {c}", [s for s in shows if s["canton"] == c], stamp), encoding="utf-8"
         )
-    print(f"ics: {len(shows)} shows → jahgenda.ics + {len(regions)} regional feeds in {outdir}")
+    files = write_show_files(outdir / "ics", data.get("shows", []), stamp)
+    print(
+        f"ics: {len(shows)} shows → jahgenda.ics + {len(regions)} regional feeds in {outdir}"
+        f" + {files} show files in {outdir / 'ics'}"
+    )
     return 0
+
+
+def write_show_files(folder, shows, stamp):
+    """ics/<id>.ics for every show in the data, past ones too (a past row can still be on screen): the
+    folder holds exactly these files, so a show the scraper dropped loses its file. Returns the count."""
+    folder.mkdir(exist_ok=True)
+    for old in folder.glob("*.ics"):
+        old.unlink()
+    n = 0
+    for s in shows:
+        if not FILE_ID.match(str(s.get("id", ""))):
+            continue
+        (folder / f"{s['id']}.ics").write_text(show_file(s, stamp), encoding="utf-8")
+        n += 1
+    return n
 
 
 if __name__ == "__main__":

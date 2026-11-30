@@ -104,7 +104,7 @@ cron-uninstall: ## Remove the local launchd job
 venues-check: ## Re-check every venue's coordinates against OpenStreetMap (Nominatim)
 	python3 scripts/check_venues.py
 
-ics: ## Build the subscribable calendar feeds (jahgenda.ics + per canton) into dist/ (after make build)
+ics: ## Build the calendar feeds (jahgenda.ics + per canton) and one file per show (ics/<id>.ics) into dist/ (after make build)
 	python3 scripts/make_ics.py dist
 
 watchdog: ## Freshness check (same as the GitHub watchdog), without touching GitHub

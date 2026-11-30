@@ -142,6 +142,18 @@ export const feedUrl = (region, page) =>
 // The same feed for Apple Calendar & co.: webcal:// makes the phone offer the subscription.
 export const webcalUrl = (region, page) => feedUrl(region, page).replace(/^https?:/, "webcal:");
 
+// One show's own .ics file, also next to the page: ics/<id>.ics, written for every show at deploy by
+// scripts/make_ics.py. «In Kalender» opens it on an iPhone or iPad (src/lib/actions.js saveIcs).
+export const icsFileUrl = (id, page) => new URL(`ics/${encodeURIComponent(id)}.ics`, page).href;
+
+// An iPhone, iPad or iPod – also an iPad that asks for desktop pages and says «Macintosh» (only it has a
+// touch screen). There a blob download is unreliable in the installed app, so «In Kalender» opens the
+// show's real file instead; a Mac downloads the blob fine. nav: navigator ({ userAgent, maxTouchPoints }).
+export const iosDevice = (nav) => {
+  const ua = String((nav && nav.userAgent) || "");
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nav.maxTouchPoints) > 1);
+};
+
 // "Add to Google Calendar" link (works in the Google Calendar app and on the web). opts: { url }.
 export function gcalUrl(show, opts) {
   const { url = "" } = opts || {};
