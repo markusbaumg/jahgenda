@@ -1,0 +1,188 @@
+/* The sheet (src/components/sheet/Sheet.svelte): a modal <dialog> that is its own scrim. Phones get a
+ * bottom sheet, from 768 px it is a centred dialog of at most 480 px. The panel is never taller than the
+ * visible viewport minus the safe areas (A6): the title row and the button row stay, the body scrolls. */
+.sheet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text);
+  background: rgba(8, 6, 4, 0.6); /* the scrim */
+  overscroll-behavior: contain;
+}
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+}
+.sheet::backdrop {
+  background: transparent;
+}
+.sheet-panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 600px;
+  /* The visible viewport (dvh: without Safari's bars) minus the status bar of an installed app and a
+   * strip of scrim above the sheet; the home indicator is padding inside it (.sheet-actions). */
+  max-height: calc(100vh - var(--safe-top) - 12px);
+  max-height: calc(100dvh - var(--safe-top) - 12px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  border-top: 3px solid var(--gold);
+  border-radius: 16px 16px 0 0;
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.5);
+  transform: translateY(var(--sheet-drag, 0px));
+  animation: sheet-up var(--t-3) var(--ease-skank);
+}
+.sheet-panel.dragging {
+  transition: none;
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+.sheet-head {
+  flex: none;
+  padding: 6px 8px 0 var(--s-4);
+  touch-action: none; /* the vertical swipe on the grabber and the title row is the sheet's */
+}
+.sheet-grabber {
+  display: block;
+  width: 40px;
+  height: 5px;
+  margin: 2px auto 4px;
+  border-radius: 999px;
+  background: var(--line);
+}
+.sheet-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+}
+.sheet-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  margin-top: 4px;
+  border-radius: 9px;
+}
+.sheet-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 10px;
+  font-size: var(--fs-5);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+/* The title takes the first focus so a screen reader starts there; it is no control, so no ring. */
+.sheet-title:focus,
+.sheet-title:focus-visible {
+  outline: none;
+}
+/* ✕: a 44 px target in the corner. */
+.sheet-close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  font: inherit;
+  font-size: 1.15rem;
+  line-height: 1;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sheet-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--s-2) var(--s-4) var(--s-3);
+  padding-left: max(var(--s-4), env(safe-area-inset-left, 0px));
+  padding-right: max(var(--s-4), env(safe-area-inset-right, 0px));
+  font-size: var(--fs-3);
+  line-height: var(--lh-body);
+}
+.sheet-actions {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4) calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--line-soft);
+}
+/* The buttons of a sheet: a quiet one and the gold main one. */
+.sheet-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--tap);
+  padding: 0 18px;
+  font: inherit;
+  font-size: var(--fs-3);
+  font-weight: 700;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+}
+.sheet-btn.primary {
+  color: var(--on-gold);
+  background: var(--gold);
+  border-color: var(--gold);
+}
+@media (hover: hover) {
+  .sheet-close:hover {
+    color: var(--text);
+  }
+  .sheet-btn:hover {
+    border-color: var(--gold);
+  }
+}
+/* From 768 px: a centred dialog, not a bottom sheet. */
+@media (min-width: 768px) {
+  .sheet[open] {
+    justify-content: center;
+    padding: 24px;
+  }
+  .sheet-panel {
+    max-width: 480px;
+    max-height: calc(100vh - 48px);
+    max-height: calc(100dvh - 48px);
+    border-bottom: 1px solid var(--line);
+    border-radius: 16px;
+    box-shadow: 0 16px 48px rgba(0, 0, 0, 0.6);
+  }
+  .sheet-grabber {
+    visibility: hidden;
+    height: 0;
+    margin: 0;
+  }
+  .sheet-actions {
+    padding-bottom: var(--s-3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet-panel {
+    animation: none;
+  }
+}

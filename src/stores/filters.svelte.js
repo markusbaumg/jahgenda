@@ -24,7 +24,6 @@ import { CANTONS, ABROAD, shortRegion } from "../lib/regions.js";
 import { quietScroll } from "../lib/scroll.js";
 import { ID, CLASS, byId as el } from "../lib/dom.js";
 import { nav } from "./history.js";
-import { callout as calloutStore } from "./callout.svelte.js";
 
 export const VIEWS = ["list", "calendar", "map"];
 
@@ -83,7 +82,6 @@ export const parseHash = (hash = location.hash) =>
   );
 
 const jahStore = () => (typeof window !== "undefined" ? window.jahStore : null);
-const callout = () => calloutStore;
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function createFilterUi() {
@@ -445,7 +443,6 @@ function createFilterUi() {
     if (name) {
       fitPanel();
       nav.pushOverlay(name);
-      if (callout()) callout().suspend(); // a sticker never covers the panel's last rows
       // Keyboard and screen-reader users land in the panel, not 12 Tabs away from it.
       const first = el(PANEL_IDS[name]).querySelector(`.${CLASS.chip}:not([hidden])`);
       if (first) first.focus({ preventScroll: true });
@@ -471,10 +468,6 @@ function createFilterUi() {
     const url = agenda.loadState === "ready" && (!h || isStateHash(h)) ? stateUrl() : undefined;
     if (opts.push) nav.pushView(url);
     else nav.replaceView(url);
-    if (callout() && opts.push) {
-      callout().suspend(); // a nudge steps aside (the map must stay tappable)
-      callout().hide(); // a callout opened on purpose closes with the view it belonged to
-    }
     flushSync();
     // A switch to the calendar or the map brings that view up under the bar.
     if (opts.push && next !== "list") scrollUnderBar(el(ID.views));

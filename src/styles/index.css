@@ -10,6 +10,7 @@
 @import "../components/status.css";
 @import "../components/list/list.css";
 @import "../components/footer.css";
+@import "../components/sheet/sheet.css";
 @import "../components/pwa/toast.css";
 @import "./links.css";
 @import "../components/mine/mine.css";

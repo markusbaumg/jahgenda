@@ -53,7 +53,8 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
-      - run: npx playwright install --with-deps chromium
+      # WebKit for the «iPhone WebKit» project (the specs tagged @phone).
+      - run: npx playwright install --with-deps chromium webkit
         working-directory: e2e
       - run: npx playwright test
         working-directory: e2e

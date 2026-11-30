@@ -193,12 +193,8 @@
   .cal-title {
     white-space: nowrap;
   }
-  .cal-today,
-  .cal-subscribe {
+  .cal-today {
     padding: 10px 8px;
-  }
-  .cal-head .cal-subscribe {
-    margin-left: auto; /* beats the general .cal-subscribe margin below */
   }
   .cal-pills {
     display: none;
@@ -511,15 +507,18 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
 }
 
+/* «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» under the grid (SubscribeLinks.svelte). */
 .cal-subscribe {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  margin-left: 10px;
+  margin: 10px 0 0;
+  font-size: var(--fs-2);
+  line-height: 1.8;
+  color: var(--muted);
 }
-.cal-subscribe svg {
-  width: 13px;
-  height: 13px;
+.cal-subscribe a,
+.cal-subscribe .linkish {
+  display: inline-block;
+  padding: 8px 4px;
+  margin: -8px -4px;
 }
 
 /* Calendar: arrows stop at the first/last month with shows; empty month note; dot legend. */

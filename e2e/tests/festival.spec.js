@@ -55,14 +55,6 @@ test.beforeEach(async ({ page }) => {
   await page.route("**/data/shows.json", (route) =>
     route.fulfill({ json: { updated: NOW.toISOString(), source: "scraper", shows: fixture() } }),
   );
-  await page.addInitScript(() => {
-    try {
-      localStorage.setItem("jahgenda.callout.install", JSON.stringify("forever"));
-      localStorage.setItem("jahgenda.callout.subscribe", JSON.stringify("forever"));
-    } catch {
-      /* private mode */
-    }
-  });
   await page.goto("/");
   await expect(page.locator("#list .show").first()).toBeVisible();
 });

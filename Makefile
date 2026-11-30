@@ -4,7 +4,7 @@ SHELL := /bin/bash
 
 # Prettier targets: the Vite entry, the source tree (JS, Svelte via
 # prettier-plugin-svelte), the plain scripts and static pages in public/, config, tests and the e2e project.
-WEB_FILES := index.html mischpult.html vite.config.js src public/*.html public/*.js design/logos.html tests/*.test.mjs e2e/*.js e2e/tests/*.js
+WEB_FILES := index.html mischpult.html vite.config.js src public/*.html public/*.js design/logos.html tests/*.test.mjs e2e/*.js e2e/tests/*.js e2e/live/*.js
 PY_FILES  := scripts/*.py tests/*.py
 # ruff on PATH, else via uvx (same version as CI); without both, lint fails loudly instead of skipping
 RUFF := $(shell command -v ruff >/dev/null 2>&1 && echo ruff || (command -v uvx >/dev/null 2>&1 && echo "uvx ruff") || echo "python3 -m ruff")
@@ -12,7 +12,7 @@ RUFF := $(shell command -v ruff >/dev/null 2>&1 && echo ruff || (command -v uvx 
 PRETTIER := node_modules/.bin/prettier
 VITE     := node_modules/.bin/vite
 
-.PHONY: help serve dev deps build validate validate-strict test lint fmt fmt-data check scrape harvest deploy status clean cron-install cron-uninstall icons stickers watchdog venues-check ci smoke e2e ics
+.PHONY: help serve dev deps build validate validate-strict test lint fmt fmt-data check scrape harvest deploy status clean cron-install cron-uninstall icons stickers watchdog venues-check ci smoke e2e smoke-live ics
 
 help: ## This help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-12s\033[0m %s\n", $$1, $$2}'
@@ -64,8 +64,11 @@ check: lint validate test build smoke ## Run everything (before every commit): l
 smoke: ## Load the built pages (dist/) in headless Chrome and fail on uncaught JS errors
 	scripts/smoke.sh
 
-e2e: build ## End-to-end tests in a real browser (Playwright, e2e/, against vite preview of dist/): desktop Chrome + iPhone; not part of check
-	cd e2e && (test -f package-lock.json && npm ci || npm install) && npx playwright install chromium && npx playwright test
+e2e: build ## End-to-end tests in a real browser (Playwright, e2e/, against vite preview of dist/): desktop Chrome + iPhone (+ Android 360 and WebKit for @phone); not part of check
+	cd e2e && (test -f package-lock.json && npm ci || npm install) && npx playwright install chromium webkit && npx playwright test
+
+smoke-live: ## Post-deploy smoke against the live site (LIVE_URL, default https://jahgenda.ch/): secure context, worker, offline reload
+	cd e2e && (test -f package-lock.json && npm ci || npm install) && npx playwright install chromium && npx playwright test -c playwright.live.config.js
 
 ci: check ## What GitHub Actions runs (validate.yml)
 

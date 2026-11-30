@@ -2,10 +2,11 @@
   /* Kalender: a Monday-first month grid of the filtered shows. Desktop cells carry a pill per show (a tap
    * jumps to the row in the list); on narrow screens the cells only show up to three dots and the shows
    * of the selected day are listed below the grid (views.css). Dots and pills by genre colour, a legend,
-   * arrows bounded to the months with shows, «Heute», a note for an empty month. Ported from app.js
-   * renderCalendar() and its click handler. */
+   * arrows bounded to the months with shows, «Heute», a note for an empty month, and the feed links
+   * «Apple/Outlook · Google · Adresse kopieren» (A7; one canton's feed when exactly one is chosen). Ported
+   * from app.js renderCalendar() and its click handler. */
   import DayGroup from "../DayGroup.svelte";
-  import Icon from "../Icon.svelte";
+  import SubscribeLinks from "../SubscribeLinks.svelte";
   import { tick } from "svelte";
   import { agenda } from "../../stores/agenda.svelte.js";
   import { views } from "../../stores/views.svelte.js";
@@ -113,6 +114,8 @@
   const before = $derived([...shows].reverse().find((s) => s._day < month));
   const pointTo = $derived(after || before);
   const anyGoing = $derived(shows.some(going));
+  // The feed of the one chosen canton (jahgenda-<code>.ics), else all shows.
+  const feedRegion = $derived(agenda.filters.cantons.size === 1 ? [...agenda.filters.cantons][0] : "");
   // On a touch screen the «Distanz & Zug anzeigen» placeholder stands once (as in the list).
   const coarse = typeof matchMedia === "function" && matchMedia("(hover: none)").matches;
   const geoHintId = $derived(
@@ -201,9 +204,6 @@
         title={t("cal.todayTitle")}
         onclick={() => nav(0)}>{t("cal.today")}</button
       >
-      <button type="button" class="linkish cal-subscribe" data-subscribe title={t("cal.subscribeTitle")}
-        ><Icon name="rss" /> {t("cal.subscribe")}</button
-      >
     </div>
     <div class="cal-grid">
       {#each weekdays as w}<span class="cal-dow">{w}</span>{/each}
@@ -254,6 +254,7 @@
           ><i class="going" style="background:var(--green-text)"></i>{t("cal.legendGoing")}</span
         >{/if}
     </p>
+    <p class="cal-subscribe"><SubscribeLinks region={feedRegion} /></p>
     <section class="cal-day">
       <h2 class="month">{longDayFmt.format(parseDay(selDay))}</h2>
       {#if selected.length}

@@ -2,6 +2,7 @@
 # (`make ci` = `make check`) passed: every commit on main must pass make check (CLAUDE.md), and only such a
 # commit reaches visitors. The Playwright job (e2e) shows red in CI but does not hold back a deploy, so a
 # flaky browser test never keeps the daily data push off the site. workflow_dispatch redeploys main by hand.
+# After the deploy, the job «smoke» checks the live site (e2e/live/: https, service worker, offline reload).
 name: Deploy to GitHub Pages
 
 on:
@@ -94,3 +95,28 @@ jobs:
           path: dist
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  smoke:
+    # PLAN A3: after each deploy, the live site is checked as visitors get it – https://jahgenda.ch is a
+    # secure context, the service worker registers, an offline reload still shows the list, and http
+    # redirects to https (e2e/live/, `make smoke-live`). A red smoke does not undo the deploy; it says so.
+    needs: [gate, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.gate.outputs.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+        working-directory: e2e
+      - run: npx playwright install --with-deps chromium
+        working-directory: e2e
+      - name: Smoke the live site
+        run: npx playwright test -c playwright.live.config.js
+        working-directory: e2e
+        env:
+          CI: "true"

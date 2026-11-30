@@ -221,4 +221,22 @@ test.describe("axe-core finds no WCAG A/AA violation", () => {
     await expect(page.locator("body")).toHaveClass(/list-mode/);
     await axe(page, "Meine Shows");
   });
+
+  test("the install sheet", async ({ page }) => {
+    // A desktop shows the «App» pill once the browser offers install (a stand-in event); the iPhone always.
+    await page.evaluate(() => {
+      const e = new Event("beforeinstallprompt", { cancelable: true });
+      e.prompt = () => Promise.resolve();
+      e.userChoice = Promise.resolve({ outcome: "dismissed", platform: "web" });
+      window.dispatchEvent(e);
+    });
+    await page.locator(".app-pill").click();
+    await expect(page.locator("dialog.sheet-install")).toBeVisible();
+    await expect(page.locator("dialog.sheet-install")).toHaveAccessibleName(/^Jahgenda als App/);
+    await axe(page, "the install sheet");
+    // ✕ closes it and hands the focus back to the pill.
+    await page.locator("dialog.sheet-install .sheet-close").click();
+    await expect(page.locator("dialog.sheet-install")).toBeHidden();
+    await expect(page.locator(".app-pill")).toBeFocused();
+  });
 });

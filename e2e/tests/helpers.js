@@ -85,20 +85,20 @@ const FIXTURE = {
   nextMonthKey: monthKey(nextMonth(9)),
 };
 
-// Set the clock to TODAY, serve the fixture instead of the real data and silence the install/subscribe
-// callouts, which would otherwise cover the bottom of the phone viewport.
-async function useFixture(page, { callouts = false } = {}) {
+// Set the clock to TODAY and serve the fixture instead of the real data. The install sheet would open on its
+// own after the first ★ on the phone projects (PLAN §5.6) and cover the page: the other specs start as after
+// «Verstanden» (install.spec.js passes { install: true }). The «App» pill stays, so a spec can still open the sheet.
+async function useFixture(page, { install = false } = {}) {
   await useClock(page);
   await page.route("**/data/shows.json", (route) =>
     route.fulfill({
       json: { updated: NOW.toISOString(), source: "scraper", shows: fixtureShows() },
     }),
   );
-  if (callouts) return;
+  if (install) return;
   await page.addInitScript(() => {
     try {
-      localStorage.setItem("jahgenda.callout.install", JSON.stringify("forever"));
-      localStorage.setItem("jahgenda.callout.subscribe", JSON.stringify("forever"));
+      localStorage.setItem("jahgenda.install", JSON.stringify({ auto: 0, last: 0, done: true }));
     } catch {
       /* private mode */
     }

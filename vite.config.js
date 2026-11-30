@@ -130,8 +130,9 @@ function jahgendaManifests() {
 // The PWA (story #33 M7): vite-plugin-pwa writes manifest.webmanifest (and links it in index.html) and builds
 // src/sw.js into dist/sw.js with the precache list of the shell injected (strategy injectManifest – the
 // caching rules are our own: data network-first with a 4 s timeout, flags of the current shows, unpkg
-// cache-first, tiles never). The registration, the «Neue Version» toast and the install nudge live in
-// src/stores/pwa.svelte.js and src/components/pwa/, so the plugin injects no register script.
+// cache-first, tiles never). The registration, the «Neue Version» toast and the install sheet live in
+// src/stores/pwa.svelte.js, src/stores/install.svelte.js and src/components/pwa/, so the plugin injects
+// no register script.
 const pwa = VitePWA({
   strategies: "injectManifest",
   srcDir: "src",

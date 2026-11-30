@@ -1,16 +1,15 @@
 <script>
   import LangSwitch from "./LangSwitch.svelte";
+  import SubscribeLinks from "./SubscribeLinks.svelte";
   /* The footer: «Über Jahgenda» and the bottom bar with the result count + data stamp. Markup and copy
-   * from index.html; the texts from app.js renderInner() / updateStamp(). */
+   * from index.html; the texts from app.js renderInner() / updateStamp(). Until the Info sheet (S7) the
+   * bar also carries the feed links («Apple/Outlook · Google · Adresse kopieren», A7) and «App
+   * installieren» (the install sheet, S1). */
   import { agenda } from "../stores/agenda.svelte.js";
   import { live } from "../stores/live.svelte.js";
+  import { install } from "../stores/install.svelte.js";
   import { stampFmt } from "../lib/dates.js";
   import { t } from "../i18n/i18n.svelte.js";
-  import { webcalUrl } from "../lib/calendar.js";
-
-  // The feed next to the page: jahgenda.ch, or wherever the page is served from (preview, old address).
-  const feed =
-    typeof location === "undefined" ? "webcal://jahgenda.ch/jahgenda.ics" : webcalUrl("", location.href);
 
   let online = $state(typeof navigator === "undefined" || navigator.onLine !== false);
 
@@ -59,9 +58,16 @@
       <p class="updated">
         <span id="results-text">{live.resultsText}</span><span id="updated">{stamp}</span>
       </p>
+      <p class="foot-links foot-sub"><SubscribeLinks /></p>
       <p class="foot-links">
-        <a href={feed} title={t("foot.subscribeTitle")}>{t("foot.subscribe")}</a>
-        · <a href="mailto:info@jahgenda.ch" title={t("foot.mailTitle")}>info@jahgenda.ch</a> ·
+        {#if install.offer}<button
+            type="button"
+            class="linkish foot-install"
+            aria-haspopup="dialog"
+            onclick={() => install.show()}>{t("install.footLink")}</button
+          >
+          ·
+        {/if}<a href="mailto:info@jahgenda.ch" title={t("foot.mailTitle")}>info@jahgenda.ch</a> ·
         <a
           href="https://github.com/users/markusbaumg/projects/2"
           target="_blank"

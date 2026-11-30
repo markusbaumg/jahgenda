@@ -6,6 +6,13 @@
     <title>Jahgenda · Reggae-Shows in der Schweiz</title>
     <meta name="description" content="Kommende Reggae-, Dub- und Ska-Shows in der Schweiz." />
     <meta name="theme-color" content="#14110e" />
+    <!-- The app colour before any stylesheet: no white flash while the installed app starts (PLAN §5.6). -->
+    <style>
+      html,
+      body {
+        background: #14110e;
+      }
+    </style>
     <link rel="canonical" href="https://jahgenda.ch/" />
     <!-- Languages (story #48): German by default, ?lang=fr|en picks the others; src/i18n/i18n.svelte.js
          sets <html lang>, the canonical and the description to the language on screen. -->
@@ -106,8 +113,8 @@
     </script>
     <div id="app"></div>
     <!-- Plain scripts from public/ until the later stories move them into src/: the storage abstraction
-         (window.jahStore). The callouts and the install nudge are in src/components/callout, the PWA glue
-         is src/stores/pwa.svelte.js. -->
+         (window.jahStore). The PWA glue is src/stores/pwa.svelte.js, the install sheet
+         src/stores/install.svelte.js. -->
     <script src="store.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>

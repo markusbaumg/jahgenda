@@ -24,8 +24,9 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - filters by canton (click a coat of arms to filter) and genre, full-text search
 - genre chips per show, acts line for multi-band bills, canton coats of arms / country flags
 - "In Kalender" (.ics), WhatsApp share and direct link per show; nearest-show hint from your location
-- installable as an app on the phone (PWA: offline, own icon, update toast; the install sticker shows from
-  the second visit and never over a panel or the map)
+- installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
+  the exact steps for that browser comes once on the first visit – after the first ★ – and the «App» pill in
+  the header opens it any time)
 - subscribable calendar feeds: `webcal://jahgenda.ch/jahgenda.ics` (all shows) and
   `jahgenda-<canton>.ics` per canton — built by CI from `data/shows.json` on every deploy (`make ics`)
 - no login, no ads, no tracking
@@ -43,14 +44,15 @@ vite.config.js / package.json          Vite 6 + Svelte 5 build, pinned; the jahg
 src/styles/index.css                   The stylesheets in cascade order (imported by src/main.js; concatenated into dist/style.css for design/logos.html).
 src/styles/tokens.css / base.css       Design tokens and the display face; reset, atmosphere, focus ring, stripes, column, skip links.
 src/styles/links.css / motion.css      Link colours (late on purpose); motion, performance and the reduced-motion / contrast / forced-colours rules.
-src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, mine, toast, festival, views).
+src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, sheet, toast, mine, festival, views).
 src/main.js / src/App.svelte           Mounts the page: skip links, stripes, header, agenda, footer.
-src/components/Header.svelte           Lockup, tagline and one of the slogans per load.
+src/components/Header.svelte           Lockup, «App» pill (opens the install sheet), tagline and one of the slogans per load.
 src/components/ShowList.svelte         Month sections with festival ghost rows.
 src/components/DayGroup.svelte         One <section class="day"> per date with the shared date cell (HEUTE / MORGEN, weekend rule).
 src/components/Row.svelte              One show: title, acts / line-up, meta line, coat of arms, star, actions.
 src/components/Status.svelte           Loading skeleton, error state with retry, empty states.
-src/components/Footer.svelte           «Über Jahgenda» and the bottom bar (result count, data stamp, links).
+src/components/Footer.svelte           «Über Jahgenda» and the bottom bar (result count, data stamp, feed links, «App installieren», links).
+src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (footer and Kalender; one canton's feed there).
 src/components/Icon.svelte             The inline SVG icons of the row actions.
 src/components/festival/               Festival card parts: range date cell (LÄUFT), line-up by day, ghost row.
 src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list.
@@ -64,8 +66,8 @@ src/components/mine/                   ★ toolbar toggle, list head («Zurück 
 src/stores/views.svelte.js             Kalender / Karte state on top of ui.view: calendar month/day, list mode, pill/popup jumps.
 src/components/views/                  Calendar (month grid, day list), MapView (Leaflet on demand, pins, clusters).
 src/stores/festival.svelte.js          Open line-ups (kept across re-renders, deep links).
-src/components/callout/                One sticker for every nudge (Callout.svelte) and the nudges (install, subscribe): snooze or «Nie mehr zeigen».
-src/stores/callout.svelte.js           The callout queue: one at a time, one nudge per visit, waits while the page is busy.
+src/components/sheet/                  The one sheet (Sheet.svelte + sheet.css): modal <dialog>, bottom sheet / centred dialog, ✕ · Esc · scrim · swipe · Back.
+src/stores/install.svelte.js           Install: when the sheet opens on its own (first ★, once per visit, again after 3 days), jahStore «install».
 src/stores/history.js                  Back button (panels, Meine Shows, views, calendar/map jumps) and scroll restoration.
 src/stores/live.svelte.js              Live regions: the results line (#results-live) and the feedback words (#feedback).
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
@@ -75,7 +77,8 @@ src/lib/dates.js / regions.js          … the formatters (in the page language)
 src/lib/search.js                      … search folding, aliases, the haystack per show.
 src/lib/festival.js                    … festival rules: day count, calendar days, ghost months, line-up by day / «Tag offen».
 src/lib/actions.js                     … the row actions (.ics, Teilen, Link) – rows and the Meine-Shows store use them.
-src/lib/scroll.js                      … scrolls the page makes itself (the subscribe nudge waits for the visitor's own).
+src/lib/scroll.js                      … scrolls the page makes itself (deep links, view switches, a calendar day).
+src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, star echo); a contract test checks components render them.
 src/lib/share.js                       … copy to the clipboard (1 s timeout) and navigator.share with the WhatsApp fallback, for every copy/share button.
 src/lib/state-hash.js                  … the pure half of the filter / list stores: quick picks, the #q=…&wann=… hash, #m= list links.
@@ -88,10 +91,11 @@ src/i18n/i18n.svelte.js                … the runes store: first-visit choice, 
 src/i18n/de.js / fr.js / en.js         … the message tables: German is the source, French and English translate it.
 src/components/LangSwitch.svelte       The DE · FR · EN switch at the end of the footer's link line.
 public/                                Static files, copied as they are into dist/ (img/, fonts, robots.txt, the pages below).
-public/store.js                        Client storage abstraction (marks, view, banner) — localStorage today, swappable later.
+public/store.js                        Client storage abstraction (marks, view, install, lang) — localStorage today, swappable later; drops old keys.
 src/sw.js                              Service worker source (vite-plugin-pwa injectManifest → dist/sw.js): shell precache, data network-first (4 s).
 src/stores/pwa.svelte.js               PWA glue: worker registration and the «Neue Version» state; the manifest is in vite.config.js.
 src/components/pwa/UpdateToast.svelte  The «Neue Version von Jahgenda · Aktualisieren» toast.
+src/components/pwa/InstallSheet.svelte The install sheet (steps per platform, spoken icon names) and its «Jederzeit wieder» toast.
 mischpult.html                         The Mischpult, the owners' console (second Vite entry, hidden, noindex): Status, Läufe,
                                        Aussortiert, Quellen & Venues, Prompt & Regeln, Genres – tabs by hash (#status …).
 src/mischpult/main.js                  Its entry: mounts Mischpult.svelte, imports style.css (tokens) + mischpult.css (its own).
@@ -130,6 +134,7 @@ scripts/launchd/                       Local fallback job for the daily scrape (
 scripts/scrape_if_stale.sh             Mac fallback: scrapes only when the last scrape-shows run is > 12 h old (launchd).
 tests/                                 Unit tests (python3 -m unittest, node --test for src/lib).
 e2e/                                   End-to-end tests in a real browser (Playwright against vite preview; make e2e).
+e2e/live/                              Post-deploy smoke against https://jahgenda.ch (secure context, worker, offline reload; make smoke-live).
 design/                                Logo variants, festival spec, other design documents (the HTML pages are copied into dist/design).
 .github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds), deploys.
 .github/workflows/validate.yml         CI: `make ci` (lint, validate, test, build, smoke, format check) + e2e job on pushes to main and PRs.
@@ -194,8 +199,8 @@ its row in the list.
 `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top
 stripe draws in once on load, the first ten rows enter staggered after a filter change (inside a view
 transition where the browser has one, else an opacity dip), the fader / echo on marking, a gold hairline
-under a stuck month head, the pulsing ring while the position is being located, the install sticker that
-slides in with the skank ease and can be swiped away. Month sections use `content-visibility: auto`; the
+under a stuck month head, the pulsing ring while the position is being located, the sheets that slide up
+with the skank ease and can be swiped down. Month sections use `content-visibility: auto`; the
 canton coats of arms are svgo-optimised and the service worker precaches only the ones that occur in
 `data/shows.json`; the display face is a 9 KB self-hosted subset, preloaded. `prefers-contrast: more` and
 `forced-colors` get their own rules, and at 200 % zoom (viewports under 500 px high) the bar unsticks.
@@ -427,7 +432,9 @@ scraper's contract – the build copies it into `dist/data`, the dev server serv
 ### End-to-end tests
 
 `e2e/` is a small [Playwright](https://playwright.dev) project that drives the real page in a browser:
-desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium. One spec per area – list, search and
+desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium; the specs tagged `@phone` (so far the
+install sheet, `install.spec.js`) also run on «Android 360» (Chromium 360×780, touch) and «iPhone WebKit»
+(the iPhone 13 in WebKit). One spec per area – list, search and
 genre chips, the Wo and Wann panels, the three views (the map really loads Leaflet), Meine Shows with
 share link and `.ics` download, the phone layout of the row actions, mocked geolocation, every page loading without console errors, and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
@@ -442,7 +449,7 @@ every day of a week, month ends, the 1st, 31 Dec, February 2027 and both clock c
 on some days only shows up there instead of in a random CI run.
 
 ```sh
-make e2e                                   # build, npm ci, download Chromium, run the suite (vite preview of dist/ on :4173)
+make e2e                                   # build, npm ci, download Chromium + WebKit, run the suite (vite preview of dist/ on :4173)
 E2E_TODAY=2026-12-31 make e2e              # the same on another «today» (E2E_PORT=4174 when :4173 is taken)
 cd e2e && npx playwright test --project="iPhone 13" tests/phone.spec.js   # one project / one file
 cd e2e && npx playwright test --ui          # Playwright's UI mode
@@ -455,6 +462,10 @@ Wednesday mid-month, so that job also runs the date-sensitive specs (a11y, views
 fixed edge days: Sat 2026-10-31 (a month's last day; today among the next month's leading days of the grid)
 and Sun 2026-11-29 (one day left; a fixture show in a next-month cell). Both put the weekend on today's row,
 where the red-on-red HEUTE pill once failed axe.
+
+After every deploy, `pages.yml` runs a smoke against the live site (`e2e/live/`, `make smoke-live`, outside
+`make e2e`): https://jahgenda.ch is a secure context, the service worker registers, and after a visit the
+list still loads offline. `LIVE_URL=… make smoke-live` points it elsewhere.
 
 ### Changing the logo
 
