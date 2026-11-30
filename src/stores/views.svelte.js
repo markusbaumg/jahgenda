@@ -21,7 +21,7 @@ export const LEAFLET_SRI = {
 function createViews() {
   let calMonth = $state.raw(null); // first day of the month on display (null: today's month)
   let calDay = $state(""); // selected day (YYYY-MM-DD) for the compact layout ("" = the default)
-  // The list mode (★ Meine Shows / a shared list) always shows the list; the stored view returns on close.
+  // The list mode (★ Meine Shows) always shows the list; the stored view returns on close.
   const current = $derived(ui.listMode ? "list" : ui.view);
 
   // Calendar pills and map popups link to the show's row in the list – with the same short hash the

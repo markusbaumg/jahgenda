@@ -96,7 +96,7 @@ function createFilterUi() {
     })(),
   );
   let openPanel = $state(null); // "where" | "when" | null
-  // Meine Shows / a shared list (the list mode bypasses the filters: no pills, no hash, no counts).
+  // Meine Shows (the list mode bypasses the filters: no pills, no hash, no counts).
   const listMode = $derived(Boolean(agenda.list));
   let pastAuto = false; // past shows were switched on by a choice that reaches into the past
   let filterTouched = false; // the change follows a filter tap (not a deep-link landing)
@@ -318,9 +318,6 @@ function createFilterUi() {
     const nConc = visible.length - nFest;
     const festNote = nFest ? `${nConc ? " · " : ""}${t("n.festivals", { n: nFest })}` : "";
     const concerts = nConc ? nShows(nConc) : "";
-    // A friend's list says what it is: «Geteilte Liste · 3 Shows · Oktober 2026».
-    if (agenda.list && agenda.list.shared)
-      return `${t("results.shared", { count: nShows(visible.length), span: monthSpan(visible) })}${rangeNote}`;
     return `${concerts}${festNote}${agenda.filtered ? t("results.selection") : ""} · ${monthSpan(visible)}${rangeNote}`;
   });
 

@@ -70,9 +70,9 @@ test("Back closes Meine Shows instead of leaving the page", async ({ page, isMob
   await page.click("#toggle-mine");
   await expect(page.locator("body")).toHaveClass(/list-mode/);
   await expect(page.locator("#list-head")).toBeVisible();
-  // The list actions are the point of the view: they are on screen right after the tap, not under the bar.
-  const link = page.locator('#mine-panel [data-mine="link"]');
-  await expect(link).toBeInViewport();
+  // The list action is the point of the view: it is on screen right after the tap, not under the bar.
+  const ics = page.locator('#mine-panel [data-mine="ics"]');
+  await expect(ics).toBeInViewport();
   const bar = await page.locator("#filters").boundingBox();
   const panel = await page.locator("#mine-panel").boundingBox();
   expect(panel.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);

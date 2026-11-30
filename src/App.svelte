@@ -41,8 +41,7 @@
 
   nav.start(); // before the data: the saved scroll offset is read off the entry the browser restored
   agenda.load();
-  // Meine Shows (M3) before the reveal: its hashchange listener has to run first, so a show link that
-  // replaces a friend's #m= list sees the agenda again (app.js revealFromHash dropped the list first).
+  // Meine Shows (M3): Back and Esc close the list. Old #m= list links are stripped by UrlState.svelte.
   mine.start();
   // Rows & deep links (M2): #<short> lands on the row.
   initReveal();

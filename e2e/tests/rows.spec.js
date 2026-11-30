@@ -77,12 +77,10 @@ test("the coat of arms toggles its canton as a filter", async ({ page }) => {
   await expect(page.locator("#list .show .canton").first()).toHaveAttribute("aria-pressed", "false");
 });
 
-test("Kalender and Link say what happened next to the icon and in the live region", async ({
+test("Kalender says what happened next to the icon and in the live region; Teilen and Link are gone", async ({
   page,
   isMobile,
-  context,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await openList(page);
   const row = page.locator("#list .show").first();
   if (!isMobile) await row.hover();
@@ -94,10 +92,9 @@ test("Kalender and Link say what happened next to the icon and in the live regio
   await expect(page.locator("#feedback")).toHaveText("Gespeichert");
   await expect(row.locator('[data-act="cal"] .fb')).toHaveCount(0); // gone after 1.2 s
 
-  await row.locator('[data-act="link"]').click();
-  await expect(row.locator('[data-act="link"] .fb')).toHaveText(/^Kopiert|Link in Adresszeile/);
-  await expect(page).toHaveURL(/#[a-z0-9]{5,8}$/);
-  await expect(row).not.toHaveClass(/highlight/); // the copy is no landing
+  // Sharing is cut (2026-11-30): no Teilen, no WhatsApp link, no Link in any row.
+  await expect(page.locator('#list .show [data-act="share"], #list .show [data-act="link"]')).toHaveCount(0);
+  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
 });
 
 test.describe("with a granted position", () => {

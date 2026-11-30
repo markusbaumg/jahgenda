@@ -207,7 +207,12 @@ test("row actions name their show, so a screen reader's lists of links and butto
     [0, "Roots Night"],
     [1, "Dub Station"],
   ]) {
-    for (const sel of ['[data-act="mark"]', '[data-act="cal"]', '[data-act="link"]', ".act.event"])
+    for (const sel of [
+      '[data-act="mark"]',
+      '[data-act="cal"]',
+      '.act[href*="calendar.google.com"]',
+      ".act.event",
+    ])
       await expect(rows.nth(i).locator(sel)).toHaveAttribute("aria-label", new RegExp(title));
   }
   const cal = rows.first().locator('[data-act="cal"]');

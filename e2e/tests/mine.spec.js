@@ -1,10 +1,12 @@
-// Meine Shows: star → toolbar counter → own list → share link (#m=…) → .ics export.
-const { test, expect, devices } = require("@playwright/test");
+// Meine Shows: star → toolbar counter → own list → .ics export. Sharing is cut (2026-11-30): the list has
+// no Teilen / Link / «Alle merken», and an old list link (#m=…, #mine=…) goes silent.
+const { test, expect } = require("@playwright/test");
 const { FIXTURE, useFixture, openList } = require("./helpers");
 
-test.use({ permissions: ["clipboard-read", "clipboard-write"] });
-
-test("marks a show, filters to it, shares it and exports .ics", async ({ page, browser, isMobile }) => {
+test("marks a show, filters to it and exports .ics; the list offers no sharing", async ({
+  page,
+  isMobile,
+}) => {
   await useFixture(page);
   await openList(page);
   const row = page.locator("#list .show").first();
@@ -37,41 +39,20 @@ test("marks a show, filters to it, shares it and exports .ics", async ({ page, b
   const panel = page.locator("#mine-panel");
   await expect(panel).toBeVisible();
   await expect(page.locator("#list .show")).toHaveCount(1);
+  await expect(page.locator("#list-title")).toHaveText(/^Meine Shows/);
 
-  // Share link: «Teilen» is the WhatsApp link where navigator.share is missing (the test browser) and
-  // carries the same #m=<short>g link that «Link» copies.
-  // The note above names that button by the label it really has.
-  const shareLabel = await page.locator("#mine-wa .lbl").textContent();
-  await expect(panel.locator(".mine-note")).toContainText(`«${shareLabel}»`);
-  const wa = await page.locator("#mine-wa").getAttribute("href");
-  expect(decodeURIComponent(wa)).toMatch(/#m=[a-z0-9]+g$/);
-  // The message names the shows (date · title, city), not just «Meine Reggae-Shows» + link.
-  expect(decodeURIComponent(wa)).toMatch(/Meine Reggae-Shows\n\S+ \d+\.\d+\. Roots Night, Bern\nhttp/);
-  const copy = panel.locator('[data-mine="link"]');
-  await copy.click();
-  await expect(copy.locator(".fb")).toHaveText(/^Kopiert|Link in Adresszeile/);
-  const copied = await page.evaluate(() => navigator.clipboard.readText()).catch(() => "");
-  if (copied) expect(copied).toMatch(/#m=[a-z0-9]+g$/);
+  // The panel is the .ics export alone: no Teilen, no WhatsApp link, no Link, no «Alle merken», no note.
+  await expect(panel.locator(".act")).toHaveCount(1);
+  await expect(
+    panel.locator('[data-mine="share"], [data-mine="link"], [data-mine="take"], #mine-wa'),
+  ).toHaveCount(0);
+  await expect(panel.locator(".mine-note")).toHaveCount(0);
+  await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
+  await expect(page).not.toHaveURL(/#/); // nothing writes a #m= link any more
 
-  // The shared link opens a read-only view of exactly those shows – for a friend, i.e. in another
-  // browser (in the own browser the same link is just «Meine Shows» again).
-  const link = decodeURIComponent(wa).replace(/^[\s\S]*(?=#m=)/, ""); // the last line of the message
-  const friend = await browser.newContext({ ...devices[isMobile ? "iPhone 13" : "Desktop Chrome"] });
-  const fp = await friend.newPage();
-  await useFixture(fp);
-  await fp.goto(`/${link}`);
-  await expect(fp.locator("#list .show")).toHaveCount(1);
-  await expect(fp.locator("#list .show .goes")).toHaveText("geht hin"); // the friend's «Ich gehe», green words
-  await expect(fp.locator("#results-live")).toHaveText(/^Geteilte Liste · 1 Show/);
-  await expect(fp.locator("body")).toHaveClass(/list-shared/);
-  await fp.click("#list-close"); // «Zurück zur Agenda» in the list-mode header
-  await expect(fp.locator("#list .show")).toHaveCount(6);
-  await friend.close();
-
-  // .ics export of the own list (the first page is still in «Meine Shows»).
-  await expect(page.locator("#mine-panel")).toBeVisible();
+  // .ics export of the own list.
   const download = page.waitForEvent("download");
-  await page.locator('#mine-panel [data-mine="ics"]').click();
+  await panel.locator('[data-mine="ics"]').click();
   expect((await download).suggestedFilename()).toBe("meine-shows.ics");
 });
 
@@ -86,7 +67,9 @@ test("the per-show calendar button downloads one .ics", async ({ page, isMobile 
   expect((await download).suggestedFilename()).toMatch(/\.ics$/);
 });
 
-test("a stale #m= link opened while in Meine Shows leaves the list mode and says so", async ({
+// A fragment navigation closes Meine Shows like Back does; the old list link then goes silent: the plain
+// agenda, no note, the m= part gone from the address bar.
+test("an old #m= link tapped while in Meine Shows goes silent: the plain list, no note", async ({
   page,
   isMobile,
 }) => {
@@ -100,28 +83,26 @@ test("a stale #m= link opened while in Meine Shows leaves the list mode and says
   await page.evaluate(() => {
     location.hash = "#m=zzzzzzzi,yyyyyyyg"; // a friend's old link, tapped in this tab
   });
-  await expect(page.locator("body")).not.toHaveClass(/list-mode/);
-  await expect(page.locator(".link-note")).toContainText("Die Shows aus diesem Link sind vorbei");
-  await expect(page.locator(".link-note")).toBeInViewport();
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming); // «hier ist alles, was kommt»
   await expect(page).not.toHaveURL(/#/);
+  await expect(page.locator("body")).not.toHaveClass(/list-mode/);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+  await expect(page.locator(".link-note")).toBeHidden();
+  await expect(page.locator("#mine-panel")).toBeHidden();
 });
 
-test("a show link that replaces a friend's list lands in the agenda without clearing the filters", async ({
+// Like any hash that arrives on the open page, what is left of the link applies; the list part does not.
+test("an old list link arriving on the open page is stripped; #mine=…&view=map opens the map", async ({
   page,
 }) => {
   await useFixture(page);
   await openList(page);
   const first = await page.locator("#list .show").first().getAttribute("data-id");
   await page.fill("#q", "Ska");
-  const ska = page.locator("#list .show").first();
-  await expect(ska).toContainText("Ska");
-  const skaId = await ska.getAttribute("data-id");
-  // The friend's list is dropped before the landing (src/App.svelte, as app.js revealFromHash did), so the search stays.
-  await page.evaluate((h) => (location.hash = h), `m=${encodeURIComponent(first)}:i`);
-  await expect(page.locator("body")).toHaveClass(/list-shared/);
-  await page.evaluate((h) => (location.hash = h), skaId);
-  await expect(page.locator(`#list .show[data-id="${skaId}"]`)).toBeVisible();
+  await expect(page).toHaveURL(/#q=Ska$/);
+  await page.evaluate((h) => (location.hash = h), `mine=${encodeURIComponent(first)}:i&view=map`);
+  await expect(page).toHaveURL(/\/#view=map$/);
+  await expect(page.locator("#map-view")).toBeVisible();
+  await expect(page.locator("#q")).toHaveValue(""); // a link arriving on the open page starts afresh
   await expect(page.locator("body")).not.toHaveClass(/list-mode/);
-  await expect(page.locator("#q")).toHaveValue("Ska");
+  await expect(page.locator(".link-note")).toBeHidden();
 });

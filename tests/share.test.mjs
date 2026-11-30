@@ -1,8 +1,12 @@
-// src/lib/share.js: one clipboard / share behaviour for every button (rows, Meine Shows, «Link zu dieser
-// Auswahl», the feed sticker). navigator and window are faked per test. Run: make test.
+// src/lib/share.js: one clipboard behaviour for every copy button (the feed's «Adresse kopieren»), and the
+// guard that sharing stays cut (owner decision 2026-11-30): navigator.share only where the plan allows it,
+// no WhatsApp link anywhere. navigator is faked per test. Run: make test.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { copyText, shareOr, waLink } from "../src/lib/share.js";
+import { readdirSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
+import { fileURLToPath } from "node:url";
+import { copyText } from "../src/lib/share.js";
 
 function withNavigator(nav, fn) {
   const desc = Object.getOwnPropertyDescriptor(globalThis, "navigator");
@@ -13,23 +17,12 @@ function withNavigator(nav, fn) {
   });
 }
 
-function withWindow(fn) {
-  const opened = [];
-  const had = "window" in globalThis;
-  const prev = globalThis.window;
-  globalThis.window = { open: (...args) => opened.push(args) };
-  return Promise.resolve(fn(opened)).finally(() => {
-    if (had) globalThis.window = prev;
-    else delete globalThis.window;
-  });
-}
-
 test("copyText: copied, denied, no clipboard, and a write that never answers", async () => {
   let written = "";
   await withNavigator({ clipboard: { writeText: async (t) => void (written = t) } }, async () => {
-    assert.equal(await copyText("https://x/#m=1"), "copied");
+    assert.equal(await copyText("https://jahgenda.ch/jahgenda.ics"), "copied");
   });
-  assert.equal(written, "https://x/#m=1");
+  assert.equal(written, "https://jahgenda.ch/jahgenda.ics");
   await withNavigator(
     { clipboard: { writeText: async () => Promise.reject(new Error("denied")) } },
     async () => {
@@ -42,34 +35,51 @@ test("copyText: copied, denied, no clipboard, and a write that never answers", a
   });
 });
 
-test("shareOr: shared, cancelled, and the WhatsApp fallback when share() fails or is missing", async () => {
-  await withWindow(async (opened) => {
-    await withNavigator({ share: async () => {} }, async () => {
-      assert.equal(await shareOr({ url: "u" }, "https://wa.me/?text=u"), "shared");
-    });
-    const abort = Object.assign(new Error("cancel"), { name: "AbortError" });
-    await withNavigator({ share: async () => Promise.reject(abort) }, async () => {
-      assert.equal(await shareOr({ url: "u" }, "https://wa.me/?text=u"), "cancelled");
-    });
-    assert.deepEqual(opened, []);
-    const denied = Object.assign(new Error("no"), { name: "NotAllowedError" });
-    await withNavigator({ share: async () => Promise.reject(denied) }, async () => {
-      assert.equal(await shareOr({ url: "u" }, "https://wa.me/?text=u"), "fallback");
-    });
-    await withNavigator({}, async () =>
-      assert.equal(await shareOr({ url: "u" }, "https://wa.me/?text=v"), "fallback"),
-    );
-    assert.deepEqual(
-      opened.map((a) => a[0]),
-      ["https://wa.me/?text=u", "https://wa.me/?text=v"],
-    );
-    assert.deepEqual(opened[0].slice(1), ["_blank", "noopener"]);
+// --- The guard (plan §0.5, A1) --------------------------------------------------------------------------
+const ROOT = fileURLToPath(new URL("..", import.meta.url));
+const TEXT = /\.(js|mjs|svelte|css|html|json|txt|md)$/;
+function textFiles(dir) {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    const p = join(dir, e.name);
+    if (e.isDirectory()) return textFiles(p);
+    return TEXT.test(e.name) ? [p] : [];
   });
+}
+// file:line for every line of the page's source that matches `re`.
+function hits(re, files) {
+  return files.flatMap((p) =>
+    readFileSync(p, "utf8")
+      .split("\n")
+      .flatMap((line, i) => (re.test(line) ? [`${relative(ROOT, p)}:${i + 1}`] : [])),
+  );
+}
+const SRC = textFiles(join(ROOT, "src"));
+
+// The show sheet's one «Teilen» (src/lib/share.js) and the per-show .ics fallback (src/lib/actions.js) may
+// call the share sheet; nothing else – no row, list or filter sharing comes back by accident.
+const SHARE_OK = new Set(["src/lib/share.js", "src/lib/actions.js"]);
+const NAVIGATOR_SHARE =
+  /\bnavigator\s*(\?\.|\.)\s*share\b|\bnavigator\s*\[\s*["'`]share["'`]\s*\]|["'`]share["'`]\s+in\s+navigator\b/;
+
+test("guard: navigator.share only in src/lib/share.js and src/lib/actions.js", () => {
+  assert.ok(SRC.length > 50, `the guard reads src/ (${SRC.length} files)`);
+  const found = hits(NAVIGATOR_SHARE, SRC).filter((h) => !SHARE_OK.has(h.replace(/:\d+$/, "")));
+  assert.deepEqual(found, [], "navigator.share outside the show sheet's «Teilen» and the .ics fallback");
+  // The pattern itself: what the cut buttons used, and what must not count.
+  for (const s of [
+    "navigator.share(data)",
+    "Boolean(navigator.share)",
+    'navigator["share"]',
+    '"share" in navigator',
+  ])
+    assert.ok(NAVIGATOR_SHARE.test(s), s);
+  for (const s of ["navigator.canShare", "share.js", "navigator.clipboard"])
+    assert.ok(!NAVIGATOR_SHARE.test(s), s);
 });
 
-test("waLink: the text, encoded", () => {
-  assert.equal(
-    waLink("Meine Shows\nhttps://x/#m=1g"),
-    "https://wa.me/?text=Meine%20Shows%0Ahttps%3A%2F%2Fx%2F%23m%3D1g",
-  );
+test("guard: no WhatsApp link anywhere in src/, index.html or public/", () => {
+  const WA = /\bwa\.me\b|api\.whatsapp\.com|\bwhatsapp:\/\//i;
+  const files = [...SRC, ...textFiles(join(ROOT, "public")), join(ROOT, "index.html")];
+  assert.deepEqual(hits(WA, files), [], "a WhatsApp link (wa.me) is back");
+  assert.ok(WA.test("https://wa.me/?text=x") && WA.test("whatsapp://send?text=x"));
 });

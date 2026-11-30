@@ -5,24 +5,20 @@
  *   star is the shortcut straight to «Ich gehe» (with the echo). Un-marking shows a toast with
  *   Rückgängig (8 s, the clock stops while it is hovered or focused).
  * - Marks live only in this browser (jahStore, key MARKS); without storage they last for the page view.
- * - The list mode: ★ in the toolbar shows only the own list, a #m=<short><g|i>,…[,von:<Name>] link shows a
- *   friend's list (old form #mine=<id>:<g|i>,… still accepted). The filters are bypassed, not cleared:
+ * - The list mode: ★ in the toolbar shows only the own list. The filters are bypassed, not cleared:
  *   search, Wo, genre, Wann and the view come back 1:1 on close (✕ «Zurück zur Agenda», Esc, Back, ★).
  *   The agenda store renders exactly the list (agenda.setListSource), the filter store sees ui.listMode.
- * - The list panel: Kalender (.ics) · Teilen · Link, and «Alle merken» for a friend's list. */
-import { flushSync, tick } from "svelte";
+ * - The list panel: Kalender (.ics). Sharing the list (#m=… links, a friend's list, «Alle merken») is cut
+ *   (2026-11-30); an old #m= link is stripped by src/components/filters/UrlState.svelte. */
+import { flushSync } from "svelte";
 import { agenda } from "./agenda.svelte.js";
-import { ui, parseHash } from "./filters.svelte.js";
+import { ui } from "./filters.svelte.js";
 import { nav } from "./history.js";
 import { install } from "./install.svelte.js";
 import { live } from "./live.svelte.js";
-import { reveal } from "./reveal.svelte.js";
 import { vevent, icsWrap } from "../lib/index.js";
-import { parseListHash, takeAllMarks } from "../lib/state-hash.js";
-import { dayShort } from "../lib/dates.js";
 import { showUrl, downloadIcs } from "../lib/actions.js";
 import { ID, byId as el, starOf } from "../lib/dom.js";
-import { copyText, shareOr, waLink } from "../lib/share.js";
 import { FLASH_MS } from "./feedback.svelte.js";
 import { t } from "../i18n/core.js";
 
@@ -63,9 +59,6 @@ export const LONG_PRESS = 500;
 
 const jah = () => (typeof window !== "undefined" ? window.jahStore : null);
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-// Write a hash without a navigation (empty = none); path and query stay as they are.
-const setHash = (h) =>
-  history.replaceState(history.state, "", `${location.pathname}${location.search}${h ? `#${h}` : ""}`);
 
 // Only well-formed entries; anything else in storage is ignored.
 function loadMarks() {
@@ -79,22 +72,17 @@ function loadMarks() {
 function createMarks() {
   let marks = $state.raw(loadMarks()); // { id: "interested" | "going" }, replaced on every change
   let mineOnly = $state(false); // ★ Meine Shows is on
-  let shared = $state.raw(null); // { id: state } from a #m=… link: the list is that one
-  let sharedBy = $state(""); // optional "von:<Name>" token in a #m= link
-  let sharedMissing = $state(0); // ids in a #m= link that no show matches any more (passed, removed)
   let undo = $state.raw(null); // { id, state, mineOnly, title } – the toast «‹Titel› entfernt»
   let starWords = $state.raw({}); // id → the feedback word next to a row's star
   const starTimers = {};
   let undoTimer = 0;
 
-  const listMode = $derived(Boolean(shared || mineOnly));
+  const listMode = $derived(mineOnly);
   const markedShows = $derived(agenda.shows.filter((s) => marks[s.id]));
-  const listMap = $derived(shared || (mineOnly ? marks : null));
+  const listMap = $derived(mineOnly ? marks : null);
   const listShows = $derived(listMap ? agenda.shows.filter((s) => listMap[s.id]) : []);
-  // Every shared show is among the own marks already: «Alle gemerkt ✓».
-  const allTaken = $derived(Boolean(shared) && Object.keys(shared).every((id) => marks[id]));
 
-  agenda.setListSource(() => (listMap ? { ids: listMap, shared: Boolean(shared) } : null));
+  agenda.setListSource(() => (listMap ? { ids: listMap } : null));
 
   function save() {
     const store = jah();
@@ -214,7 +202,7 @@ function createMarks() {
     hideUndo();
     if (!s) return;
     // The list was left because its last show went: open it again.
-    if (wasMine && !shared && !mineOnly) {
+    if (wasMine && !mineOnly) {
       mineOnly = true;
       nav.pushOverlay("mine");
     }
@@ -228,7 +216,7 @@ function createMarks() {
 
   // --- The list mode --------------------------------------------------------------------------------
   // Fold Wo/Wann away when the list comes up; their settings survive. Without popping the history entry:
-  // the list mode took it over (pushOverlay("mine")) or came from a #m= hash navigation.
+  // the list mode took it over (pushOverlay("mine")).
   function foldPanel() {
     if (ui.openPanel) nav.quietly(() => ui.setPanel(null));
   }
@@ -249,112 +237,24 @@ function createMarks() {
       () => {
         mineOnly = on;
         if (on) foldPanel();
-        else clearListHash();
       },
-      // The list actions (Kalender · Teilen · Link) and the rows come up under the bar.
+      // The list action (Kalender) and the rows come up under the bar.
       () => mineOnly && scrollToList(),
     );
     return "";
   }
 
-  // Leaving the mode by any exit: a #m= link that «Teilen» or a friend put into the address bar goes too.
-  function clearListHash() {
-    if (parseHash().mine) setHash("");
-  }
   function closeListMode() {
     if (!listMode) return;
-    if (mineOnly) nav.popOverlay(); // the ★ entry goes with the list (a #m= list came from a hash navigation)
+    nav.popOverlay(); // the ★ entry goes with the list
     ui.applyFilter(() => {
       mineOnly = false;
-      shared = null;
-      sharedBy = "";
-      sharedMissing = 0;
-      clearListHash();
     });
     const toggle = el(ID.toggleMine);
     (toggle && !toggle.hidden ? toggle : el(ID.q))?.focus({ preventScroll: true });
   }
 
-  // A friend's list (#m=…): the page switches to the list mode with exactly those shows; the friend's
-  // «going» marks show as a small chip. Nothing is written to the visitor's marks until «Alle merken».
-  function showShared(raw) {
-    const { map, by, missing } = parseListHash(raw, (token) => agenda.findShow(token));
-    const ids = Object.keys(map);
-    const wasOn = listMode;
-    if (!ids.length) {
-      // Shows pass and are removed daily: an old list link ends up here. Say so, show everything.
-      if (missing) {
-        reveal.note = "link.staleList"; // a key of src/i18n (LinkNote.svelte says it)
-        history.replaceState(history.state, "", location.pathname + location.search);
-      }
-      const leave = () => {
-        shared = null;
-        sharedBy = "";
-        sharedMissing = 0;
-        mineOnly = false; // «hier ist alles, was kommt» must be true: a Meine-Shows mode on screen goes too
-      };
-      // A list that was on screen goes; the agenda (and the note) come up under the bar.
-      if (wasOn) ui.applyFilter(leave);
-      else leave();
-      return;
-    }
-    reveal.note = "";
-    // The visitor's own link (every marked show, nothing else): that is simply «Meine Shows».
-    if (ids.length === markedShows.length && ids.every((id) => marks[id])) {
-      shared = null;
-      sharedBy = "";
-      sharedMissing = 0;
-      setHash("");
-      mineOnly = true;
-    } else {
-      shared = map;
-      sharedBy = by;
-      sharedMissing = missing;
-    }
-    if (ids.some((id) => agenda.findShow(id)?._past)) ui.setShowPast(true);
-    if (!wasOn) foldPanel();
-    flushSync();
-    tick().then(() => el(ID.listTitle)?.focus({ preventScroll: true })); // opened from a link: announce it
-  }
-
-  // «Alle merken»: never overwrites or downgrades an own mark; the friend's «Ich gehe» stays a chip.
-  function takeAll() {
-    if (!shared) return;
-    marks = takeAllMarks(marks, shared);
-    save();
-    flushSync();
-    el(ID.listTitle)?.focus({ preventScroll: true }); // the button turned into text: announce the list
-  }
-
-  // Direct links: #m=… opens a shared list; a hash without it closes a friend's list that was open.
-  function fromHash() {
-    if (agenda.loadState !== "ready") return;
-    const h = parseHash();
-    if (h.mine) return showShared(h.mine);
-    if (shared) {
-      // The #m= link left the address bar (Back, or a new link): the friend's list goes with it.
-      shared = null;
-      sharedBy = "";
-      sharedMissing = 0;
-    }
-  }
-
-  // --- Share texts and the .ics of the list -----------------------------------------------------------
-  const mineUrl = () =>
-    `${location.origin}${location.pathname}#m=` +
-    markedShows.map((s) => `${s._short}${marks[s.id][0]}`).join(",");
-  const listUrl = () => (shared ? `${location.origin}${location.pathname}${location.hash}` : mineUrl());
-  const listTitle = () => t(shared ? "mine.listTitleShared" : "mine.listTitle");
-  // The message names the shows («Fr 16.10. Rude & Rebel Ska Fest, Luzern», the first five, «+n weitere»)
-  // and ends with the link – a bare «Meine Reggae-Shows» + link told the friend nothing.
-  const listShareLines = () => {
-    const lines = listShows.slice(0, 5).map((s) => `${dayShort(s)} ${s.title}, ${s.city}`);
-    if (listShows.length > 5) lines.push(t("mine.more", { n: listShows.length - 5 }));
-    return lines;
-  };
-  const listShareText = () => `${listTitle()}\n${listShareLines().join("\n")}\n${listUrl()}`;
-  // The WhatsApp link of the list: Teilen where navigator.share is missing, and its fallback.
-  const listWaUrl = () => waLink(listShareText());
+  // --- The .ics of the list ---------------------------------------------------------------------------
   function saveListIcs() {
     downloadIcs(
       icsWrap(
@@ -362,28 +262,11 @@ function createMarks() {
           vevent(s, { url: showUrl(s), status: listMap[s.id] === "going" ? "CONFIRMED" : "TENTATIVE" }),
         ),
       ),
-      t(shared ? "mine.icsFileShared" : "mine.icsFile"),
+      t("mine.icsFile"),
     );
-  }
-  // Teilen (navigator.share) of the list; the #m= link goes into the address bar first. Not possible:
-  // the WhatsApp link opens, as for a row.
-  async function shareList() {
-    const url = listUrl();
-    if (!shared) history.replaceState(history.state, "", url);
-    const r = await shareOr(
-      { title: listTitle(), text: `${listTitle()}\n${listShareLines().join("\n")}`, url },
-      listWaUrl(),
-    );
-    return r === "shared" ? t("fb.shared") : "";
-  }
-  // Link: the #m= link is the shareable artefact – it goes to the clipboard and into the address bar.
-  async function copyListLink() {
-    const url = listUrl();
-    if (!shared) history.replaceState(history.state, "", url);
-    return (await copyText(url)) === "copied" ? t("fb.copied") : t("fb.inAddressBar");
   }
 
-  // --- Wiring: Back closes ★ Meine Shows, Esc closes the list, #m= links open a list. ------------------
+  // --- Wiring: Back closes ★ Meine Shows, Esc closes the list. -----------------------------------------
   let started = false;
   function start() {
     if (started || typeof window === "undefined") return;
@@ -398,7 +281,6 @@ function createMarks() {
         el(ID.toggleMine)?.focus({ preventScroll: true });
       },
     });
-    window.addEventListener("hashchange", fromHash);
     // Capture phase, so that the Wo/Wann panels (which own Esc while open) go first.
     document.addEventListener(
       "keydown",
@@ -408,15 +290,6 @@ function createMarks() {
       },
       true,
     );
-    $effect.root(() => {
-      // Every successful load (the first one, a retry) opens the linked list.
-      let done = false;
-      $effect(() => {
-        if (agenda.loadState !== "ready" || done) return;
-        done = true;
-        tick().then(fromHash);
-      });
-    });
   }
 
   return {
@@ -427,15 +300,6 @@ function createMarks() {
     get mineOnly() {
       return mineOnly;
     },
-    get shared() {
-      return shared;
-    },
-    get sharedBy() {
-      return sharedBy;
-    },
-    get sharedMissing() {
-      return sharedMissing;
-    },
     get listMode() {
       return listMode;
     },
@@ -444,9 +308,6 @@ function createMarks() {
     },
     get listShows() {
       return listShows;
-    },
-    get allTaken() {
-      return allTaken;
     },
     get undo() {
       return undo;
@@ -462,13 +323,7 @@ function createMarks() {
     stopUndoClock,
     toggleMine,
     closeListMode,
-    showShared,
-    takeAll,
-    listShareText,
-    listWaUrl,
     saveListIcs,
-    shareList,
-    copyListLink,
     start,
   };
 }

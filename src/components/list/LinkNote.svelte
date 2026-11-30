@@ -5,5 +5,5 @@
   import { t } from "../../i18n/i18n.svelte.js";
 </script>
 
-<!-- reveal.note is a message key (link.stale / link.staleList): it follows a language switch. -->
+<!-- reveal.note is a message key (link.stale): it follows a language switch. -->
 <p class="link-note" role="status" hidden={!reveal.note}>{reveal.note ? t(reveal.note) : ""}</p>

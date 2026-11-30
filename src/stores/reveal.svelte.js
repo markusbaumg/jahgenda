@@ -3,8 +3,8 @@
  * opened and focused; filters that hide it are cleared, a past show brings the past ones in. A stale or
  * mistyped link says so in the link note instead of silently showing everything.
  *
- * #m=… (a shared list) and #view=… belong to Meine Shows and the view switch; a filter hash (#q=…&wo=…)
- * is no show link either. */
+ * #m=… (an old list link, stripped by UrlState.svelte) and #view=… (the view switch) are no show links;
+ * a filter hash (#q=…&wo=…) is none either. */
 import { tick, untrack } from "svelte";
 import { agenda } from "./agenda.svelte.js";
 import { parseHash } from "../lib/index.js";

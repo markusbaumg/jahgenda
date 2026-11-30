@@ -22,16 +22,14 @@ test("every row action is reachable inline: icon-only 44 px targets with names",
   await expect(row.locator(".act.more")).toHaveCount(0); // nothing collapses into a sheet
   await expect(page.locator(".sheet[open]")).toHaveCount(0); // the (closed) install sheet is in the page
 
-  // Kalender (.ics) · Google · Teilen (WhatsApp without navigator.share) · Link · Infos (the show has a URL).
+  // Kalender (.ics) · Google · Infos (the show has a URL); Teilen and Link are cut (2026-11-30).
   const actions = row.locator(".actions .act");
-  await expect(actions).toHaveCount(5);
+  await expect(actions).toHaveCount(3);
   const names = await actions.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   // Each name carries the show's title (a screen reader's lists of links and buttons tell rows apart).
   for (const re of [
     /^Roots Night in Kalender speichern/,
     /^Roots Night in Google Kalender/,
-    /^Roots Night .*teilen$/,
-    /^Link zu Roots Night kopieren/,
     /^Infos zu Roots Night beim Veranstalter/,
   ])
     expect(

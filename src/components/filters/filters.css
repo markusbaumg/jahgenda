@@ -442,25 +442,23 @@
 .results-row .results-count:empty {
   display: none;
 }
-.results .linkish,
-.results-row .share-filters {
+.results .linkish {
   color: var(--muted);
 }
 @media (hover: hover) {
-  .results .linkish:hover,
-  .results-row .share-filters:hover {
+  .results .linkish:hover {
     color: var(--gold-text);
   }
 }
 .results-row .seg {
   margin-left: auto;
 }
-/* Phones: «Link zu dieser Auswahl» sits at the end of the pills line under the switch; the break before
- * that line is forced only while there are pills (or the link), so an unfiltered row stays one line high.
- * Desktop has no break – its row is nowrap (below), and a 100 % flex-basis item in a nowrap row ate the
- * whole line and squeezed the pills into a vertical column (CI screenshot, 2026-10-13). */
+/* Phones: the pills sit on their own line under the switch; the break before that line is forced only
+ * while there are pills, so an unfiltered row stays one line high. Desktop has no break – its row is
+ * nowrap (below), and a 100 % flex-basis item in a nowrap row ate the whole line and squeezed the pills
+ * into a vertical column (CI screenshot, 2026-10-13). */
 @media (max-width: 767.98px) {
-  .results-row:has(.results:not(.empty), .share-filters:not([hidden]))::after {
+  .results-row:has(.results:not(.empty))::after {
     content: "";
     order: 2;
     flex-basis: 100%;
@@ -470,20 +468,6 @@
 }
 .results-row .results {
   flex: 1 1 auto;
-}
-.results-row .share-filters {
-  order: 4;
-  position: relative;
-  font-size: var(--fs-1);
-  min-height: 24px;
-  /* The same dotted rule as «Alles zurücksetzen» right above it: muted text without it read as a caption. */
-  text-decoration: underline dotted;
-  text-underline-offset: 3px;
-}
-.results-row .share-filters::after {
-  content: ""; /* 44 px hit area on touch, like the pills */
-  position: absolute;
-  inset: -10px -4px;
 }
 /* Note pill: the «collected by AI agents» notice as a one-line disclosure. The body opens as a card under
  * the row (grid-template-rows 0fr → 1fr over --t-3), so nothing around it moves. */
@@ -1149,17 +1133,13 @@
 /* Owner feedback 2026-10-13 18:30: a tidy results row. The KI note is an icon-only pill on wide screens
  * (the sentence lives in the card and in «Über Jahgenda»), so count and view switch share one line. */
 @media (min-width: 768px) {
-  /* One line: ⓘ · count · pills · «Link zu dieser Auswahl» · view switch at the right edge. */
+  /* One line: ⓘ · count · pills · view switch at the right edge. */
   .results-row {
     flex-wrap: nowrap;
   }
   .results-row .results {
     order: 1;
     flex: 0 1 auto;
-  }
-  .results-row .share-filters {
-    order: 2;
-    white-space: nowrap;
   }
   .results-row .seg {
     order: 5;
