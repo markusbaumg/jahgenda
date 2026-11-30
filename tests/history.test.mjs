@@ -5,9 +5,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createNav } from "../src/stores/history.js";
 
-function fakeWindow() {
+// asyncBack: back() moves at once but its popstate waits for win.land() – as in a browser, where a
+// pushState can run between history.back() and its popstate.
+function fakeWindow({ asyncBack = false } = {}) {
   const listeners = {};
   const entries = [{ state: null, url: "/" }];
+  const inFlight = [];
   let i = 0;
   const win = {
     scrollY: 0,
@@ -34,10 +37,15 @@ function fakeWindow() {
       back() {
         if (i === 0) return;
         i--;
-        // The browser fires popstate asynchronously; synchronously is enough for the contract here.
-        for (const fn of listeners.popstate || []) fn({ state: entries[i].state });
+        // The browser fires popstate asynchronously; synchronously is enough for most of the contract.
+        const fire = ((st) => () => {
+          for (const fn of listeners.popstate || []) fn({ state: st });
+        })(entries[i].state);
+        if (asyncBack) inFlight.push(fire);
+        else fire();
       },
     },
+    land: () => inFlight.splice(0).forEach((fire) => fire()),
     get index() {
       return i;
     },
@@ -186,4 +194,72 @@ test("the scroll offset travels in the entry and is restored once, not under a s
   assert.equal(nav2.restoreScroll({}), true);
   assert.deepEqual(win2.scrolled, [1234]);
   assert.equal(nav2.restoreScroll({}), false); // once
+});
+
+test("a sheet stacks on Meine Shows: Back closes only the sheet, × leaves the list its own entry", () => {
+  const win = fakeWindow();
+  const nav = createNav(win);
+  nav.start();
+  let mine = true;
+  let sheet = false;
+  nav.registerOverlay("mine", { isOpen: () => mine, close: () => (mine = false), keepOnOwnEntry: true });
+  nav.registerOverlay("sheet:a", { isOpen: () => sheet, close: () => (sheet = false) });
+  nav.pushOverlay("mine");
+  sheet = true;
+  nav.pushOverlay("sheet:a", { stack: true });
+  assert.equal(win.entries.length, 3);
+  win.history.back(); // Back: the sheet goes, the list stays on its own entry
+  assert.equal(sheet, false);
+  assert.equal(mine, true);
+  assert.equal(win.index, 1);
+  sheet = true;
+  nav.pushOverlay("sheet:a", { stack: true });
+  sheet = false;
+  nav.popOverlay("sheet:a"); // ×: back onto the list's entry, which is still an overlay entry
+  assert.equal(win.index, 1);
+  assert.equal(mine, true);
+  mine = false;
+  nav.popOverlay(); // the list's «Zurück» takes its entry too: one Back now leaves
+  assert.equal(win.index, 0);
+});
+
+test("a push while our own back() is on its way waits until it has landed", () => {
+  const win = fakeWindow({ asyncBack: true });
+  const nav = createNav(win);
+  nav.start();
+  let where = true;
+  let sheet = false;
+  nav.registerOverlay("where", { isOpen: () => where, close: () => assert.fail("not a Back") });
+  nav.registerOverlay("sheet:a", { isOpen: () => sheet, close: () => (sheet = false) });
+  nav.pushOverlay("where");
+  // The «App» pill, tapped with the Wo panel open: the panel closes on the same tap, then the sheet pushes.
+  where = false;
+  nav.popOverlay();
+  sheet = true;
+  nav.pushOverlay("sheet:a", { stack: true });
+  assert.equal(win.index, 0); // nothing pushed yet: the back() would take it
+  win.land();
+  assert.equal(win.index, 1);
+  assert.deepEqual(win.history.state, { jah: 1, view: "list", overlay: "sheet:a" });
+  win.history.back(); // Back closes the sheet and stays on the page
+  win.land();
+  assert.equal(sheet, false);
+  assert.equal(win.index, 0);
+});
+
+test("a held-back push is dropped when its sheet closes before the back() lands", () => {
+  const win = fakeWindow({ asyncBack: true });
+  const nav = createNav(win);
+  nav.start();
+  let sheet = false;
+  nav.registerOverlay("sheet:a", { isOpen: () => sheet, close: () => (sheet = false) });
+  nav.pushOverlay("where");
+  nav.popOverlay();
+  sheet = true;
+  nav.pushOverlay("sheet:a", { stack: true });
+  sheet = false;
+  nav.popOverlay("sheet:a"); // its entry was never written: no second back()
+  win.land();
+  assert.equal(win.index, 0);
+  assert.equal(win.entries.length, 2); // the panel's entry, now forward – nothing new pushed
 });

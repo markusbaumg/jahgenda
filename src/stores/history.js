@@ -25,6 +25,12 @@
  * click, nav.pushView(url) / nav.replaceView(url) for the view switch and nav.pushJump(url) for a
  * calendar pill or map popup that jumps to a row in the list.
  *
+ * A panel or Meine Shows takes over the entry of an overlay that is open already (one entry for both). A
+ * sheet stacks instead – nav.pushOverlay(name, { stack: true }), nav.popOverlay(name) – so Back closes
+ * only the sheet and whatever was open under it keeps its own entry. A push while our own history.back()
+ * is still on its way (a panel closed by the same tap that opened the sheet) waits until it has landed:
+ * that back() would otherwise take the new entry instead of the old one.
+ *
  * Scroll: reload, tab restore (iOS evicts tabs freely) and Back from log.html. Left to the browser, the
  * scroll offset is restored into the skeleton page (clamped to its bottom, footer in view) and scroll
  * anchoring then keeps the footer in view while the list is inserted above it – the visitor lands in April.
@@ -39,6 +45,7 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
   let viewOf = () => "list";
   let overlayEntry = false; // the current entry is one we pushed for an overlay
   let pendingBack = 0; // history.back() calls of our own: their popstate must not close what opened since
+  let waiting = []; // { name, stack }: pushes held back until our own back() has landed
   let fromHistory = false; // closing because the visitor went back, not by ×/Esc/outside click
   let savedScrollY = 0;
   let started = false;
@@ -61,7 +68,11 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
   function onPop(e) {
     if (pendingBack > 0) {
       pendingBack--;
+      // Landed on the entry of an overlay still open (Meine Shows under a sheet that closed) or a plain one.
+      const under = e.state && e.state.jah && e.state.overlay && overlays.get(e.state.overlay);
+      overlayEntry = Boolean(under && under.isOpen());
       for (const fn of hooks.ownBack) fn();
+      if (!pendingBack) flushWaiting();
       return;
     }
     const st = e.state && e.state.jah ? e.state : null;
@@ -83,6 +94,25 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
     // show or list link is left for the hashchange that follows instead of being written over.
     if (!st && hooks.foreign.some((fn) => fn() === true)) return;
     for (const fn of hooks.settle) fn();
+  }
+
+  function pushOverlay(name, { stack = false } = {}) {
+    if (pendingBack > 0) {
+      waiting.push({ name, stack });
+      return;
+    }
+    if (overlayEntry && !stack) h().replaceState(state({ overlay: name }), "");
+    else h().pushState(state({ overlay: name }), "");
+    overlayEntry = true;
+  }
+  // The held-back pushes, for the overlays still open (one that closed in the meantime needs no entry).
+  function flushWaiting() {
+    const due = waiting;
+    waiting = [];
+    for (const { name, stack } of due) {
+      const o = overlays.get(name);
+      if (!o || o.isOpen()) pushOverlay(name, { stack });
+    }
   }
 
   return {
@@ -134,14 +164,15 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
         fromHistory = was;
       }
     },
-    /** An overlay opened: one entry (an open overlay's entry is taken over). */
-    pushOverlay(name) {
-      if (overlayEntry) h().replaceState(state({ overlay: name }), "");
-      else h().pushState(state({ overlay: name }), "");
-      overlayEntry = true;
-    },
-    /** An overlay closed by ×, Escape or a click outside: its entry goes too (one Back then leaves). */
-    popOverlay() {
+    /** An overlay opened: one entry (an open overlay's entry is taken over; with stack: a new one on top). */
+    pushOverlay,
+    /** An overlay closed by ×, Escape or a click outside: its entry goes too (one Back then leaves). With
+     * the name: an entry still waiting to be pushed is simply dropped. */
+    popOverlay(name) {
+      if (name !== undefined && waiting.some((w) => w.name === name)) {
+        waiting = waiting.filter((w) => w.name !== name);
+        return;
+      }
       if (fromHistory || !overlayEntry) return;
       overlayEntry = false;
       pendingBack++;

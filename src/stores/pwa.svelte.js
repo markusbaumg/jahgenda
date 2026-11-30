@@ -1,10 +1,7 @@
 /* The PWA store (story #33 M7, ported from public/pwa.js): the service-worker registration and the
- * «Neue Version» state the update toast renders. The install nudge is a callout of its own
- * (src/components/callout/nudges.svelte.js, M6).
+ * «Neue Version» state the update toast renders. Installing is src/stores/install.svelte.js (S1).
  * The worker itself is src/sw.js (vite-plugin-pwa builds it into dist/sw.js). Kept apart from the agenda
  * store so the agenda works without it. */
-
-import { callout } from "./callout.svelte.js";
 
 const isLocal = () => ["localhost", "127.0.0.1"].includes(location.hostname);
 
@@ -33,8 +30,6 @@ function createPwa() {
           sw.addEventListener("statechange", () => {
             // A new worker is installed while an old one controls the page → offer a reload.
             if (sw.state === "installed" && navigator.serviceWorker.controller) {
-              // One thing at the bottom edge at a time: a visible callout (install nudge …) makes way.
-              callout.hide();
               update = reg;
             }
           });

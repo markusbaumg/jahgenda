@@ -20,8 +20,7 @@
   justify-content: space-between;
   gap: 6px 16px;
   padding-top: 14px;
-  /* --callout-h: height of the visible callout (stores/callout.svelte.js), so the bar is never hidden behind it. */
-  padding-bottom: calc(14px + var(--callout-h, 0px));
+  padding-bottom: 14px;
   font-size: 0.82rem;
 }
 .foot-bar-inner p {
@@ -32,14 +31,20 @@
 .foot-links {
   line-height: 1.6;
 }
-.foot-links a {
+.foot-links a,
+.foot-links .linkish {
   display: inline-block;
   padding: 8px 4px;
   margin: -8px -4px;
   color: var(--muted);
 }
+/* «Kalender abonnieren:» (SubscribeLinks.svelte) leads its three links on a line of their own. */
+.foot-sub {
+  flex-basis: 100%;
+}
 @media (hover: hover) {
-  .foot-links a:hover {
+  .foot-links a:hover,
+  .foot-links .linkish:hover {
     color: var(--gold);
   }
 }

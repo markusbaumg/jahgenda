@@ -1,4 +1,4 @@
-/* Header (src/components/Header.svelte): lockup, tagline, slogan, notice. */
+/* Header (src/components/Header.svelte): lockup, «App» pill, tagline, slogan, notice. */
 .head {
   padding-top: var(--s-6);
   padding-bottom: var(--s-5);
@@ -7,6 +7,51 @@
 @media (display-mode: standalone) {
   .head {
     padding-bottom: max(0px, calc(24px - env(safe-area-inset-top, 0px)));
+  }
+}
+/* The first row: the lockup, and on the right the «App» pill (only where the app can be installed). It
+ * wraps under the lockup when the two do not fit side by side (200 % text). */
+.head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-1) var(--s-3);
+}
+.app-pill {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap); /* a 44 px target around the smaller pill */
+  margin-left: auto;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.app-pill-face {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--gold);
+  border-radius: var(--r-pill);
+}
+.app-pill:focus-visible {
+  outline: none;
+}
+.app-pill:focus-visible .app-pill-face {
+  box-shadow: var(--ring);
+}
+@media (hover: hover) {
+  .app-pill:hover .app-pill-face {
+    color: var(--on-gold);
+    background: var(--gold);
   }
 }
 /* Lockup: mark + JAHGENDA in the display face, «Jah» cream / «genda» gold, one unbreakable word.

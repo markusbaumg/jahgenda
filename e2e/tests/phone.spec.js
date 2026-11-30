@@ -20,7 +20,7 @@ const size = async (locator) => {
 test("every row action is reachable inline: icon-only 44 px targets with names", async ({ page }) => {
   const row = page.locator("#list .show").first();
   await expect(row.locator(".act.more")).toHaveCount(0); // nothing collapses into a sheet
-  await expect(page.locator(".sheet")).toHaveCount(0);
+  await expect(page.locator(".sheet[open]")).toHaveCount(0); // the (closed) install sheet is in the page
 
   // Kalender (.ics) · Google · Teilen (WhatsApp without navigator.share) · Link · Infos (the show has a URL).
   const actions = row.locator(".actions .act");

@@ -1,6 +1,5 @@
-/* Update toast (src/components/pwa/UpdateToast.svelte); the install nudge is a callout
- * (src/components/callout/Callout.svelte). */
-/* Update toast (src/components/pwa/UpdateToast.svelte); the install nudge is a callout (src/components/callout/Callout.svelte). */
+/* PWA (src/components/pwa/): the update toast (UpdateToast.svelte), the install sheet's content and its
+ * «Jederzeit wieder» toast (InstallSheet.svelte; the sheet itself is src/components/sheet/sheet.css). */
 .toast {
   position: fixed;
   left: 50%;
@@ -34,4 +33,82 @@
   border-radius: 999px;
   padding: 5px 12px;
   cursor: pointer;
+}
+/* «Jederzeit wieder: oben auf «App» tippen.» – may wrap at large text instead of running off the screen. */
+.install-toast {
+  /* --toast-h: a visible update toast (UpdateToast.svelte) keeps the bottom edge; this one docks above. */
+  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--toast-h, 0px));
+  border-radius: var(--r-3);
+}
+
+/* The install sheet's content: a lead, the steps as a numbered list (①②③ drawn by a counter, read as
+ * a list), muted notes under a step, the tip. */
+.install p {
+  margin: 0 0 var(--s-3);
+}
+.install-lead {
+  color: var(--muted);
+}
+.install-steps {
+  counter-reset: step;
+  list-style: none;
+  margin: 0 0 var(--s-3);
+  padding: 0;
+}
+.install-steps li {
+  counter-increment: step;
+  position: relative;
+  margin: 0 0 var(--s-3);
+  padding-left: 2.1em;
+}
+.install-steps li::before {
+  content: counter(step);
+  position: absolute;
+  left: 0;
+  top: 0.05em;
+  display: grid;
+  place-items: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 50%;
+  font-size: 0.85em;
+  font-weight: 800;
+  color: var(--on-gold);
+  background: var(--gold);
+}
+.install-note {
+  display: block;
+  margin-top: 2px;
+  font-size: var(--fs-2);
+  color: var(--muted);
+}
+.install-tip {
+  font-size: var(--fs-2);
+  color: var(--muted);
+}
+.install-link {
+  padding: var(--s-2) var(--s-3);
+  font-size: var(--fs-2);
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r-2);
+}
+/* The icons inside a step sit on the text line, at the text's size. */
+.install .glyph {
+  display: inline-block;
+  width: 1.1em;
+  height: 1.1em;
+  vertical-align: -0.2em;
+  color: var(--text);
+}
+.install .glyph-text {
+  width: auto;
+  height: auto;
+  padding: 0 0.15em;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  vertical-align: 0;
 }

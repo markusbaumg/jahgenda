@@ -14,7 +14,7 @@ import { flushSync, tick } from "svelte";
 import { agenda } from "./agenda.svelte.js";
 import { ui, parseHash } from "./filters.svelte.js";
 import { nav } from "./history.js";
-import { callout } from "./callout.svelte.js";
+import { install } from "./install.svelte.js";
 import { live } from "./live.svelte.js";
 import { reveal } from "./reveal.svelte.js";
 import { vevent, icsWrap } from "../lib/index.js";
@@ -162,6 +162,7 @@ function createMarks() {
     else {
       setMark(s, "interested");
       flashStar(s.id, t("mark.marked"));
+      install.trigger(); // the first ★ of a visit may bring the install sheet (PLAN §5.6)
     }
   }
   // A pressed segment stays pressed: the toggle never un-marks (that is the star's job).
@@ -175,6 +176,7 @@ function createMarks() {
     if (marks[s.id] === "going") return;
     setMark(s, "going");
     flashStar(s.id, t("row.going"));
+    install.trigger();
   }
 
   // --- Undo toast «‹Titel› entfernt · Rückgängig» (WCAG 2.2.1: the clock stops while the toast is hovered
@@ -186,7 +188,6 @@ function createMarks() {
     undo = { id: s.id, state, mineOnly, title: s.title };
     setMark(s, "");
     flashStar(s.id, t("mark.removed"));
-    callout.suspend(); // one thing at the bottom edge at a time (the nudge comes back later)
     undoClock();
   }
   function undoClock() {

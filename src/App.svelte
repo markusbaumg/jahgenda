@@ -16,18 +16,18 @@
   // M2: the stale-link note, the feedback words and the deep links #<short>.
   import LinkNote from "./components/list/LinkNote.svelte";
   import { initReveal } from "./stores/reveal.svelte.js";
-  // M7: the service worker and the «Neue Version» toast (the install nudge is a callout, M6).
+  // M7: the service worker and the «Neue Version» toast; S1: the install sheet («App» in the header).
   import UpdateToast from "./components/pwa/UpdateToast.svelte";
+  import InstallSheet from "./components/pwa/InstallSheet.svelte";
   import { pwa } from "./stores/pwa.svelte.js";
+  import { install } from "./stores/install.svelte.js";
 
   // M4: the calendar and the map (the view switch itself sits in the results row, M1).
   import Calendar from "./components/views/Calendar.svelte";
   import MapView from "./components/views/MapView.svelte";
   import { views } from "./stores/views.svelte.js";
-  // M6: callouts, the Back button and scroll restoration, live regions.
+  // M6: the Back button and scroll restoration, live regions.
   import { tick } from "svelte";
-  import Callout from "./components/callout/Callout.svelte";
-  import { startNudges } from "./components/callout/nudges.svelte.js";
   import { quietScroll } from "./lib/scroll.js";
   import { nav } from "./stores/history.js";
   import { live } from "./stores/live.svelte.js";
@@ -47,7 +47,7 @@
   // Rows & deep links (M2): #<short> lands on the row.
   initReveal();
   views.start();
-  startNudges();
+  install.start();
   pwa.start();
 
   const hasRows = $derived(agenda.loadState === "ready" && agenda.visible.length > 0);
@@ -113,11 +113,9 @@
   <PastFoot />
 </main>
 
-<!-- The sticker sits right before the footer: a keyboard user reaches it a few Tabs after the list. -->
-<Callout />
-
 <Footer />
 
 <div class="stripe bottom" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <UpdateToast />
+<InstallSheet />
