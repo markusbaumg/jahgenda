@@ -1,21 +1,12 @@
-/* The button actions of a row (§3.6): Kalender (.ics), Teilen (navigator.share, else WhatsApp) and Link.
- * Google, Tickets, Infos and SBB are plain links. Ported from app.js runAction(); each action resolves to
- * the feedback word the row flashes next to the icon ("" = say nothing). The calendar, the map and the
- * Meine-Shows store reuse them, so they live in src/lib (no component code; stores never import components). */
-import { icsFor, dateText } from "./index.js";
+/* The button actions of a row (§3.6): Kalender (.ics); Google, Tickets, Infos and SBB are plain links.
+ * Ported from app.js runAction(); an action resolves to the feedback word the row flashes next to the icon
+ * ("" = say nothing). The calendar, the map and the Meine-Shows store reuse them, so they live in src/lib
+ * (no component code; stores never import components). Teilen and Link are cut (2026-11-30). */
+import { icsFor } from "./index.js";
 import { t } from "../i18n/core.js";
-import { copyText, shareOr, waLink } from "./share.js";
 
-// The page link of a show: the short per-show hash (#k3f9zq), the contract of every shared link.
+// The page link of a show: the short per-show hash (#k3f9zq) that .ics entries and Google links carry.
 export const showUrl = (s) => `${location.origin}${location.pathname}#${s._short}`;
-
-const shareText = (s) =>
-  s._end
-    ? `${s.title} – ${dateText(s)} · ${s.venue}, ${s.city}` +
-      `${s.acts.length ? `\n${t("share.with", { acts: s.acts.slice(0, 4).join(", ") })}${s.acts.length > 4 ? ` +${s.acts.length - 4}` : ""}` : ""}\n${showUrl(s)}`
-    : `${s.title} – ${dateText(s)}${s.time ? ` ${s.time}` : ""} · ${s.venue}, ${s.city}\n${showUrl(s)}`;
-
-export const waUrl = (s) => waLink(shareText(s));
 
 // Hand a text to the browser as a file download (an .ics for one show or for Meine Shows).
 export function downloadIcs(text, name) {
@@ -32,17 +23,4 @@ export function downloadIcs(text, name) {
 export function saveIcs(s) {
   downloadIcs(icsFor(s, { url: showUrl(s) }), `${s.id}.ics`);
   return t("fb.saved");
-}
-
-// Cancelled: nothing to say. Not possible here: the WhatsApp link opens, like everywhere without share().
-export async function shareShow(s) {
-  const r = await shareOr({ title: s.title, text: shareText(s).split("\n")[0], url: showUrl(s) }, waUrl(s));
-  return r === "shared" ? t("fb.shared") : "";
-}
-
-// The show's short hash goes into the address bar (no navigation, no hashchange) and the link to the
-// clipboard; without clipboard access the address bar is where the link is.
-export async function copyLink(s) {
-  history.replaceState(history.state, "", `#${s._short}`);
-  return (await copyText(showUrl(s))) === "copied" ? t("fb.copied") : t("fb.inAddressBar");
 }

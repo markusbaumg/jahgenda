@@ -1,6 +1,6 @@
-// The filter and list state in the URL hash (src/lib/state-hash.js), the pure half of the filter and
-// marks stores: quick picks on a fixed clock, every filter dimension through hash and back, and the
-// #m= list links a friend sends. Run: make test (node --test).
+// The filter state in the URL hash (src/lib/state-hash.js), the pure half of the filter store: quick picks
+// on a fixed clock and every filter dimension through hash and back. An old list link (#m=…) is no state
+// hash (src/lib/hash.js dropListLink strips it, tests/lib.test.mjs). Run: make test (node --test).
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -8,8 +8,6 @@ import {
   isStateHash,
   encodeFilters,
   decodeFilters,
-  parseListHash,
-  takeAllMarks,
   QUICK_KINDS,
   Q_MAX,
 } from "../src/lib/state-hash.js";
@@ -113,38 +111,4 @@ test("decodeFilters drops what the page does not know and caps the search", () =
   assert.equal(decodeFilters("#past=yes", KNOWN).past, false);
   assert.equal(decodeFilters("#m=abc1234g", KNOWN), null);
   assert.equal(decodeFilters("#abc1234", KNOWN), null);
-});
-
-const SHOWS = {
-  abc1234: { id: "2026-10-16-a" },
-  def5678: { id: "2026-10-17-b" },
-  "2026-11-01-c": { id: "2026-11-01-c" },
-};
-const find = (t) => SHOWS[t];
-
-test("parseListHash: <short><g|i> tokens, the von: name, gone shows counted", () => {
-  assert.deepEqual(parseListHash("abc1234g,def5678i,zzzzzzzi,von:Seraina%20%F0%9F%8E%B6", find), {
-    map: { "2026-10-16-a": "going", "2026-10-17-b": "interested" },
-    by: "Seraina 🎶",
-    missing: 1,
-  });
-});
-
-test("parseListHash: the old id:state form, odd suffixes, bad escapes and empty parts", () => {
-  const r = parseListHash("2026-11-01-c:g,abc1234x,,def5678,%E0%A4%A", find);
-  // «abc1234x»: an unknown state letter means interested; «def5678» without a letter is token «def567»
-  // (the last character is always the state), so it no longer matches; «%E0%A4%A» must not throw.
-  assert.deepEqual(r.map, { "2026-11-01-c": "going", "2026-10-16-a": "interested" });
-  assert.equal(r.missing, 2);
-  assert.equal(r.by, "");
-  assert.equal(parseListHash(`von:${"n".repeat(60)}`, find).by.length, 40); // the name is capped
-  assert.deepEqual(parseListHash("", find), { map: {}, by: "", missing: 0 });
-});
-
-test("takeAllMarks never overwrites or downgrades an own mark, nor copies the friend's «going»", () => {
-  const own = { a: "going", b: "interested" };
-  const friend = { a: "interested", b: "going", c: "going" };
-  assert.deepEqual(takeAllMarks(own, friend), { a: "going", b: "interested", c: "interested" });
-  assert.deepEqual(own, { a: "going", b: "interested" }); // a new object, the old one untouched
-  assert.deepEqual(takeAllMarks(own, null), own);
 });

@@ -1,13 +1,12 @@
 <script>
   /* The results row under the bar: the «KI-gesammelt» note pill (a <details> that opens as a card), the
    * active filters as removable gold pills (#results, also the focus fallback after a change, §5), the
-   * count where the list begins, the view switch and «Link zu dieser Auswahl». Ported from index.html and
-   * app.js (renderPills, the note pill, the share-filters handler). */
+   * count where the list begins and the view switch. Ported from index.html and app.js (renderPills, the
+   * note pill). «Link zu dieser Auswahl» is cut (2026-11-30): the filter hash stays invisible plumbing. */
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui, nShows } from "../../stores/filters.svelte.js";
   import ViewSwitch from "./ViewSwitch.svelte";
   import { t } from "../../i18n/i18n.svelte.js";
-  import { copyText } from "../../lib/share.js";
 
   const dims = $derived(ui.dims);
   const count = $derived(
@@ -54,17 +53,6 @@
     const bar = document.getElementById("filters");
     if (note && note.open && bar && note.getBoundingClientRect().top < bar.getBoundingClientRect().bottom)
       closeNote();
-  }
-
-  // «Link zu dieser Auswahl»: the address bar already holds it – into the clipboard it goes.
-  // (Message keys: the label follows a language switch.)
-  let shareLabel = $state("share.filters");
-  let shareTimer = 0;
-  async function share() {
-    ui.syncFilterHash();
-    shareLabel = (await copyText(location.href)) === "copied" ? "fb.copied" : "fb.inAddressBar";
-    clearTimeout(shareTimer);
-    shareTimer = setTimeout(() => (shareLabel = "share.filters"), 1500);
   }
 </script>
 
@@ -123,14 +111,4 @@
   <!-- The count where the list begins (the full line with the span sits in the footer bar). -->
   <span id="results-count" class="results-count" aria-hidden="true">{count}</span>
   <ViewSwitch />
-  <button
-    type="button"
-    id="share-filters"
-    class="linkish share-filters"
-    title={t("share.filtersTitle")}
-    hidden={!agenda.filtered || ui.listMode || agenda.loadState !== "ready"}
-    onclick={share}
-  >
-    <span>{t(shareLabel)}</span>
-  </button>
 </div>

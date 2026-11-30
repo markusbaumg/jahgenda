@@ -1,8 +1,9 @@
 // Loading, error and deep-link states: a filter tap never replaces the skeleton or the error with a
 // false «Noch nichts im Kalender», the error offers a retry, the empty state comes into view when
-// filtering while scrolled, a shared show lands under the bar (not behind it) and stale links say so.
+// filtering while scrolled, a shared show lands under the bar (not behind it), stale show links say so and
+// old list links (#m=…, sharing is cut) go silent.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList } = require("./helpers");
+const { FIXTURE, useFixture, openList, watchErrors } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
 test("typing while the data loads keeps the skeleton; a 500 shows an error with a retry", async ({
@@ -83,15 +84,39 @@ test("a link to a show that is gone says so instead of silently showing everythi
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
   await expect(page.locator(".link-note")).toContainText("nicht mehr in der Agenda");
   await expect(page).not.toHaveURL(/#/);
+});
 
+// Sharing is cut (2026-11-30): a list link from before opens the plain view – no list mode, no «Geteilte
+// Liste», no note, no console error – and its m= / mine= part leaves the address bar. Each is a fresh load.
+test("old list links go silent: #m=<known>, #m=<unknown>, #mine=<id>:g and #m=…&view=map", async ({
+  page,
+  baseURL,
+}) => {
+  await useFixture(page);
+  const errors = watchErrors(page, baseURL);
+  await openList(page);
   const id = await page.locator("#list .show").first().getAttribute("data-id");
-  await page.goto(`/#m=${shortId(id)}i,zzzzzzzi`); // one known, one unknown
-  await expect(page.locator("#list .show")).toHaveCount(1);
-  await expect(page.locator("#mine-panel .mine-note")).toContainText("1 Show aus dem Link ist vorbei");
-
-  await page.goto("/#m=zzzzzzzi,yyyyyyyg");
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
-  await expect(page.locator(".link-note")).toContainText("Die Shows aus diesem Link sind vorbei");
+  for (const [hash, view] of [
+    [`#m=${shortId(id)}g`, "list"], // a known show
+    ["#m=zzzzzzzi,yyyyyyyg,von:Kusi", "list"], // shows that are gone
+    [`#mine=${encodeURIComponent(id)}:g`, "list"], // the oldest form
+    [`#m=${shortId(id)}i&view=map`, "map"],
+  ]) {
+    await page.goto("about:blank");
+    await page.goto(`/${hash}`);
+    if (view === "map") {
+      await expect(page.locator("#map-view")).toBeVisible();
+      await expect(page).toHaveURL(/\/#view=map$/);
+    } else {
+      await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+      await expect(page).not.toHaveURL(/#/);
+    }
+    await expect(page.locator("body"), hash).not.toHaveClass(/list-mode/);
+    await expect(page.locator(".link-note"), hash).toBeHidden();
+    await expect(page.locator("#mine-panel"), hash).toBeHidden();
+    await expect(page.locator("#list-head"), hash).toBeHidden();
+  }
+  expect(errors).toEqual([]);
 });
 
 test("the error's «Nochmals versuchen» is on screen without scrolling – also at 320×568 and in landscape", async ({

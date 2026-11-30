@@ -9,13 +9,13 @@
   import { ABROAD, regionName, cantonLabel } from "../lib/regions.js";
   import { createFlasher } from "../stores/feedback.svelte.js";
   import { highlighted } from "../stores/reveal.svelte.js";
-  import { showUrl as linkOf, waUrl as waOf, saveIcs, shareShow, copyLink } from "../lib/actions.js";
+  import { showUrl as linkOf, saveIcs } from "../lib/actions.js";
   // Line-up block (festival-spec.md §3.1): with more than 5 acts (festival or not) the acts line shows
   // the first 4 and Lineup.svelte holds the rest. A festival without acts says «Line-up folgt».
   import Lineup from "./festival/Lineup.svelte";
   import { LINEUP_PREVIEW, LINEUP_FROM, dayCount } from "../lib/festival.js";
 
-  // Meine Shows (M3): the star, the state toggle and the friend's «geht hin» come from the marks store.
+  // Meine Shows (M3): the star and the state toggle come from the marks store.
   import { mine, MARK_LABEL, MARK_TITLE, LONG_PRESS } from "../stores/marks.svelte.js";
   import { t } from "../i18n/i18n.svelte.js";
 
@@ -30,7 +30,6 @@
   const q = $derived(agenda.filters.q.trim().toLowerCase());
   const here = $derived(agenda.here);
   const mark = $derived(mine.mark(s.id));
-  const shared = $derived(mine.shared);
   const starWord = $derived(mine.starWord(s.id));
   // Genres are muted words at the end of the meta line; the active genre chip is not repeated.
   const genreWords = $derived(
@@ -56,14 +55,12 @@
   const km = $derived(here && hasGeo ? formatKm(distanceKm(here, s)) : "");
   const sbb = $derived(sbbUrl(s, agenda.homeCity));
   const showUrl = () => linkOf(s);
-  const waUrl = () => waOf(s);
-  const canShare = typeof navigator !== "undefined" && Boolean(navigator.share);
   const isHighlighted = $derived(highlighted() === s.id);
 
   // Feedback words next to the icons (§3.6): { act: word } for 1.2 s, plus the live region.
   const { flashes, flash } = createFlasher();
-  // Kalender (.ics) · Teilen · Link: each resolves to the word the button says afterwards.
-  const ACTIONS = { cal: saveIcs, share: shareShow, link: copyLink };
+  // Kalender (.ics): resolves to the word the button says afterwards.
+  const ACTIONS = { cal: saveIcs };
   async function act(name) {
     flash(name, await ACTIONS[name](s));
   }
@@ -157,10 +154,9 @@
 {/snippet}
 
 <li
-  class="show{s._past ? ' past' : ''}{s._end ? ' festival' : ''}{mark ? ` ${mark}` : ''}{shared &&
-  shared[s.id]
-    ? ' shared-row'
-    : ''}{index < 10 ? ' enter' : ''}{isHighlighted ? ' highlight' : ''}"
+  class="show{s._past ? ' past' : ''}{s._end ? ' festival' : ''}{mark ? ` ${mark}` : ''}{index < 10
+    ? ' enter'
+    : ''}{isHighlighted ? ' highlight' : ''}"
   id={s.id}
   data-id={s.id}
   style="--i: {Math.min(index, 9)}"
@@ -228,7 +224,6 @@
     >
   </div>
   <div class="foot-row">
-    {#if shared && shared[s.id] === "going"}<span class="goes"><Icon name="star" />{t("row.goes")}</span>{/if}
     <div class="mark-slot">
       {#if mark}
         <!-- The state toggle of a marked row (§5): a role="group" of two aria-pressed buttons with visible
@@ -254,10 +249,10 @@
         </div>
       {/if}
     </div>
-    <!-- The actions line of a row (§3.6): Kalender (.ics) · Google · Teilen · Link, plus «Tickets ↗» and
-         «Infos ↗» when the show has those URLs. Every accessible name carries the show's title, so a screen
-         reader's list of links and buttons can tell the rows apart («Tickets für Roots Night kaufen …»). Teilen is navigator.share where it exists; elsewhere it
-         stays the WhatsApp link, so WhatsApp never disappears for anyone. -->
+    <!-- The actions line of a row (§3.6): Kalender (.ics) · Google, plus «Tickets ↗» and «Infos ↗» when
+         the show has those URLs. Every accessible name carries the show's title, so a screen reader's list
+         of links and buttons can tell the rows apart («Tickets für Roots Night kaufen …»). Teilen and Link
+         are cut (2026-11-30). -->
     <div class="actions">
       <button
         type="button"
@@ -274,29 +269,6 @@
         rel="noopener"
         aria-label={t("row.googleAria", { title: s.title })}
         title={t("row.googleTitle")}><Icon name="gcal" /><span class="lbl">{t("row.google")}</span></a
-      >{#if canShare}<button
-          type="button"
-          class="act{flashes.share ? ' fb-on' : ''}"
-          data-act="share"
-          onclick={() => act("share")}
-          aria-label={t("row.shareAria", { title: s.title })}
-          title={t("row.shareTitle")}
-          ><Icon name="share" /><span class="lbl">{t("row.share")}</span>{@render fbWord("share")}</button
-        >{:else}<a
-          class="act"
-          href={waUrl()}
-          target="_blank"
-          rel="noopener"
-          aria-label={t("row.waAria", { title: s.title })}
-          title={t("row.wa")}><Icon name="wa" /><span class="lbl">{t("row.share")}</span></a
-        >{/if}<button
-        type="button"
-        class="act{flashes.link ? ' fb-on' : ''}"
-        data-act="link"
-        onclick={() => act("link")}
-        aria-label={t("row.linkAria", { title: s.title })}
-        title={t("row.linkTitle")}
-        ><Icon name="link" /><span class="lbl">{t("row.link")}</span>{@render fbWord("link")}</button
       >{#if tickets}<a
           class="act tickets"
           href={tickets}

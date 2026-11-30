@@ -23,7 +23,7 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - festivals as one multi-day entry (card with line-up by day, «läuft» while it runs)
 - filters by canton (click a coat of arms to filter) and genre, full-text search
 - genre chips per show, acts line for multi-band bills, canton coats of arms / country flags
-- "In Kalender" (.ics), WhatsApp share and direct link per show; nearest-show hint from your location
+- "In Kalender" (.ics) and Google Calendar per show; nearest-show hint from your location
 - installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
   the exact steps for that browser comes once on the first visit – after the first ★ – and the «App» pill in
   the header opens it any time)
@@ -59,9 +59,9 @@ src/stores/agenda.svelte.js            The reactive store: shows + derived field
 src/stores/filters.svelte.js           Filter UI state: open panel, view, Wann range, position, active-filter pills, the URL hash.
 src/components/filters/                The filter bar (search, Wo / Wann toggles, genre chips, panels), results row, empty state, past footer, URL / history glue.
 src/stores/reveal.svelte.js            Deep links #<short>: scroll under the bar, highlight, stale-link note.
-src/stores/feedback.svelte.js          Feedback words of the row actions («Kopiert» …) for 1.2 s; announced through live.svelte.js.
+src/stores/feedback.svelte.js          Feedback words of the row actions («Gespeichert» …) for 1.2 s; announced through live.svelte.js.
 src/components/list/                   The stale-link note (LinkNote) and the list styles.
-src/stores/marks.svelte.js             Meine Shows: marks (jahStore), star / state / undo, list mode, #m= links, list share + .ics.
+src/stores/marks.svelte.js             Meine Shows: marks (jahStore), star / state / undo, list mode, list .ics.
 src/components/mine/                   ★ toolbar toggle, list head («Zurück zur Agenda»), list panel, undo toast.
 src/stores/views.svelte.js             Kalender / Karte state on top of ui.view: calendar month/day, list mode, pill/popup jumps.
 src/components/views/                  Calendar (month grid, day list), MapView (Leaflet on demand, pins, clusters).
@@ -77,12 +77,12 @@ src/lib/dates.js / regions.js          … the formatters (in the page language)
 src/lib/search.js                      … search folding, aliases, the haystack per show.
 src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
 src/lib/festival.js                    … festival rules: day count, calendar days, ghost months, line-up by day / «Tag offen».
-src/lib/actions.js                     … the row actions (.ics, Teilen, Link) – rows and the Meine-Shows store use them.
+src/lib/actions.js                     … the row actions (.ics, the show link) – rows and the Meine-Shows store use them.
 src/lib/scroll.js                      … scrolls the page makes itself (deep links, view switches, a calendar day).
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, star echo); a contract test checks components render them.
-src/lib/share.js                       … copy to the clipboard (1 s timeout) and navigator.share with the WhatsApp fallback, for every copy/share button.
-src/lib/state-hash.js                  … the pure half of the filter / list stores: quick picks, the #q=…&wann=… hash, #m= list links.
+src/lib/share.js                       … copy to the clipboard (1 s timeout), for every copy button (sharing is cut; a test guards it).
+src/lib/state-hash.js                  … the pure half of the filter store: quick picks, the #q=…&wann=… hash.
 src/lib/load.js                        … the one fetch helper (data/*.json paths, raw.githubusercontent.com) for the agenda and the Mischpult.
 src/lib/health.js / drops.js           … Mischpult: the watchdog verdict (mirrors check_freshness.py), the dropped-candidate dedupe
                                        and the «Gehört rein» issue link.
@@ -149,8 +149,8 @@ Search (band, club, town — accents, umlauts and the spoken short names fold: g
 one genre chip (order and labels from `data/genres.json`; the count on every chip is what a tap on it yields
 under the other filters), and two dropdown panels hanging from the sticky toolbar — only one is open at a
 time, closed with ×, Escape, the button, a tap outside or the Back button. The active filters live in the
-URL hash (`#q=…&g=ska&f=festival&wo=ZH,BE&r=25&wann=weekend`), so a filtered view survives a reload, can be
-bookmarked and sent with «Link zu dieser Auswahl»:
+URL hash (`#q=…&g=ska&f=festival&wo=ZH,BE&r=25&wann=weekend`), so a filtered view survives a reload and can be
+bookmarked (there is no share button for it):
 
 - **Wo** — cantons are multi-select chips with counts, grouped Deutschschweiz · Romandie · Ticino · Grenznah
   (D/F/I/A/FL), cantons without an upcoming show left out; the canton badge in a row toggles the same filter.
@@ -167,8 +167,9 @@ bookmarked and sent with «Link zu dieser Auswahl»:
 Every active filter is a removable gold pill under the results row («Dub ✕ · Bern ✕ · Dieses Wochenende ✕»,
 «Alles zurücksetzen» from two on). When nothing matches, the empty state names the cause («Kein Dub im
 Tessin») and offers each removal with what it yields, the richest first. Links: `#<short hash>` (a show),
-`#m=…` (a shared list) and `#view=calendar|map` — combinable with `&`, parsed by one `parseHash()`; a stale
-show link says that the show is gone instead of silently showing everything. After every re-render the
+`#view=calendar|map` and an old list link `#m=…` / `#mine=…` — combinable with `&`, parsed by one
+`parseHash()`; a stale show link says that the show is gone instead of silently showing everything, an old list
+link is stripped from the address bar without a word (sharing is cut, 2026-11-30). After every re-render the
 keyboard focus returns to the same control (row + action, canton badge, view button), or to the filter pills
 line as the fallback — never to `<body>`.
 
@@ -437,7 +438,7 @@ desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium; the specs tagg
 install sheet, `install.spec.js`) also run on «Android 360» (Chromium 360×780, touch) and «iPhone WebKit»
 (the iPhone 13 in WebKit). One spec per area – list, search and
 genre chips, the Wo and Wann panels, the three views (the map really loads Leaflet), Meine Shows with
-share link and `.ics` download, the phone layout of the row actions, mocked geolocation, every page loading without console errors, and the
+`.ics` download, old list links going silent, the phone layout of the row actions, mocked geolocation, every page loading without console errors, and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
 «Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on
 each of its tabs). The interaction tests run against a fixture served in place of `data/shows.json`, so they
@@ -485,7 +486,7 @@ The agenda speaks German, French and English (story #48); the owners' console (`
 - **Which language:** `?lang=fr|en|de` (the hreflang alternates in `index.html`) → the visitor's choice in
   the DE · FR · EN switch (footer bar, saved in jahStore under `lang`) → on the first visit the first of the
   browser's languages (`navigator.languages`, in its order) that is `de*`, `fr*` or `en*` – «it-CH, en-GB» gets
-  English → German. The URL hash (filters, show links, `#m=` lists) never
+  English → German. The URL hash (filters, show links) never
   carries the language, so every link works in every language.
 - **Where the words are:** `src/i18n/de.js` is the source (Swiss spelling, «Show»), `fr.js` and `en.js`
   translate it key by key; a key missing there falls back to German. Components call `t("key", params)`
@@ -529,10 +530,12 @@ toast to undo. The ★ button in the toolbar is always there (muted with «0» u
 opens the list mode with only the marked shows (past ones stay marked but are hidden as usual). In that view:
 
 - **Kalender exportieren (.ics)** – one file with all marked shows ("Ich gehe" as confirmed, "Interessiert" as tentative).
-- **Liste teilen** – copies a link of the form `…/#m=<short>g,<short>i` (short per-show hashes, g = going,
-  i = interested; old `#mine=<id>:g,…` links still resolve), plus a WhatsApp button with the same link.
-  Whoever opens it sees only those shows, with the friend's "Ich gehe" marks as a chip "geht hin";
-  nothing is written into their own list. «Zurück zur Agenda» (✕) leaves the shared view.
+
+Lists are not shared (owner decision 2026-11-30: no logins, so a shared list made no sense): no list link,
+no WhatsApp button, no share or link button in the rows. Old list links (`#m=…`, `#mine=…`) still open the
+page – the part is stripped from the address bar on load and when one arrives on the open page, with no list
+and no note (`#m=…&view=map` opens the map). `tests/share.test.mjs` fails when `navigator.share` shows up
+outside its allowed places or a `wa.me` link anywhere in `src/`.
 
 Marks live only in the browser (`localStorage`, key `jahgenda.marks`) – no account, no server, nothing is
 transmitted. Without `localStorage` everything still works; marks then last until the next reload.

@@ -30,9 +30,6 @@
   background: var(--green);
   transform: none;
 }
-.show.shared-row::after {
-  background: rgba(242, 182, 50, 0.07);
-}
 @media (forced-colors: active) {
   .show.interested,
   .show.going {
@@ -147,21 +144,6 @@
     align-self: center;
   }
 }
-/* A friend's «Ich gehe» in a shared list: green words, not a pill. */
-.goes {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-right: auto;
-  font-size: var(--fs-1);
-  font-weight: 600;
-  color: var(--green-text);
-}
-.goes svg {
-  width: 14px;
-  height: 14px;
-  fill: currentColor;
-}
 /* Undo toast «… entfernt · Rückgängig» (4 s): enters from +24 px with the skank ease. */
 .toast {
   animation: toast-in var(--t-3) var(--ease-skank);
@@ -271,7 +253,7 @@
   display: inline;
 }
 
-/* --- Listenmodus (★ Meine Shows / geteilte Liste): only the list, a slim header with ✕ in the sticky bar.
+/* --- Listenmodus (★ Meine Shows): only the list, a slim header with ✕ in the sticky bar.
    body.list-mode folds every other filter away; the ★ button keeps its place at the right (still pressed). --- */
 .list-mode .filters > :not(.list-head):not(.toolbar),
 .list-mode .toolbar > :not(#toggle-mine),
@@ -287,9 +269,6 @@
   right: 0;
   height: var(--bar-h);
 }
-.list-mode.list-shared .toolbar {
-  display: none;
-}
 /* The title wraps under ✕ when the two do not fit on one line (long list names, 200 % text size), so
  * «Meine Shows» is not cut to «Mei…»; the frozen bar height holds both lines. */
 .list-head {
@@ -301,9 +280,6 @@
   height: var(--bar-h);
   padding: 0 54px 0 0; /* room for the ★ at the right */
   animation: list-in 0.18s ease-out;
-}
-.list-mode.list-shared .list-head {
-  padding-right: 0;
 }
 .list-close {
   flex: none;
@@ -365,9 +341,6 @@
 .list-title svg path {
   fill: currentColor;
 }
-.list-shared .list-title svg {
-  color: var(--green-text);
-}
 .list-title .t {
   min-width: 0;
   overflow: hidden;
@@ -383,27 +356,6 @@
 .list-mode .mine-panel {
   margin-top: 4px;
 }
-.list-shared .mine-panel {
-  border-left-color: var(--green);
-}
-.mine-panel .take {
-  color: var(--bg);
-  background: var(--green-text);
-  border-color: var(--green-text);
-  font-weight: 700;
-}
-@media (hover: hover) {
-  .mine-panel .take:hover {
-    color: var(--bg);
-    background: var(--green);
-  }
-}
-.mine-panel .take[disabled] {
-  color: var(--muted);
-  background: none;
-  border-color: var(--line);
-  cursor: default;
-}
 @keyframes list-in {
   from {
     opacity: 0;
@@ -411,28 +363,22 @@
   }
 }
 @media (max-width: 600px) {
-  /* Phones: the list actions as a 2-up grid of thumb-sized buttons (an odd last one spans the row). */
-  .list-mode .mine-panel .mine-note {
-    flex: 1 1 100%;
-  }
+  /* Phones: the list action as one thumb-sized button over the whole row. */
   .list-mode .mine-panel .act {
-    flex: 1 1 45%;
+    flex: 1 1 100%;
     justify-content: center;
     height: auto;
     min-height: 44px;
-  }
-  .list-mode .mine-panel .act[data-mine="ics"] {
-    flex-basis: 100%; /* the long label gets the whole row; the two share links sit below */
   }
 }
 @media (max-width: 480px) {
   .list-close span i,
   .list-title i {
-    display: none; /* phones: "✕ Zurück", "Liste von Kusi", no month span; wider: "✕ Zurück zur Agenda", "Geteilte Liste von Kusi · Oktober 2026" */
+    display: none; /* phones: "✕ Zurück", no month span; wider: "✕ Zurück zur Agenda", "Meine Shows 3 · Oktober 2026" */
   }
 }
-/* 320 px: the ✕ alone (44 px round, aria-label «Zurück zur Agenda»), so «Meine Shows» and «Liste von
- * Seraina» – the one thing the head has to say – are not the part that gets the ellipsis. */
+/* 320 px: the ✕ alone (44 px round, aria-label «Zurück zur Agenda»), so «Meine Shows» – the one thing the
+ * head has to say – is not the part that gets the ellipsis. */
 @media (max-width: 359px) {
   .list-close {
     justify-content: center;

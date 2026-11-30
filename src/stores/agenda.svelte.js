@@ -45,9 +45,9 @@ function createAgenda() {
   let homeCity = $state("");
   let geoDeclined = $state(false);
   let today = $state.raw(todayStart());
-  // The list mode (★ Meine Shows / a friend's #m=… list, src/stores/marks.svelte.js): a source that
-  // returns null (the agenda) or { ids: { id: state }, shared } – then exactly those shows are the list,
-  // the filters are bypassed (not cleared) and past shows of the list stay in.
+  // The list mode (★ Meine Shows, src/stores/marks.svelte.js): a source that returns null (the agenda)
+  // or { ids: { id: state } } – then exactly those shows are the list, the filters are bypassed (not
+  // cleared) and past shows of the list stay in.
   let listSource = $state.raw(() => null);
   const list = $derived(listSource());
 
@@ -309,7 +309,7 @@ function createAgenda() {
     get today() {
       return today;
     },
-    /** null in the agenda, { ids, shared } in the list mode (Meine Shows, a shared list). */
+    /** null in the agenda, { ids } in the list mode (Meine Shows). */
     get list() {
       return list;
     },

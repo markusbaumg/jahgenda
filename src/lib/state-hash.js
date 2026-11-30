@@ -1,10 +1,9 @@
-/* The pure halves of the filter and list state in the URL hash, split out of the stores (review #50) so
+/* The pure halves of the filter state in the URL hash, split out of the stores (review #50) so
  * tests/state-hash.test.mjs can pin them with node --test, a fixed clock and no DOM:
  *   - quickRange: the quick picks Heute · Morgen · Wochenende · 7 Tage as [from, to];
  *   - isStateHash / encodeFilters / decodeFilters: #q=…&g=…&f=…&wo=ZH,BE&r=25&wann=…&past=1;
- *   - parseListHash / takeAllMarks: a friend's list #m=<short><g|i>,…[,von:<Name>] and «Alle merken».
- * The stores (src/stores/filters.svelte.js, marks.svelte.js) apply the results to their state. */
-import { safeDecode } from "./hash.js";
+ * The filter store (src/stores/filters.svelte.js) applies the results to its state. Old list links (#m=…)
+ * are no state hash; src/lib/hash.js dropListLink strips them (sharing is cut, 2026-11-30). */
 import { todayStart, addDays } from "./dates.js";
 
 // The quick picks of the Wann panel, in the hash as wann=<kind>.
@@ -81,38 +80,4 @@ export function decodeFilters(
     months: quick || !wann ? [] : wann.split(",").filter((k) => known.has(k)),
     past: p.get("past") === "1",
   };
-}
-
-/**
- * A friend's list, #m=<short><g|i>,…[,von:<Name>] (the old form #mine=<id>:<g|i>,… too): the shows
- * found, the sender's name, and how many tokens no show matches any more (passed, removed).
- * @param {string} raw the value of m= / mine=
- * @param {(token: string) => ({id: string} | null | undefined)} findShow short hash or id → show
- * @returns {{map: Record<string, "going"|"interested">, by: string, missing: number}}
- */
-export function parseListHash(raw, findShow) {
-  const map = {};
-  let by = "";
-  let missing = 0;
-  for (const part of String(raw || "").split(",")) {
-    if (part.startsWith("von:")) {
-      by = safeDecode(part.slice(4)).trim().slice(0, 40);
-      continue;
-    }
-    let token, st;
-    if (part.includes(":")) [token, st] = part.split(":").map(safeDecode);
-    else [token, st] = [safeDecode(part.slice(0, -1)), part.slice(-1)];
-    const show = token && findShow(token);
-    if (show) map[show.id] = st === "g" ? "going" : "interested";
-    else if (token) missing++;
-  }
-  return { map, by, missing };
-}
-
-/** «Alle merken»: every show of a friend's list joins the own marks as «interested» – an own mark is
- * never overwritten or downgraded, and the friend's «Ich gehe» does not become the visitor's. */
-export function takeAllMarks(marks, shared) {
-  const m = { ...marks };
-  for (const id of Object.keys(shared || {})) if (!m[id]) m[id] = "interested";
-  return m;
 }

@@ -15,7 +15,6 @@ export const ID = {
   status: "status", // Status.svelte
   results: "results", // ResultsRow.svelte – the result count
   minePanel: "mine-panel", // MinePanel.svelte
-  listTitle: "list-title", // ListHead.svelte
   toggleMine: "toggle-mine", // MineToggle.svelte – the ★ button
   undo: "undo", // UndoToast.svelte
 };

@@ -4,6 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as lib from "../src/lib/index.js";
+import { dropListLink } from "../src/lib/hash.js";
 
 const require = createRequire(import.meta.url);
 const shows = require("../data/shows.json").shows;
@@ -153,13 +154,14 @@ test("sbbUrl: arrival one hour before the show, 20:00 default, encoded towns, em
   assert.equal(lib.sbbUrl(show(), "Bern"), "");
 });
 
-test("parseHash: a show, a shared list, a view, combinations, bad escapes", () => {
+test("parseHash: a show, a view, combinations, bad escapes; an old list link m= recognised and dropped", () => {
   assert.deepEqual(lib.parseHash("#1tsjh1k"), { id: "1tsjh1k", mine: "", view: "" });
   assert.deepEqual(lib.parseHash("#2026-10-16-dub-collective-bern"), {
     id: "2026-10-16-dub-collective-bern",
     mine: "",
     view: "",
   });
+  // Recognised: «m=zzzz» is never read as a show (that would show the stale-show note) …
   assert.deepEqual(lib.parseHash("#m=1tsjh1ki,8457szg,von:Kusi"), {
     id: "",
     mine: "1tsjh1ki,8457szg,von:Kusi",
@@ -169,6 +171,15 @@ test("parseHash: a show, a shared list, a view, combinations, bad escapes", () =
     lib.parseHash("#mine=2026-10-16-dub-collective-bern:g").mine,
     "2026-10-16-dub-collective-bern:g",
   );
+  // … and dropped: the rest of the hash stays ("" when nothing is left), null when there is nothing to drop.
+  assert.equal(dropListLink("#m=1tsjh1ki,8457szg,von:Kusi"), "");
+  assert.equal(dropListLink("#mine=2026-10-16-dub-collective-bern:g"), "");
+  assert.equal(dropListLink("#m=zzzzzzzi&view=map"), "view=map");
+  assert.equal(dropListLink("view=map&m=zzzzzzzi"), "view=map");
+  assert.equal(dropListLink("#q=ska&m=a,b&&mine=c:g&1tsjh1k"), "q=ska&1tsjh1k");
+  assert.equal(dropListLink("#m="), "");
+  for (const h of ["#1tsjh1k", "#view=map", "#q=m%3Dx", "#wo=ZH&g=ska", "#mx=1", "", undefined])
+    assert.equal(dropListLink(h), null, String(h));
   assert.deepEqual(lib.parseHash("#view=calendar"), { id: "", mine: "", view: "calendar" });
   assert.deepEqual(lib.parseHash("#view=map&1tsjh1k"), { id: "1tsjh1k", mine: "", view: "map" });
   assert.deepEqual(lib.parseHash("#1tsjh1k&view=map"), { id: "1tsjh1k", mine: "", view: "map" });
