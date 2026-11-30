@@ -51,7 +51,7 @@ export default {
   "skip.agenda": "Aller à l'agenda",
   "skip.footer": "Aller en bas de page",
   "header.home": "Retour au début : l'agenda sans filtre",
-  "header.country": "— Suisse",
+  "header.country": "Suisse",
   "lang.label": "Langue",
   "lang.self": "Afficher la page en français",
   close: "Fermer",

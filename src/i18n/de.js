@@ -20,7 +20,7 @@ export default {
   "skip.agenda": "Zur Agenda",
   "skip.footer": "Zum Seitenende",
   "header.home": "Zum Anfang: Agenda ohne Filter",
-  "header.country": "— Schweiz",
+  "header.country": "Schweiz",
   "lang.label": "Sprache",
   "lang.self": "Seite auf Deutsch anzeigen",
   close: "Schliessen",
