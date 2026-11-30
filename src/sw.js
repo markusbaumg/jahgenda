@@ -9,6 +9,9 @@
  * - Leaflet from unpkg is cached on first use; map tiles are never cached.
  * - ics/<id>.ics (one calendar file per show, written at deploy by scripts/make_ics.py) is never precached
  *   or cached: there is one per show, each deploy rewrites them, and «In Kalender» only opens one online.
+ *   When the file does not come (its show left the data after the page loaded it, or the network drops
+ *   while the phone still says online), the worker answers with a page that goes straight back to the
+ *   agenda instead of an error page, which the installed app would have no way out of.
  * The build replaces the injection point below with the shell files of dist/ (vite.config.js, globPatterns) and
  * their revisions; BUILD is a hash of that list, so a new shell gets a new cache (and the browser a new
  * worker → «Neue Version»), and old caches are deleted on activate. Plain JS without imports: the
@@ -121,8 +124,11 @@ self.addEventListener("fetch", (event) => {
   }
   if (url.hostname.endsWith("openstreetmap.org") || url.hostname.endsWith("cartocdn.com")) return; // tiles: always live
   if (url.origin !== location.origin) return;
-  // The per-show calendar files: network only, never stored (see the top of this file).
-  if (url.pathname.startsWith(ICS_PREFIX)) return;
+  // The per-show calendar files: network only, never stored, and a way back when one fails (see the top).
+  if (url.pathname.startsWith(ICS_PREFIX)) {
+    if (req.mode === "navigate") event.respondWith(icsOrBack(req));
+    return;
+  }
   // The shell, and images (canton flags, …) on first use: cache-first. Anything else (pages and chunks
   // outside the precache list) is network-only, so it is always as fresh as the last deploy.
   if (SHELL_PATHS.has(url.pathname) || url.pathname.startsWith(IMG_PREFIX)) {
@@ -153,6 +159,30 @@ async function networkFirst(req, cacheName) {
     throw new Error("offline and not cached");
   }
 }
+
+// «In Kalender» on an iPhone opens ics/<id>.ics (src/lib/actions.js saveIcs). The file itself goes through
+// untouched (a redirect too); a 404 – the show left the data after the page loaded it – or a failed request
+// gets a page that returns to the agenda, to the row it came from (public/404.html does the same where no
+// worker runs yet).
+const HOME = new URL("./", self.location.href).href;
+async function icsOrBack(req) {
+  try {
+    const res = await fetch(req);
+    if (res.ok || res.type === "opaqueredirect") return res;
+    return backPage(res.status);
+  } catch {
+    return backPage(503);
+  }
+}
+const backPage = (status) =>
+  new Response(
+    '<!doctype html><html lang="de-CH"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +
+      '<meta name="robots" content="noindex"><title>Jahgenda</title>' +
+      `<script>history.length > 1 ? history.back() : location.replace(${JSON.stringify(HOME)});</script>` +
+      "<style>body{background:#14110e;color:#f3ead8;font:1rem/1.4 system-ui,sans-serif;padding:16px}a{color:#4fd08a}</style>" +
+      `<p><a href="${HOME}">Jahgenda ›</a></p></html>`,
+    { status, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } },
+  );
 
 // ignoreVary: every cached file here is same-origin, so a «Vary: Origin» a dev/preview server adds (vite
 // preview's CORS middleware) must not turn the precached shell into a miss once offline.

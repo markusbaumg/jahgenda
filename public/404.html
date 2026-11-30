@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!-- GitHub Pages answers every missing address with this page (HTTP 404), at that address, so nothing
+         here is relative. Mostly it is a per-show calendar file, ics/<id>.ics, whose show left the data after
+         the agenda had loaded it: «In Kalender» came here by location.assign (src/lib/actions.js saveIcs),
+         and an installed app has no address bar and no back button – so it goes straight back to the agenda,
+         to the row it came from. src/sw.js does the same once a worker is installed (and when the network
+         drops). -->
+    <meta name="robots" content="noindex" />
+    <title>Jahgenda</title>
+    <script>
+      (function () {
+        var path = location.pathname;
+        var at = path.lastIndexOf("/ics/");
+        if (at < 0) return;
+        if (history.length > 1) history.back();
+        else location.replace(path.slice(0, at + 1));
+      })();
+    </script>
+    <style>
+      body {
+        background: #14110e;
+        color: #f3ead8;
+        font:
+          1rem/1.4 system-ui,
+          sans-serif;
+        padding: 16px;
+      }
+      a {
+        color: #4fd08a;
+      }
+    </style>
+  </head>
+  <body>
+    <p>Seite nicht gefunden · Page introuvable · Page not found</p>
+    <p><a href="/">Jahgenda ›</a></p>
+  </body>
+</html>

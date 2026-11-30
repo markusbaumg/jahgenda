@@ -6,7 +6,8 @@ Output (into the given directory, default the repo root):
   jahgenda-<CANTON>.ics one feed per canton/region that has shows (e.g. jahgenda-ZH.ics)
   ics/<id>.ics          one file per show in data/shows.json (one VEVENT): what «In Kalender» opens on an
                         iPhone or iPad (src/lib/actions.js saveIcs), where a blob download is unreliable in
-                        the installed app. Its URL points to the show's page, https://jahgenda.ch/#<short>.
+                        the installed app. The same entry the page builds itself (src/lib/calendar.js
+                        vevent), with the show's page https://jahgenda.ch/#<short> as its URL.
 
 Subscribe with webcal://jahgenda.ch/jahgenda.ics (Apple/Google/Outlook refresh it
 themselves). Generated in CI before every deploy (see .github/workflows/pages.yml), so the feed follows
@@ -40,6 +41,7 @@ def esc(text):
         .replace(";", "\\;")
         .replace(",", "\\,")
         .replace("\r\n", "\\n")
+        .replace("\r", "")
         .replace("\n", "\\n")
     )
 
@@ -109,10 +111,7 @@ def categories(s):
     return list(dict.fromkeys([typ, *genres])) if typ else genres
 
 
-def vevent(s, stamp, link=None):
-    """One VEVENT as lines. link: the show's page on Jahgenda – a per-show file (show_file) passes the
-    #<short> link and uses it as the event URL, like the page's own .ics; the feeds keep #<id> in the
-    description and the organiser's page as the URL."""
+def vevent(s, stamp):
     uid = f"{s['id']}@jahgenda"
     d = s["date"].replace("-", "")
     lines = ["BEGIN:VEVENT", f"UID:{uid}", f"DTSTAMP:{stamp}"]
@@ -142,9 +141,9 @@ def vevent(s, stamp, link=None):
         desc.append(s["url"])
     if s.get("tickets"):
         desc.append("Tickets: " + s["tickets"])
-    desc.append(link or SITE + "#" + s["id"])
+    desc.append(SITE + "#" + s["id"])
     lines.append(f"DESCRIPTION:{esc(chr(10).join(x for x in desc if x))}")
-    lines.append(f"URL:{link or s.get('url') or SITE}")
+    lines.append(f"URL:{s.get('url') or SITE}")
     if isinstance(s.get("lat"), (int, float)) and isinstance(s.get("lon"), (int, float)):
         lines.append(f"GEO:{s['lat']};{s['lon']}")
     lines.append("CATEGORIES:" + esc(",".join(categories(s))))
@@ -166,10 +165,45 @@ def calendar(name, shows, stamp):
     return envelope(props, body)
 
 
+def safe_url(u):
+    """src/lib/text.js safeUrl: only an http(s) address is a link."""
+    u = str(u or "")
+    return u if re.match(r"https?://", u, re.I) else ""
+
+
+def show_vevent(s, stamp, link):
+    """One show's VEVENT exactly as the page builds it (src/lib/calendar.js vevent with the show's link and
+    no status), so «In Kalender» gives the same entry whether it opens ics/<id>.ics (an iPhone, online) or
+    downloads the page's own file (offline, every other device): the title alone, venue and town, the
+    festival line-up, the organiser's page and the link, which is also the event URL. The feeds' vevent()
+    adds the acts to the title, genres, tickets and GEO. A festival line-up is German here; the page writes
+    its own in the page's language (the only difference, and only for festivals with days)."""
+    d = s["date"].replace("-", "")
+    lines = ["BEGIN:VEVENT", f"UID:{s['id']}@jahgenda", f"DTSTAMP:{stamp}"]
+    if s.get("end_date"):
+        last = datetime.strptime(s["end_date"], "%Y-%m-%d") + timedelta(days=1)
+        lines += [f"DTSTART;VALUE=DATE:{d}", f"DTEND;VALUE=DATE:{last:%Y%m%d}"]
+    elif s.get("time"):
+        h, m = (int(x) for x in s["time"].split(":"))
+        start = datetime.strptime(s["date"], "%Y-%m-%d").replace(hour=h, minute=m)
+        end = start + timedelta(hours=DEFAULT_HOURS)
+        lines += [f"DTSTART;TZID={TZID}:{start:%Y%m%dT%H%M%S}", f"DTEND;TZID={TZID}:{end:%Y%m%dT%H%M%S}"]
+    else:
+        lines.append(f"DTSTART;VALUE=DATE:{d}")  # an all-day show: one day, no DTEND (as the page)
+    desc = [*(lineup(s) if s.get("end_date") else []), safe_url(s.get("url")), link]
+    return lines + [
+        f"SUMMARY:{esc(s['title'])}",
+        f"LOCATION:{esc(s['venue'] + ', ' + s['city'])}",
+        f"DESCRIPTION:{esc(chr(10).join(x for x in desc if x))}",
+        f"URL:{link}",
+        "END:VEVENT",
+    ]
+
+
 def show_file(s, stamp):
     """ics/<id>.ics: one show to add once – no calendar name and no refresh hints (the phone would offer
-    a subscription or a new calendar), the event URL is the show's #<short> link."""
-    return envelope([f"X-WR-TIMEZONE:{TZID}"], vevent(s, stamp, link=SITE + "#" + short_id(s["id"])))
+    a subscription or a new calendar) – with the page's own VEVENT and the show's #<short> link."""
+    return envelope([f"X-WR-TIMEZONE:{TZID}"], show_vevent(s, stamp, SITE + "#" + short_id(s["id"])))
 
 
 def envelope(props, events):

@@ -3,6 +3,7 @@ the region codes (validator, src/lib/regions.js, public/img/cantons/*.svg) and t
 (the vite-plugin-pwa precache globs in vite.config.js, src/sw.js, pages.yml, the Makefile).
 Stdlib only. Run: make test"""
 
+import fnmatch
 import json
 import re
 import unittest
@@ -94,12 +95,22 @@ class AppShell(unittest.TestCase):
     def test_per_show_ics_files_are_built_at_deploy_and_never_precached(self):
         # ics/<id>.ics (scripts/make_ics.py), what «In Kalender» opens on an iPhone: written into dist/ after
         # the vite build (which empties dist/), one per show and rewritten on every deploy – so never part of
-        # the shell, and the worker passes them to the network untouched.
+        # the shell, and the worker passes them to the network (only a failed one gets its way-back page).
         self.assertFalse([f for f in shell_files() if f.startswith("ics")], "ics/ must never be precached")
         self.assertIn('ICS_PREFIX = new URL("ics/", self.location.href).pathname', SW)
-        self.assertIn("if (url.pathname.startsWith(ICS_PREFIX)) return;", SW)
+        self.assertIn('if (req.mode === "navigate") event.respondWith(icsOrBack(req));', SW)
         build, ics = PAGES.find("npm run build"), PAGES.find("python3 scripts/make_ics.py dist")
         self.assertTrue(0 <= build < ics, "pages.yml must write the .ics files into dist/ after the build")
+
+    def test_missing_page_leads_back_to_the_agenda(self):
+        # public/404.html, what GitHub Pages serves for any missing address: a per-show file that is gone goes
+        # straight back to the agenda (the installed app has no back button). Never precached, never indexed.
+        page = (PUBLIC / "404.html").read_text(encoding="utf-8")
+        self.assertIn('<meta name="robots" content="noindex" />', page)
+        self.assertIn('path.lastIndexOf("/ics/")', page)
+        self.assertIn("history.back()", page)
+        precached = [g for g in shell_files() if fnmatch.fnmatch("404.html", g)]
+        self.assertEqual(precached, [], "404.html is never precached")
 
     def test_deploy_waits_for_make_check(self):
         # Every commit on main must pass make check (CLAUDE.md): pages.yml deploys only after the CI

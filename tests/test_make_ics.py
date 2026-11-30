@@ -4,15 +4,18 @@ parse them), so folding, escaping and the timed/all-day shapes are pinned here. 
 import contextlib
 import io
 import json
+import shutil
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
-from _scripts import load_script
+from _scripts import ROOT, load_script
 
 M = load_script("make_ics")
 
 STAMP = "20261013T060000Z"
+NODE = shutil.which("node")
 
 
 def show(**over):
@@ -106,20 +109,22 @@ class Events(unittest.TestCase):
 
     def test_show_file_is_one_event_that_links_the_short_hash(self):
         # ics/<id>.ics, what «In Kalender» opens on an iPhone: one VEVENT, added once – no calendar name and
-        # no refresh hints (the phone would offer a new calendar or a subscription) – and the event URL is
-        # the show's #<short> link, as in the .ics the page builds itself (src/lib/calendar.js).
+        # no refresh hints (the phone would offer a new calendar or a subscription) – and the page's own
+        # entry (src/lib/calendar.js): the title alone, the organiser's page and the #<short> link, which
+        # is also the event URL. Nothing only the feeds carry (acts in the title, genres, tickets, GEO).
         cal = M.show_file(show(), STAMP)
         self.assertTrue(cal.startswith("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n"))
         self.assertEqual(cal.count("BEGIN:VEVENT"), 1)
         self.assertIn("UID:2026-10-16-dub-collective-bern@jahgenda\r\n", cal)
         self.assertIn("DTSTART;TZID=Europe/Zurich:20261016T203000\r\n", cal)
         self.assertIn("BEGIN:VTIMEZONE\r\nTZID:Europe/Zurich\r\n", cal)
+        self.assertIn("SUMMARY:Dub Collective\r\n", cal)
         self.assertIn("URL:https://jahgenda.ch/#1tsjh1k\r\n", cal)
         desc = cal.split("DESCRIPTION:", 1)[1].split("\r\nURL:", 1)[0].replace("\r\n ", "")
-        self.assertTrue(desc.endswith("\\nhttps://jahgenda.ch/#1tsjh1k"), desc)
-        self.assertIn("Tickets: https://petzi.ch/t", desc)
-        for feed_only in ("X-WR-CALNAME", "REFRESH-INTERVAL", "X-PUBLISHED-TTL"):
-            self.assertNotIn(feed_only, cal)
+        self.assertEqual(desc, "https://dachstock.ch/x\\nhttps://jahgenda.ch/#1tsjh1k")
+        feed_only = ("X-WR-CALNAME", "REFRESH-INTERVAL", "X-PUBLISHED-TTL", "GEO:", "CATEGORIES:")
+        for line in feed_only:
+            self.assertNotIn(line, cal)
         self.assertTrue(cal.endswith("END:VEVENT\r\nEND:VCALENDAR\r\n"))
         self.assertNotIn("\n\n", cal)
 
@@ -128,6 +133,47 @@ class Events(unittest.TestCase):
         self.assertEqual(cal.count("BEGIN:VEVENT"), 1)
         self.assertIn("DTSTART;VALUE=DATE:20261016\r\nDTEND;VALUE=DATE:20261019\r\n", cal)
         self.assertIn("URL:https://jahgenda.ch/#1tsjh1k\r\n", cal)
+
+    @unittest.skipUnless(NODE, "node is not installed")
+    def test_show_file_is_the_event_the_page_builds(self):
+        # The same calendar entry on every device: what an iPhone gets from ics/<id>.ics is, line for line,
+        # what the page's «In Kalender» builds itself (src/lib/calendar.js vevent, German, run in node) for
+        # the same show and the same #<short> link – a timed show, a late one, one without a time, odd
+        # characters and a non-http «url», a festival with a line-up by day and one with a flat list.
+        cases = [
+            show(),
+            show(time="23:15", url="", tickets=""),
+            show(time="", title="Dub; Club, Night\\Two\r\nLines\rCR", url="www.no-scheme.ch", acts=[]),
+            show(
+                end_date="2026-10-18",
+                time="16:00",
+                acts=["Dub Inc", "Mellow Mood", "Open Act"],
+                days={"2026-10-16": ["Dub Inc"], "2026-10-17": ["MELLOW MOOD."]},
+            ),
+            show(end_date="2026-10-17", acts=["A", "B"]),
+        ]
+        links = [M.SITE + "#" + M.short_id(s["id"]) for s in cases]
+        script = (
+            f"import {{ vevent }} from {json.dumps((ROOT / 'src/lib/index.js').as_uri())};\n"
+            "import fs from 'node:fs';\n"
+            "const cases = JSON.parse(fs.readFileSync(0, 'utf8'));\n"
+            "const now = new Date('2026-10-13T06:00:00Z');\n"
+            "const events = cases.map(([s, url]) => vevent(s, { url, now }).join('\\r\\n'));\n"
+            "process.stdout.write(JSON.stringify(events));\n"
+        )
+        run = subprocess.run(
+            [NODE, "--input-type=module", "-e", script],
+            input=json.dumps(list(zip(cases, links))),
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            check=False,
+        )
+        self.assertEqual(run.returncode, 0, run.stderr)
+        for s, page in zip(cases, json.loads(run.stdout)):
+            cal = M.show_file(s, STAMP).replace("\r\n ", "")  # unfolded (the page does not fold)
+            event = cal[cal.index("BEGIN:VEVENT") : cal.index("END:VEVENT") + len("END:VEVENT")]
+            self.assertEqual(event.split("\r\n"), page.split("\r\n"), s["title"])
 
 
 class Build(unittest.TestCase):

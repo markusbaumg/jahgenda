@@ -31,7 +31,8 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
   the header opens it any time)
 - subscribable calendar feeds: `webcal://jahgenda.ch/jahgenda.ics` (all shows) and
   `jahgenda-<canton>.ics` per canton — built by CI from `data/shows.json` on every deploy (`make ics`), together
-  with one file per show, `ics/<id>.ics` (its event URL is the show's `#<short>` link; never precached)
+  with one file per show, `ics/<id>.ics` (the same entry the page builds itself, with the show's `#<short>` link;
+  never precached; a file that is gone or does not come leads back to the agenda – `public/404.html`, `src/sw.js`)
 - no login, no ads, no tracking
 
 The data is researched daily by a Claude Code agent (see [Scraper](#scraper)). What counts as reggae is a
@@ -108,6 +109,7 @@ src/mischpult/sections/                One component per tab (Status, Runs, Drop
 src/mischpult/format.js                de-CH stamps, «vor 3 h», runner / skill / source-status wording.
 public/log.html                        Redirect to mischpult.html#laeufe (the scraper log moved into the Mischpult).
 public/review.html                     Redirect to mischpult.html#aussortiert (the dropped candidates moved there too).
+public/404.html                        What GitHub Pages serves for a missing address; a gone ics/<id>.ics goes straight back to the agenda.
 public/img/fonts/jahdisplay.woff2      Display face (Anton subset, OFL): wordmark, day numbers, month heads.
 dist/                                  The build (gitignored): what `make build` writes and GitHub Pages serves.
 data/shows.json                        The shows. Written by the scraper.
@@ -457,8 +459,9 @@ install sheet, `install.spec.js`) also run on «Android 360» (Chromium 360×780
 (the iPhone 13 in WebKit). One spec per area – list, search and
 genre chips, the Wo and Wann panels, the three views (the map really loads Leaflet), Meine Shows with
 `.ics` download, «In Kalender» opening `ics/<id>.ics` on an iPhone (`ics.spec.js`; the blob offline and on a
-desktop), old list links going silent, the phone layout of the row actions, a spy that the page never touches
-`navigator.geolocation`, every page loading without console errors, and the
+desktop, the way back when the file is gone or the network drops), old list links going silent, the phone
+layout of the row actions, a spy that the page never touches `navigator.geolocation`, every page loading
+without console errors, and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
 «Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on
 each of its tabs). The interaction tests run against a fixture served in place of `data/shows.json`, so they
