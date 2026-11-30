@@ -25,7 +25,10 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - genre chips per show, acts line for multi-band bills, canton coats of arms / country flags
 - "In Kalender" (.ics) and Google Calendar per show. On an iPhone or iPad, online, "In Kalender" opens the
   show's own file `ics/<id>.ics` (a blob download is unreliable in the installed app); offline and everywhere
-  else the page builds the file itself
+  else the page builds the file itself. The data has no end time, so an entry ends by a rule (#97): an
+  all-night show – a start at 22:00 or later, or `type` soundsystem or party – ends at 04:00 the next morning;
+  a start after midnight (00:00–03:59) and every other show last 3 h; a show without a time is all-day. The
+  page, the feeds and the per-show files share it (`src/lib/calendar.js`, `scripts/make_ics.py`)
 - installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
   the exact steps for that browser comes once on the first visit – after the first ★ – and the «App» pill in
   the header opens it any time)
@@ -416,7 +419,8 @@ family is a genre whose own family is itself (`reggae`, `dub`, `ska`), every oth
 `data/types.json` (human-owned, the same shape): `{ "note": "…", "types": [ { "slug": "soundsystem", "label":
 "Soundsystem & DJ", "maps": "sound-system session, selecta, DJ set, sound clash" } ] }` with the four types
 `concert` (Konzert), `soundsystem` (Soundsystem & DJ), `party` (Party) and `festival` (Festival), in filter
-order. The feeds (`make_ics.py`) add a show's `type` to its `CATEGORIES`.
+order. The feeds (`make_ics.py`) add a show's `type` to its `CATEGORIES`; a `soundsystem` or `party` show's
+calendar entry runs to 04:00 the next morning (#97).
 
 `data/venues.json`: `{ "venues": { "Dachstock": { "city": "Bern", "canton": "BE", "lat": 46.953, "lon": 7.4407,
 "url": "https://www.dachstock.ch/events", "scrape": true, "checked": "2026-10-15", "hint": "…" } } }` –
