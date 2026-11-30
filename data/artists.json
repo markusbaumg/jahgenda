@@ -35,6 +35,11 @@
       ],
       "tour_checked": "2026-11-09"
     },
+    "Alex aka The AmpliFire": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-11-30"
+    },
     "Alex Dynamite & The Pyrolites": {
       "genres": [],
       "source": "",
@@ -52,6 +57,13 @@
       ],
       "tour_checked": "2026-11-12"
     },
+    "Alpha Steppa": {
+      "genres": [
+        "dub"
+      ],
+      "source": "https://fr.wikipedia.org/wiki/Liste_d%27artistes_de_dub",
+      "checked": "2026-11-30"
+    },
     "Ami Warning": {
       "genres": [
         "reggae"
@@ -66,6 +78,13 @@
       ],
       "source": "https://de.wikipedia.org/wiki/Arrested_Denial",
       "checked": "2026-10-13"
+    },
+    "Ashkabad": {
+      "genres": [
+        "dub"
+      ],
+      "source": "https://ashkabad.bandcamp.com/",
+      "checked": "2026-11-30"
     },
     "Atili": {
       "genres": [
@@ -130,6 +149,11 @@
       "genres": [],
       "source": "",
       "checked": "2026-10-13"
+    },
+    "Bass Resistance": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-11-30"
     },
     "Bazil": {
       "genres": [
@@ -380,6 +404,22 @@
       "source": "",
       "checked": "2026-10-13"
     },
+    "Claasilisque": {
+      "genres": [
+        "dancehall",
+        "soundsystem"
+      ],
+      "source": "https://www.kuppel-basel.ch/programm/remember-dancehall-claasilisque-w-scolou-amp-yves",
+      "checked": "2026-11-30"
+    },
+    "Clinton Fearon": {
+      "genres": [
+        "reggae",
+        "roots"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Clinton_Fearon",
+      "checked": "2026-11-30"
+    },
     "Collie Buddz": {
       "genres": [
         "reggae",
@@ -411,7 +451,8 @@
       "checked": "2026-10-13",
       "festivals": [
         "Summerjam 2024"
-      ]
+      ],
+      "tour_checked": "2026-11-30"
     },
     "Culture": {
       "genres": [
@@ -534,7 +575,7 @@
       ],
       "source": "https://www.petzi.ch/en/events/63977-rocking-chair-mad-professor-guyuk-domb-vibration-sound-system-ch/",
       "checked": "2026-10-15",
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-11-30"
     },
     "DoubleTrouble": {
       "genres": [],
@@ -880,7 +921,7 @@
         "Rototom Sunsplash 2026",
         "Rototom Sunsplash 2025"
       ],
-      "tour_checked": "2026-10-27"
+      "tour_checked": "2026-11-30"
     },
     "Irie Révoltés": {
       "genres": [
@@ -894,7 +935,7 @@
         "Mighty Sounds 2025",
         "Summerjam 2025"
       ],
-      "tour_checked": "2026-10-27"
+      "tour_checked": "2026-11-30"
     },
     "Ironworks Dread": {
       "genres": [
@@ -903,7 +944,7 @@
       ],
       "source": "https://legroove.ch/agenda/sub-a-dub-2/",
       "checked": "2026-10-13",
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-11-30"
     },
     "Israel Vibration": {
       "genres": [
@@ -916,7 +957,7 @@
         "Plein-les-Watts 2026",
         "Rototom Sunsplash 2026"
       ],
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-11-30"
     },
     "Jah Lil": {
       "genres": [
@@ -930,7 +971,7 @@
         "Rototom Sunsplash 2024",
         "Summerjam 2024"
       ],
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-11-30"
     },
     "Jahcoustix": {
       "genres": [
@@ -965,7 +1006,15 @@
         "Chiemsee Reggae Summer 2026",
         "Reggae Jam 2024"
       ],
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-11-30"
+    },
+    "Jan Delay": {
+      "genres": [
+        "reggae"
+      ],
+      "source": "https://de.wikipedia.org/wiki/Jan_Delay",
+      "checked": "2026-11-30",
+      "tour_checked": "2026-11-30"
     },
     "Jaya the Cat": {
       "genres": [
@@ -988,7 +1037,7 @@
         "Rototom Sunsplash 2024",
         "Summerjam 2024"
       ],
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-11-30"
     },
     "Joe Ariwa": {
       "genres": [
@@ -1010,7 +1059,7 @@
       "festivals": [
         "Rototom Sunsplash 2025"
       ],
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-11-30"
     },
     "Johnny Clarke": {
       "genres": [
@@ -1199,7 +1248,8 @@
         "reggae"
       ],
       "source": "https://www.jds.fr/annecy/concerts/reggae/la-substance-1862931_A",
-      "checked": "2026-11-26"
+      "checked": "2026-11-26",
+      "tour_checked": "2026-11-30"
     },
     "Lagwada": {
       "genres": [],
@@ -1240,9 +1290,13 @@
       "tour_checked": "2026-10-29"
     },
     "Limitless Soundsystem": {
-      "genres": [],
-      "source": "",
-      "checked": "2026-10-13"
+      "genres": [
+        "soundsystem",
+        "reggae",
+        "dub"
+      ],
+      "source": "https://www.kuppel-basel.ch/programm/bass-practice-clubnacht-basel",
+      "checked": "2026-11-30"
     },
     "Little Lion Sound": {
       "genres": [
@@ -1532,6 +1586,14 @@
       "checked": "2026-10-13",
       "tour_checked": "2026-11-04"
     },
+    "Music Monks": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://guidle.reservix.de/p/reservix/event/2557533",
+      "checked": "2026-11-30"
+    },
     "MØNTY": {
       "genres": [],
       "source": "https://www.dynamo.ch/veranstaltung/10-years-dmb-records-skabooom-monty-burning-fuses",
@@ -1549,6 +1611,19 @@
         "Plein-les-Watts 2024"
       ],
       "tour_checked": "2026-11-04"
+    },
+    "Nai-Jah": {
+      "genres": [
+        "reggae",
+        "dub"
+      ],
+      "source": "https://bikinitest.ch/1239/voir/2027/02/27",
+      "checked": "2026-11-30"
+    },
+    "Naomi Falcon & The Sparrows": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-11-30"
     },
     "Nattali Rize": {
       "genres": [
@@ -1855,6 +1930,14 @@
       "source": "",
       "checked": "2026-11-26"
     },
+    "Richie Campbell": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://pt.wikipedia.org/wiki/Richie_Campbell",
+      "checked": "2026-11-30"
+    },
     "Riders Connection": {
       "genres": [
         "reggae"
@@ -1899,7 +1982,7 @@
       ],
       "source": "https://ned.ch/evento/vendredub-10/",
       "checked": "2026-10-26",
-      "tour_checked": "2026-10-27"
+      "tour_checked": "2026-11-30"
     },
     "Roots Treatment": {
       "genres": [
@@ -1999,6 +2082,15 @@
       "genres": [],
       "source": "",
       "checked": "2026-10-13"
+    },
+    "Seeed": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://de.wikipedia.org/wiki/Seeed",
+      "checked": "2026-11-30",
+      "tour_checked": "2026-11-30"
     },
     "Selecta Iray": {
       "genres": [],
@@ -2109,7 +2201,8 @@
         "ska"
       ],
       "source": "https://skarabaeus.fyahstudio.one/",
-      "checked": "2026-11-26"
+      "checked": "2026-11-26",
+      "tour_checked": "2026-11-30"
     },
     "Skarface": {
       "genres": [
@@ -2143,6 +2236,11 @@
       "source": "https://it.wikipedia.org/wiki/Skassapunka",
       "checked": "2026-10-29",
       "tour_checked": "2026-11-04"
+    },
+    "Skinshape": {
+      "genres": [],
+      "source": "https://www.petzi.ch/en/events/65599-dachstock-skinshape/",
+      "checked": "2026-11-30"
     },
     "Soldia Sound": {
       "genres": [],
@@ -2462,6 +2560,11 @@
         "Rototom Sunsplash 2025"
       ],
       "tour_checked": "2026-11-08"
+    },
+    "TKS2G": {
+      "genres": [],
+      "source": "https://www.viberate.com/artist/tks-2g",
+      "checked": "2026-11-30"
     },
     "Tobin Taxi": {
       "genres": [],

@@ -209,3 +209,11 @@ Setting: **Search suggestions automatically: yes**
 - TASHEENO — dub, reggae, found via Coupole
 - Skarabaeus & Ensemble Semblant — reggae, rocksteady, ska, found via Knecht Ruprecht
 - La Substance — reggae, found via Le Brise Glace
+- Richie Campbell — reggae, dancehall, found via Le Rez-Usine
+- Ashkabad — dub, found via Bikini Test
+- Alpha Steppa — dub, found via Bikini Test
+- Nai-Jah — reggae, dub, found via Bikini Test
+- Limitless Soundsystem — soundsystem, reggae, dub, found via Kuppel
+- Claasilisque — dancehall, soundsystem, found via Kuppel
+- Music Monks — reggae, dancehall (Seeed-Tribute), found via Club Vaudeville
+- Clinton Fearon — reggae, roots, found via Noumatrouff

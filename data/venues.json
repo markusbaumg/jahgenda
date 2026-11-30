@@ -1206,6 +1206,14 @@
       "scrape": false,
       "hint": "Wix Events widget, concert list not present in the HTML; check the Songkick venue page or eventfrog. Reggae relevance: low — Swiss pop/Mundart concerts and comedy."
     },
+    "Marktplatz Lörrach": {
+      "city": "Lörrach",
+      "canton": "D",
+      "lat": 47.6117706,
+      "lon": 7.6602542,
+      "scrape": false,
+      "hint": "Open-Air-Bühne des STIMMEN-Festivals (Burghof Lörrach, Herrenstraße 5) auf dem Marktplatz; Spielort laut Eventim-Ticketlink, den jan-delay.de verlinkt. stimmen.de hatte am 2026-11-30 ein falsches TLS-Zertifikat. Koordinaten: Nominatim «Marktplatz, Lörrach». Reggae relevance: low – nur einzelne Konzerte (Jan Delay 2027)."
+    },
     "Mehrspur": {
       "city": "Zürich",
       "canton": "ZH",
@@ -1329,6 +1337,15 @@
       "url": "https://www.nordstern.com/events/",
       "scrape": false,
       "hint": "Nuxt app; event titles/dates only inside the JS payload ('2026-10-16T23:00:00', 'Fr, 16.10'), not in HTML markup. Reggae relevance: low — techno/house club."
+    },
+    "Noumatrouff": {
+      "city": "Mulhouse",
+      "canton": "F",
+      "lat": 47.7613323,
+      "lon": 7.3332913,
+      "url": "https://noumatrouff.soticket.net/agenda",
+      "scrape": false,
+      "hint": "Salle de musiques actuelles, Rue Alain Bashung, Mulhouse. Agenda (soticket) wird nur per JavaScript geladen – Termine über JDS (https://www.jds.fr/mulhouse/salle-de-concert/noumatrouff-mulhouse-82_L); laut Ticketing-Agenda sind angezeigte Zeiten Türöffnung, Konzertbeginn 30 Min. später. Koordinaten: Nominatim «Noumatrouff, Mulhouse» (JDS-Geo ~80 m daneben). Reggae relevance: low – gelegentlich Reggae-Touren (Clinton Fearon 2027)."
     },
     "Nouveau Monde": {
       "city": "Fribourg",
