@@ -20,10 +20,10 @@ Setting: **Search suggestions automatically: yes**
 - The Skatalites
 - Ska-P
 - Talco
+- Seeed — in since 2026-11-30 (owner)
 
 ## Excluded
 
-- Seeed — too pop, not really reggae
 - Jan Delay — funk / hip-hop
 
 ## Suggestions

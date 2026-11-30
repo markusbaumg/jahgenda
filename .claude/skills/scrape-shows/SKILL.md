@@ -144,7 +144,8 @@ Decision order for each candidate:
    aggregator must never bring a rejected show back.
 1. Its headliner (first/main act) is under **Excluded** in `bands.md`, or it is the only act → drop.
    An **Excluded** act as one of several acts: keep the show, ignore that act for the genres.
-2. An act under **Included** → keep.
+2. An act under **Included** → keep, even if earlier runs dropped it («wie frühere Läufe»): of earlier
+   runs' drop reasons only cancellations (rule 0) carry forward; `bands.md` as it stands today decides.
 3. Otherwise decide with `criteria.md`. When unsure about an act, research it (step 4) and then decide.
    Drop candidates that stay doubtful — the criteria file says so.
 
