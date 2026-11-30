@@ -103,7 +103,7 @@ headline at 200 % text size).
   Prompt · Genres), log.html/review.html become redirects.
 - **Mischpult (owners' console, story #55):** `mischpult.html` is the second Vite entry (`src/mischpult/`) and the
   one tool for the owners: tabs Status (heartbeat + watchdog verdict), Läufe (the run log), Aussortiert (dropped
-  candidates, deduped like quality_review.py, «Gehört rein»), Quellen & Venues, Prompt & Regeln, Genres — each by
+  candidates, deduped across runs, «Gehört rein»), Quellen & Venues, Prompt & Regeln, Genres — each by
   hash (`#status`, `#laeufe`, `#aussortiert`, `#quellen`, `#prompt`, `#genres`). `log.html` / `review.html` are
   only redirects to `#laeufe` / `#aussortiert`. Hidden: no links from the public pages, noindex, not in robots.txt
   (a Disallow line would advertise it), not in the service worker's precache. Never call it «admin» (scanners

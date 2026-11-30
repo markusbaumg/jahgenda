@@ -12,7 +12,7 @@ RUFF := $(shell command -v ruff >/dev/null 2>&1 && echo ruff || (command -v uvx 
 PRETTIER := node_modules/.bin/prettier
 VITE     := node_modules/.bin/vite
 
-.PHONY: help serve dev deps build validate validate-strict test lint fmt fmt-data check scrape harvest deploy status clean cron-install cron-uninstall icons stickers watchdog venues-check ci smoke e2e quality-review ics
+.PHONY: help serve dev deps build validate validate-strict test lint fmt fmt-data check scrape harvest deploy status clean cron-install cron-uninstall icons stickers watchdog venues-check ci smoke e2e ics
 
 help: ## This help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-12s\033[0m %s\n", $$1, $$2}'
@@ -103,9 +103,6 @@ venues-check: ## Re-check every venue's coordinates against OpenStreetMap (Nomin
 
 ics: ## Build the subscribable calendar feeds (jahgenda.ics + per canton) into dist/ (after make build)
 	python3 scripts/make_ics.py dist
-
-quality-review: ## Preview the weekly quality-review issue (dropped candidates + dead links), without touching GitHub
-	DRY_RUN=1 python3 scripts/quality_review.py --days 7 --links
 
 watchdog: ## Freshness check (same as the GitHub watchdog), without touching GitHub
 	DRY_RUN=1 python3 scripts/check_freshness.py --max-age-hours 30

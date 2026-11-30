@@ -1,5 +1,5 @@
-"""scripts/ghapi.py: the GitHub call shared by the watchdog and the quality review returns (status, body) for
-a success AND for an HTTP error (never raises), sends the token and the API version, and parse_ts is UTC."""
+"""scripts/ghapi.py: the watchdog's GitHub call returns (status, body) for a success AND for an HTTP error
+(never raises), sends the token and the API version, and parse_ts is UTC."""
 
 import io
 import json

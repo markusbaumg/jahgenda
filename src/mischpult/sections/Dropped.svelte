@@ -1,8 +1,8 @@
 <script>
   /* Aussortiert: the candidates the scraper looked at and dropped, with date / venue / city / source link /
    * reason and the «Gehört rein» button (a prefilled GitHub issue, labels quality + scraper). Several runs
-   * often drop the same candidate: by default it is listed once – the same dedupe as the weekly quality
-   * issue (src/lib/drops.js ↔ scripts/quality_review.py) – under the run of its most complete entry.
+   * often drop the same candidate: by default it is listed once (the dedupe in src/lib/drops.js) – under the
+   * run of its most complete entry.
    * «Jeden Lauf einzeln» shows every run's list as it is. What review.html showed. */
   import { parseTs } from "../../lib/health.js";
   import { dedupeDrops, issueUrl } from "../../lib/drops.js";

@@ -120,7 +120,7 @@
   </li>
   <li>
     <a href="https://github.com/markusbaumg/jahgenda/actions" target="_blank" rel="noopener"
-      >GitHub Actions – Deploy, CI, Watchdog, Quality review</a
+      >GitHub Actions – Deploy, CI, Watchdog</a
     >
   </li>
   <li>

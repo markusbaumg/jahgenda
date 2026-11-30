@@ -1,13 +1,12 @@
 /* The dropped candidates of the scraper runs (data/runs.json → `dropped`), for the «Aussortiert» tab of
- * the Mischpult. The dedupe mirrors drop_key() / dedupe() in scripts/quality_review.py, so the console and
- * the weekly quality issue count the same candidates: one key per candidate = the first three words of the
- * title (before « @ », « – », « - », a bracket or a colon) plus the day (the `date` field, or a «DD.MM.»
- * the prompt wrote into the title). Pure – tests/console.test.mjs. */
+ * the Mischpult. Several runs often drop the same candidate, so they are deduped: one key per candidate = the
+ * first three words of the title (before « @ », « – », « - », a bracket or a colon) plus the day (the `date`
+ * field, or a «DD.MM.» the prompt wrote into the title). Pure – tests/console.test.mjs. */
 
 const DATE_IN_TITLE = /\b(\d{1,2})\.(\d{1,2})\.(?:(\d{4}))?/;
 const pad2 = (s) => String(s).padStart(2, "0");
 
-/** «words|day» – the tuple of quality_review.drop_key, joined with «|». */
+/** «words|day» – the first three title words and the day, joined with «|». */
 export function dropKey(d) {
   const raw = String((d && d.title) || "");
   const title = raw.split(/ @ | – | - |\(|:/)[0];

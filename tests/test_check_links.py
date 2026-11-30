@@ -1,6 +1,5 @@
-"""Tests for scripts/check_links.py (the weekly dead-link check): only 404/410 and an unknown host count as
-broken, bot walls and timeouts never do; the result lands in the quality-review issue. No network: the
-opener is faked. Run: make test"""
+"""Tests for scripts/check_links.py (the dead-link check, run by hand): only 404/410 and an unknown host count
+as broken, bot walls and timeouts never do. No network: the opener is faked. Run: make test"""
 
 import socket
 import unittest
@@ -13,7 +12,6 @@ SCRIPTS = Path(__file__).resolve().parent.parent / "scripts"
 
 
 L = load_script("check_links")
-Q = load_script("quality_review")
 
 
 class FakeResponse:
@@ -97,21 +95,6 @@ class Collect(unittest.TestCase):
         links = [("https://a/1", "show 1 (url)"), ("https://a/2", "venue V")]
         op = opener({("HEAD", "https://a/2"): 410, ("GET", "https://a/2"): 410})
         self.assertEqual(L.check(links, op, workers=1), [("https://a/2", "venue V", "HTTP 410")])
-
-
-class QualityIssue(unittest.TestCase):
-    BROKEN = [("https://a/2", "venue Sous Soul", "HTTP 404")]
-
-    def test_dead_links_alone_make_an_issue_section_and_title(self):
-        body = Q.body_for([], 7, self.BROKEN)
-        self.assertIn("Dead links on the page (1)", body)
-        self.assertIn("- HTTP 404: https://a/2 ← venue Sous Soul", body)
-        self.assertNotIn("dropped", body)
-        self.assertEqual(Q.title_for([], 7, self.BROKEN), "Quality review: 1 dead link(s)")
-
-    def test_no_links_section_without_dead_links(self):
-        self.assertNotIn("Dead links", Q.body_for([], 7))
-        self.assertEqual(Q.links_section([]), [])
 
 
 if __name__ == "__main__":

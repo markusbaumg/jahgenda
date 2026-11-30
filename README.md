@@ -81,7 +81,7 @@ src/lib/share.js                       … copy to the clipboard (1 s timeout) a
 src/lib/state-hash.js                  … the pure half of the filter / list stores: quick picks, the #q=…&wann=… hash, #m= list links.
 src/lib/load.js                        … the one fetch helper (data/*.json paths, raw.githubusercontent.com) for the agenda and the Mischpult.
 src/lib/health.js / drops.js           … Mischpult: the watchdog verdict (mirrors check_freshness.py), the dropped-candidate dedupe
-                                       (mirrors quality_review.py) and the «Gehört rein» issue link.
+                                       and the «Gehört rein» issue link.
 src/lib/markdown.js                    … minimal, escaping Markdown renderer for the repo files the Mischpult shows.
 src/i18n/core.js                       Languages (see «Languages»): the locale, t(key, params) with plurals, the Intl date formatters.
 src/i18n/i18n.svelte.js                … the runes store: first-visit choice, the switch (jahStore «lang»), <html lang> and the head.
@@ -123,16 +123,14 @@ scripts/smoke.sh                       Loads the built pages (dist/) in headless
 scripts/make_icons.sh                  Renders the PWA icons from public/img/logo/jahgenda.svg.
 scripts/make_ics.py                    Builds the subscribable calendar feeds (jahgenda.ics + one per region) before deploy.
 scripts/make_stickers.py               Renders the promo stickers in design/stickers/ (make stickers).
-scripts/quality_review.py              Weekly issue listing what the scraper dropped (false-negative review) and the dead links.
-scripts/check_links.py                 Dead-link check of show/ticket/venue links (404/410/DNS only; bot walls ignored).
-scripts/ghapi.py                       Shared by the two above: repo/token env, ISO timestamp parser, GitHub REST call.
+scripts/check_links.py                 Dead-link check of show/ticket/venue links, run by hand (404/410/DNS only; bot walls ignored).
+scripts/ghapi.py                       Used by check_freshness.py: repo/token env, ISO timestamp parser, GitHub REST call.
 scripts/launchd/                       Local fallback job for the daily scrape (macOS launchd).
 tests/                                 Unit tests (python3 -m unittest, node --test for src/lib).
 e2e/                                   End-to-end tests in a real browser (Playwright against vite preview; make e2e).
 design/                                Logo variants, festival spec, other design documents (the HTML pages are copied into dist/design).
 .github/workflows/pages.yml            After CI passed `make ci` for a push to main: validates data, builds dist/ (vite, service worker with the injected shell list, .ics feeds), deploys.
 .github/workflows/validate.yml         CI: `make ci` (lint, validate, test, build, smoke, format check) + e2e job on every push and PR.
-.github/workflows/quality-review.yml   Mondays: scripts/quality_review.py opens the review issue (label quality).
 .github/workflows/watchdog.yml         Daily freshness check → issue + badge.
 Makefile                               Everything you can run: `make` shows the help.
 ```
@@ -298,11 +296,11 @@ at 06:10 (logs in `~/Library/Logs/jahgenda/`); `make cron-uninstall` removes it.
   scanner tries. Rename = move the entry and update `vite.config.js` (input, globIgnores), `scripts/smoke.sh`,
   the redirects, `tests/test_contract.py`, this section and CLAUDE.md.
 - **Quality (false positives/negatives):** the Mischpult's «Aussortiert» tab lists every candidate the scraper
-  looked at and dropped, with date, venue, source link and reason – once per candidate, deduped across runs like
-  the weekly issue (`src/lib/drops.js` mirrors `quality_review.py`; «Jeden Lauf einzeln zeigen» lists every run);
-  «Gehört rein» opens a prefilled GitHub issue. Every
-  Monday `.github/workflows/quality-review.yml` opens one `quality` issue summarising the week's dropped
-  candidates, failed sources and dead links (404/410/unknown host, `scripts/check_links.py`), so the check is never forgotten (`make quality-review` previews it). Details and alternatives (ntfy/Telegram) in `design/monitoring-plan.md`.
+  looked at and dropped, with date, venue, source link and reason – once per candidate, deduped across runs
+  (`src/lib/drops.js`; «Jeden Lauf einzeln zeigen» lists every run); «Gehört rein» opens a prefilled GitHub
+  issue. Dead show/ticket/venue links (404/410/unknown host) are checked by hand with
+  `python3 scripts/check_links.py`. There is no weekly quality issue any more (owner decision 2026-11-30).
+  Details and alternatives (ntfy/Telegram) in `design/monitoring-plan.md`.
 
 ### When a run fails
 

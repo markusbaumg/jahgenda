@@ -31,7 +31,7 @@ const ago = (h) => new Date(NOW - h * HOUR).toISOString();
 const TABS = ["status", "laeufe", "aussortiert", "quellen", "prompt", "genres"];
 
 // Two runs: the newer one dropped «Dub Inc» with all fields, the older one the same candidate as prose –
-// the console lists it once («in 2 Läufen»), like the weekly quality issue.
+// the console lists it once («in 2 Läufen»).
 const DUB_INC = {
   title: "Dub Inc",
   date: "2027-03-18",
