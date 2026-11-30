@@ -1,7 +1,7 @@
 <script>
   /* Karte: Leaflet + OpenStreetMap, fetched from unpkg (pinned by SRI) only when the map is first opened.
    * One striped pin per venue (rooms of one house share a pin), pins that would overlap at the current
-   * zoom fold into a cluster badge, a popup lists the venue's shows and links to their rows in the list.
+   * zoom fold into a cluster badge, a popup lists the venue's shows and opens their show sheet.
    * Offline (or when Leaflet cannot be fetched) «Karte braucht Netz» points to the list. Under the map: the
    * legend and the shows without a position. Ported from app.js renderMap() / layoutPins() /
    * loadLeaflet(). Leaflet owns the DOM inside #map; Svelte renders #map-rest. */
@@ -18,7 +18,7 @@
   let {
     shows, // the filtered shows (the same the list shows)
     active = false, // the map is the view on screen
-    marks = {}, // { id: "interested" | "going" } – Meine Shows
+    marks = {}, // { id: value } – Mein Plan (any value counts as planned)
   } = $props();
 
   let mapEl = $state();
@@ -194,7 +194,7 @@
   }
 
   // Google-Maps-style pins, filled with the red/gold/green stripes. Centre by role (§3.12): dark dot =
-  // venue, gold star = «Ich gehe», gold dot = festival. Count badge = shows at this venue.
+  // venue, gold star = a show in Mein Plan, gold dot = festival. Count badge = shows at this venue.
   let pinSeq = 0;
   const PIN_PATH = "M14 1C7 1 1.5 6.5 1.5 13.5c0 9.5 12.5 25 12.5 25s12.5-15.5 12.5-25C26.5 6.5 21 1 14 1z";
   const STAR = "M14 7.6l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6z";
@@ -240,7 +240,7 @@
     pins = [];
     pinSignature = "";
     const pinKind = (items) =>
-      items.some((x) => marks[x.id] === "going") ? "going" : items.some(isFestival) ? "festival" : "venue";
+      items.some((x) => marks[x.id]) ? "going" : items.some(isFestival) ? "festival" : "venue";
     // One marker per venue; its popup lists the venue's shows. Venues at (almost) the same spot – the
     // rooms of one house, like the Reitschule in Bern – share one pin, otherwise the lower pin could never
     // be tapped.

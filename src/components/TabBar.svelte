@@ -7,9 +7,11 @@
    * the focus on a touch screen (the keyboard is up) the bar steps aside (tabbar.css).
    *
    * In the DOM it comes right after the header, before the filter bar: a keyboard reaches the tabs in a few
-   * steps instead of behind every row of the list (it is drawn at the bottom). Until S8, Mein Plan shows
-   * the marked list (src/stores/marks.svelte.js). */
+   * steps instead of behind every row of the list (it is drawn at the bottom). Mein Plan carries a gold
+   * badge with exactly the number of shows the tab lists (the upcoming planned ones), hidden at 0; it is
+   * part of the tab's name («Mein Plan, 2 Shows»). */
   import { views } from "../stores/views.svelte.js";
+  import { plan } from "../stores/plan.svelte.js";
   import { t } from "../i18n/i18n.svelte.js";
 
   const TABS = ["list", "map", "calendar", "plan"];
@@ -23,6 +25,9 @@
           type="button"
           data-tab={tab}
           aria-current={views.tab === tab ? "page" : undefined}
+          aria-label={tab === "plan" && plan.count
+            ? `${t("tab.plan")}${t("tab.badge", { n: plan.count })}`
+            : undefined}
           onclick={() => views.setTab(tab)}
         >
           <svg
@@ -49,7 +54,11 @@
               />
             {/if}
           </svg>
+          <!-- With a badge the tab's name says the count (aria-label above): «Mein Plan, 2 Shows» – a hidden
+               copy inside the button would be read with a stray space before its comma. -->
           <span class="tab-label">{t(`tab.${tab}`)}</span>
+          {#if tab === "plan" && plan.count}<span class="tab-badge" aria-hidden="true">{plan.count}</span
+            >{/if}
         </button>
       </li>
     {/each}

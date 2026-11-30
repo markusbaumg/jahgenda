@@ -4,10 +4,11 @@
 Output (into the given directory, default the repo root):
   jahgenda.ics          all upcoming shows
   jahgenda-<CANTON>.ics one feed per canton/region that has shows (e.g. jahgenda-ZH.ics)
-  ics/<id>.ics          one file per show in data/shows.json (one VEVENT): what «In Kalender» opens on an
-                        iPhone or iPad (src/lib/actions.js saveIcs), where a blob download is unreliable in
-                        the installed app. The same entry the page builds itself (src/lib/calendar.js
-                        vevent), with the show's page https://jahgenda.ch/#<short> as its URL.
+  ics/<id>.ics          one file per show in data/shows.json (one VEVENT): what «In meinen Kalender»
+                        opens on an iPhone or iPad (src/lib/actions.js saveIcs), where a blob download is
+                        unreliable in the installed app. The same entry the page builds itself
+                        (src/lib/calendar.js vevent), with the show's page https://jahgenda.ch/#<short>
+                        as its URL.
 
 Subscribe with webcal://jahgenda.ch/jahgenda.ics (Apple/Google/Outlook refresh it
 themselves). Generated in CI before every deploy (see .github/workflows/pages.yml), so the feed follows
@@ -192,8 +193,8 @@ def safe_url(u):
 
 def show_vevent(s, stamp, link):
     """One show's VEVENT exactly as the page builds it (src/lib/calendar.js vevent with the show's link and
-    no status), so «In Kalender» gives the same entry whether it opens ics/<id>.ics (an iPhone, online) or
-    downloads the page's own file (offline, every other device): the title alone, venue and town, the
+    no status), so «In meinen Kalender» gives the same entry whether it opens ics/<id>.ics (an iPhone,
+    online) or downloads the page's own file (offline, a Mac): the title alone, venue and town, the
     festival line-up, the organiser's page and the link, which is also the event URL. The feeds' vevent()
     adds the acts to the title, genres, tickets and GEO. A festival line-up is German here; the page writes
     its own in the page's language (the only difference, and only for festivals with days)."""

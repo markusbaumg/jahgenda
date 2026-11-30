@@ -62,8 +62,6 @@
   --s-7: 48px;
   --wrap: 600px; /* the app's column: the whole phone, a centred column on a desktop (PLAN §3.2) */
   --gutter: 16px;
-  --date-w: 3rem; /* 48 px – in rem, so the HEUTE / MORGEN pill still fits the column at 200 % text size */
-  --side-w: 44px;
   --tap: 44px;
   --bar-top: 48px;
   --bar-chips: 36px;
@@ -97,7 +95,6 @@
   :root {
     --bar-top: 56px;
     --bar-chips: 40px; /* 96 px bar on desktop */
-    --date-w: 4rem;
   }
 }
 @media (prefers-reduced-motion: reduce) {

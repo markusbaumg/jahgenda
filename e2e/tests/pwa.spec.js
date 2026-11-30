@@ -57,7 +57,7 @@ test("«Aktualisieren» after a new worker installs reloads the page", async ({ 
   // A deploy: the browser treats a worker registered under a new script URL (same scope) as a new
   // version – it installs it and the PWA store gets its updatefound event, like after a real deploy.
   await page.evaluate(() => navigator.serviceWorker.register("sw.js?e2e=two"));
-  // By its text, not by .toast: the (hidden) «Rückgängig» toast of Meine Shows shares the class.
+  // By its text, not by .toast: the (hidden) toasts of Mein Plan and the show sheet share the class.
   const toast = page.getByText("Neue Version von Jahgenda");
   await expect(toast).toBeVisible({ timeout: 15_000 });
   await expect(toast).toContainText("Neue Version");

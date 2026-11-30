@@ -86,7 +86,7 @@ const FIXTURE = {
 };
 
 // GitHub Pages serves one calendar file per show next to the page, ics/<id>.ics (scripts/make_ics.py at
-// deploy), as text/calendar: what «In Kalender» opens on an iPhone. vite preview has none (its SPA fallback
+// deploy), as text/calendar: what «In meinen Kalender» opens on an iPhone. vite preview has none (its SPA fallback
 // would answer index.html), so the fixture brings them along – one per fixture show, 404 for any other id.
 const icsFile = (id) =>
   [
@@ -100,8 +100,8 @@ const icsFile = (id) =>
   ].join("\r\n");
 
 // Set the clock to TODAY and serve the fixture instead of the real data. The install sheet would open on its
-// own after the first ★ on the phone projects (PLAN §5.6) and cover the page: the other specs start as after
-// «Verstanden» (install.spec.js passes { install: true }). The «App» pill stays, so a spec can still open the sheet.
+// own after the first plan or the first show sheet closed on the phone projects (PLAN §5.6) and cover the
+// page: the other specs start as after «Verstanden» (install.spec.js passes { install: true }). The «App» pill stays, so a spec can still open the sheet.
 // `updated` stamps the data (default: NOW, the page's clock); `extra` adds shows to the fixture for one test.
 async function useFixture(page, { install = false, updated = NOW, extra = [] } = {}) {
   await useClock(page);
@@ -185,6 +185,41 @@ async function openInfo(page) {
   return sheet;
 }
 
+// The show sheet (S8): a tap on a row opens it. `which` is the row's index in the list or a show id;
+// resolves with the sheet once it is open and its Back entry is written.
+const showSheet = (page) => page.locator("dialog.sheet-show");
+async function openShow(page, which = 0) {
+  const row =
+    typeof which === "number"
+      ? page.locator("#list .show").nth(which)
+      : page.locator(`#list .show[data-id="${which}"]`);
+  await row.locator("button.row").click();
+  const sheet = showSheet(page);
+  await expect(sheet).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (history.state && history.state.overlay) || ""))
+    .toMatch(/^sheet:/);
+  // Where it rests: the slide-up is over (a measurement mid-way reads a box still moving).
+  await sheet.evaluate((d) =>
+    Promise.all(d.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))),
+  );
+  return sheet;
+}
+// Mein Plan in storage before the page loads: { showId: value } (the old stars wrote "interested" / "going").
+async function seedPlan(page, marks, missing) {
+  await page.addInitScript(
+    ([m, x]) => {
+      try {
+        localStorage.setItem("jahgenda.marks", JSON.stringify(m));
+        if (x) localStorage.setItem("jahgenda.marks.missing", JSON.stringify(x));
+      } catch {
+        /* private mode */
+      }
+    },
+    [marks, missing || null],
+  );
+}
+
 // axe on the current state. The entry animations fade rows in; mid-fade, axe measures half-transparent
 // text and reports contrast that a visitor never sees – so animations are off (the callers emulate
 // reduced motion) and the page gets a beat.
@@ -216,6 +251,9 @@ module.exports = {
   clickChip,
   tab,
   openInfo,
+  showSheet,
+  openShow,
+  seedPlan,
   axe,
   show,
   fixtureShows,

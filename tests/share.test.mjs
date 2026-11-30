@@ -1,4 +1,5 @@
-// src/lib/share.js: one clipboard behaviour for every copy button (the feed's «Adresse kopieren»), and the
+// src/lib/share.js: one clipboard behaviour for every copy button (the feed's «Adresse kopieren»), the show
+// sheet's one «Teilen» (S8, A2), and the
 // guard that sharing stays cut (owner decision 2026-11-30): navigator.share only where the plan allows it,
 // no WhatsApp link anywhere. navigator is faked per test. Run: make test.
 import test from "node:test";
@@ -6,7 +7,8 @@ import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
-import { copyText } from "../src/lib/share.js";
+import { copyText, shareShow, shareText } from "../src/lib/share.js";
+import { setCurrentLocale } from "../src/i18n/core.js";
 
 function withNavigator(nav, fn) {
   const desc = Object.getOwnPropertyDescriptor(globalThis, "navigator");
@@ -34,6 +36,94 @@ test("copyText: copied, denied, no clipboard, and a write that never answers", a
     assert.equal(await copyText("x", { timeout: 20 }), "failed");
   });
 });
+
+// --- «Teilen» (S8, A2) ------------------------------------------------------------------------------------
+const DUB = {
+  id: "2026-12-05-15-years-dubtopia-bern",
+  _short: "b42neo",
+  title: "15 Years Dubtopia",
+  _day: new Date(2026, 11, 5),
+  _end: null,
+  time: "22:30",
+  venue: "Dachstock",
+  city: "Bern",
+};
+function withLocation(fn) {
+  const desc = Object.getOwnPropertyDescriptor(globalThis, "location");
+  Object.defineProperty(globalThis, "location", {
+    value: { origin: "https://jahgenda.ch", pathname: "/" },
+    configurable: true,
+  });
+  return Promise.resolve(fn()).finally(() => {
+    if (desc) Object.defineProperty(globalThis, "location", desc);
+    else delete globalThis.location;
+  });
+}
+
+test("shareText: title, day, time, club and town – English never numeric", () => {
+  setCurrentLocale("de");
+  assert.equal(shareText(DUB), "15 Years Dubtopia – Sa 5.12. 22:30 · Dachstock, Bern");
+  const fest = { ...DUB, title: "Reeds", time: "", _day: new Date(2027, 6, 16), _end: new Date(2027, 6, 18) };
+  assert.equal(shareText(fest), "Reeds – Fr 16.7.–So 18.7. · Dachstock, Bern");
+  setCurrentLocale("en");
+  try {
+    assert.equal(shareText(DUB), "15 Years Dubtopia – Sat 5 Dec 22:30 · Dachstock, Bern");
+  } finally {
+    setCurrentLocale("de");
+  }
+});
+
+test("shareShow: the share sheet gets title, text and the #<short> link", () =>
+  withLocation(async () => {
+    let got = null;
+    await withNavigator({ share: async (d) => void (got = d) }, async () => {
+      const r = await shareShow(DUB);
+      assert.equal(r.result, "shared");
+    });
+    assert.deepEqual(got, {
+      title: "15 Years Dubtopia",
+      text: "15 Years Dubtopia – Sa 5.12. 22:30 · Dachstock, Bern",
+      url: "https://jahgenda.ch/#b42neo",
+    });
+  }));
+
+test("shareShow: closing the share sheet is no failure and copies nothing", () =>
+  withLocation(async () => {
+    let written = null;
+    const abort = Object.assign(new Error("closed"), { name: "AbortError" });
+    await withNavigator(
+      { share: async () => Promise.reject(abort), clipboard: { writeText: async (t) => void (written = t) } },
+      async () => assert.equal((await shareShow(DUB)).result, "cancelled"),
+    );
+    assert.equal(written, null);
+  }));
+
+test("shareShow without a share sheet: text and link to the clipboard, or «failed» with the link", () =>
+  withLocation(async () => {
+    let written = "";
+    await withNavigator({ clipboard: { writeText: async (t) => void (written = t) } }, async () => {
+      const r = await shareShow(DUB);
+      assert.equal(r.result, "copied");
+    });
+    assert.equal(
+      written,
+      "15 Years Dubtopia – Sa 5.12. 22:30 · Dachstock, Bern\nhttps://jahgenda.ch/#b42neo",
+    );
+    await withNavigator(
+      { clipboard: { writeText: async () => Promise.reject(new Error("denied")) } },
+      async () => {
+        const r = await shareShow(DUB);
+        assert.equal(r.result, "failed");
+        assert.equal(r.url, "https://jahgenda.ch/#b42neo");
+      },
+    );
+    // A share sheet that refuses (not allowed here) falls back to the clipboard as well.
+    const denied = Object.assign(new Error("no"), { name: "NotAllowedError" });
+    await withNavigator(
+      { share: async () => Promise.reject(denied), clipboard: { writeText: async () => {} } },
+      async () => assert.equal((await shareShow(DUB)).result, "copied"),
+    );
+  }));
 
 // --- The guard (plan §0.5, A1) --------------------------------------------------------------------------
 const ROOT = fileURLToPath(new URL("..", import.meta.url));

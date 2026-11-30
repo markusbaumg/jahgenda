@@ -1,11 +1,22 @@
-// Phone layout: every row action sits inline on its own line (no «Mehr» sheet any more) – icon-only
-// 44 × 44 targets named by their aria-label, the star in the side column, the feedback word as a plate.
+// Phone layout (S8): a row is one full-width tap target that opens the show sheet – nothing else to hit in
+// it, the crest included; the sheet's buttons are finger-sized; nothing widens the page, down to 320 px.
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList, tab } = require("./helpers");
+const { plusDays, show, useFixture, openList, tab, openShow } = require("./helpers");
+
+const LONG = {
+  ...show(
+    plusDays(2),
+    "Elijah Salomon (CH) & The Very Long Name Band – Essenz Tour with Special Guests from Kingston",
+    "Kaufleuten",
+    ["reggae"],
+  ),
+  tickets: "https://example.org/tickets/elijah",
+  acts: ["Akeem Garrison", "DJ Shorty", "Lagwada", "Iration Steppas Soundsystem"],
+};
 
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone only");
-  await useFixture(page);
+  await useFixture(page, { extra: [LONG] });
   await openList(page);
 });
 
@@ -17,94 +28,70 @@ const size = async (locator) => {
   return [b.width, b.height];
 };
 
-test("every row action is reachable inline: icon-only 44 px targets with names", async ({ page }) => {
-  const row = page.locator("#list .show").first();
-  await expect(row.locator(".act.more")).toHaveCount(0); // nothing collapses into a sheet
-  await expect(page.locator(".sheet[open]")).toHaveCount(0); // the (closed) install sheet is in the page
-
-  // Kalender (.ics) · Google · Infos (the show has a URL); Teilen and Link are cut (2026-11-30).
-  const actions = row.locator(".actions .act");
-  await expect(actions).toHaveCount(3);
-  const names = await actions.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-  // Each name carries the show's title (a screen reader's lists of links and buttons tell rows apart).
-  for (const re of [
-    /^Roots Night in Kalender speichern/,
-    /^Roots Night in Google Kalender/,
-    /^Infos zu Roots Night beim Veranstalter/,
-  ])
-    expect(
-      names.some((n) => re.test(n)),
-      String(re),
-    ).toBe(true);
-  await expect(row.locator('.actions a[href*="calendar.google.com"]')).toBeVisible();
-  await expect(row.locator('.actions a[href*="example.org/event"]')).toHaveAttribute("target", "_blank");
-
-  // Icon-only, but never smaller than a fingertip; the label lives in the name (and from 768 px on screen).
-  for (const act of await actions.all()) {
-    await expect(act).toBeVisible();
-    await expect(act.locator(".lbl")).toBeHidden();
-    const [w, h] = await size(act);
-    expect(w, await act.getAttribute("aria-label")).toBeGreaterThanOrEqual(TAP);
-    expect(h, await act.getAttribute("aria-label")).toBeGreaterThanOrEqual(TAP);
-  }
-  const star = row.locator(".side .act.star");
-  await expect(star).toBeVisible();
-  const [sw, sh] = await size(star);
-  expect(sw).toBeGreaterThanOrEqual(TAP);
-  expect(sh).toBeGreaterThanOrEqual(TAP);
-  const [cw, ch] = await size(row.locator(".side .canton"));
-  expect(cw).toBeGreaterThanOrEqual(TAP);
-  expect(ch).toBeGreaterThanOrEqual(TAP);
-  // The star and the external «Infos» link share the side column: at least 8 px of dead space between
-  // their hit boxes, so a low tap on the star never opens the organiser's page. Measured once the rows'
-  // staggered enter animation (a scale) is over – a box read mid-way is a few percent short.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-  const starBox = await star.boundingBox();
-  const infos = await row.locator('.actions a[href*="example.org/event"]').boundingBox();
-  expect(infos.y - (starBox.y + starBox.height)).toBeGreaterThanOrEqual(8);
-  // Nothing in the row widens the layout viewport (the 320 px phones shrink the targets instead).
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
-});
-
-test("the star marks the row; the state toggle and the ★ count mirror it; a second tap un-marks with Rückgängig", async ({
+test("a row is one full-width target of at least 64 px; a tap anywhere on it – the crest too – opens its sheet", async ({
   page,
 }) => {
-  const row = page.locator("#list .show").first();
-  const star = row.locator(".act.star");
-  const count = page.locator("#toggle-mine b");
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
+  const width = page.viewportSize().width;
+  for (const row of await page.locator("#list .show button.row").all()) {
+    const [w, h] = await size(row);
+    expect(w).toBeGreaterThanOrEqual(width - 1); // edge to edge
+    expect(h).toBeGreaterThanOrEqual(64 - 0.05);
+  }
+  await expect(page.locator("#list .show .act, #list .show .actions")).toHaveCount(0);
+  const first = page.locator("#list .show").first();
+  await first.locator("img.crest").tap();
+  await expect(page.locator("dialog.sheet-show")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+});
 
-  await star.click();
-  await expect(row).toHaveClass(/interested/);
-  await expect(star).toHaveAttribute("aria-pressed", "true");
-  await expect(star.locator(".fb")).toHaveText("Gemerkt"); // the feedback word next to the icon
-  await expect(count).toHaveText("1");
-  const seg = row.locator(".mark-seg");
-  await expect(seg).toBeVisible();
-  await expect(seg.locator('[data-state="interested"]')).toHaveAttribute("aria-pressed", "true");
+test("the sheet's buttons are finger-sized: Tickets full width, the plan and calendar buttons side by side", async ({
+  page,
+}) => {
+  const sheet = await openShow(page, LONG.id);
+  const tickets = sheet.locator('a[data-act="tickets"]');
+  const plan = sheet.locator('[data-act="plan"]');
+  const cal = sheet.locator('[data-act="cal"]');
+  for (const b of [
+    tickets,
+    plan,
+    cal,
+    sheet.locator('[data-act="organiser"]'),
+    sheet.locator('[data-act="share"]'),
+  ]) {
+    const [, h] = await size(b);
+    expect(h).toBeGreaterThanOrEqual(TAP);
+  }
+  const t = await tickets.boundingBox();
+  const p = await plan.boundingBox();
+  const c = await cal.boundingBox();
+  expect(Math.abs(p.y - c.y)).toBeLessThan(1); // one line
+  expect(t.width).toBeGreaterThan(p.width + c.width);
+  const [cw] = await size(sheet.locator(".sheet-close"));
+  expect(cw).toBeGreaterThanOrEqual(TAP);
+});
 
-  await seg.locator('[data-state="going"]').click();
-  await expect(row).toHaveClass(/going/);
-  await expect(seg.locator('[data-state="going"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(star.locator(".lbl")).toHaveText("Gemerkt: Ich gehe");
-
-  // The star never cycles: the second tap removes the mark, and the toast offers Rückgängig for 4 s.
-  await star.click();
-  await expect(row).not.toHaveClass(/interested|going/);
-  await expect(count).toHaveText("0");
-  const undo = page.locator("#undo");
-  await expect(undo).toBeVisible();
-  await expect(undo).toContainText("entfernt");
-  await expect(star.locator(".fb")).toHaveText("Entfernt"); // the star says what happened, too
-  // One line, the title ellipsised, never the verb; the clock stops while Rückgängig has the focus.
-  const box = await undo.boundingBox();
-  expect(box.height).toBeLessThan(60);
-  await undo.locator("button").focus();
-  await page.waitForTimeout(4500);
-  await expect(undo).toBeVisible();
-  await undo.locator("button").click();
-  await expect(row).toHaveClass(/going/);
-  await expect(count).toHaveText("1");
-  await expect(undo).toBeHidden();
+test("at 320 px: a long title takes two lines at most, the acts one; nothing reaches past the edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const row = page.locator(`#list .show[data-id="${LONG.id}"]`);
+  const title = row.locator(".row-title");
+  const lines = await title.evaluate((e) =>
+    Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
+  );
+  expect(lines).toBeLessThanOrEqual(2);
+  const acts = row.locator(".row-acts");
+  const [ah, lh] = await acts.evaluate((e) => [
+    e.getBoundingClientRect().height,
+    parseFloat(getComputedStyle(e).lineHeight),
+  ]);
+  expect(ah).toBeLessThanOrEqual(lh + 1);
+  // The chevron stays clear of the text.
+  const chev = await row.locator(".row-chev").boundingBox();
+  const meta = await row.locator(".row-meta").boundingBox();
+  expect(meta.x + meta.width).toBeLessThanOrEqual(chev.x + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 // The hit span of a control: the vertical run of points at its centre that elementFromPoint hands to it
@@ -161,28 +148,4 @@ test("chips, panel ×, the tabs and calendar «Heute» have a 44 px hit span on 
   await page.keyboard.press("Escape");
   await tab(page, "calendar").click();
   expect(await hitSpan(page.locator(".cal-today"))).toBeGreaterThanOrEqual(HIT);
-});
-
-test("the .ics action in the row starts a download and says «Gespeichert»", async ({ page }) => {
-  const cal = page.locator('#list .show .actions [data-act="cal"]').first();
-  const download = page.waitForEvent("download");
-  await cal.click();
-  expect((await download).suggestedFilename()).toMatch(/\.ics$/);
-  await expect(cal.locator(".fb")).toHaveText("Gespeichert");
-});
-
-test("at 320 px the Meine-Shows head keeps its title readable: the ✕ drops the word «Zurück»", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.locator("#list .show .act.star").first().click();
-  await page.click("#toggle-mine");
-  await expect(page.locator("#list-head")).toBeVisible();
-  const title = page.locator("#list-title .t");
-  await expect(title).toHaveText("Meine Shows");
-  expect(await title.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true); // no ellipsis
-  const close = page.locator("#list-close");
-  await expect(close).toHaveAttribute("aria-label", "Zurück zur Agenda");
-  expect((await close.boundingBox()).width).toBeGreaterThanOrEqual(TAP);
-  await expect(close.locator("span")).toBeHidden();
 });

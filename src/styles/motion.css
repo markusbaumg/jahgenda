@@ -11,7 +11,7 @@
   }
 }
 
-/* Filter change: the first ten rows enter with --stagger (translateY 6 px → 0 + opacity); ShowList.svelte marks
+/* Filter change: the first ten rows enter with --stagger (translateY 6 px → 0 + opacity); Row.svelte marks
  * them .enter and numbers them with --i. The fallback without view transitions is a --t-2 opacity dip. */
 #list .show.enter {
   animation: row-in var(--t-3) var(--ease-tape) backwards;
@@ -51,22 +51,17 @@ html {
 }
 
 /* Performance (§4): a month section off screen is neither laid out nor painted. Paint containment clips
- * at the section box, so the section takes the gutter (the rows' zebra plates and the stuck month head
- * bleed into it by design). */
+ * at the section box, so the section takes the gutter (the rows and the day strips bleed into it by
+ * design). */
 #list > section {
   content-visibility: auto;
   /* The placeholder height of a skipped month follows its row count (ShowList.svelte writes --rows per section:
-   * ~145 px per phone row, ~108 px on desktop, plus the head), so a fast flick to the footer does not
-   * grow the document by a thousand pixels on the way; `auto` keeps the real size once laid out. */
-  --row-est: 145px;
+   * ~100 px per row with its share of the day strips, plus the head), so a fast flick to the footer does
+   * not grow the document by a thousand pixels on the way; `auto` keeps the real size once laid out. */
+  --row-est: 100px;
   contain-intrinsic-size: auto calc(var(--rows, 4) * var(--row-est) + 60px);
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 var(--gutter);
-}
-@media (min-width: 768px) {
-  #list > section {
-    --row-est: 108px;
-  }
 }
 
 /* Preferences (§5). Reduced motion: colour states stay, nothing moves (the duration tokens are 0 ms;
@@ -77,16 +72,12 @@ html {
   .genres {
     scroll-behavior: auto;
   }
-  .show.highlight::after {
-    animation: none;
-    background: var(--gold-tint); /* a static 3 s gold edge instead of the flash */
-  }
   .filters,
-  .shows .show {
+  .row,
+  .show-btn {
     transition: none;
   }
   .sk,
-  .list-head,
   .stripe:not(.bottom),
   #list .show.enter,
   #list.dip,
@@ -108,10 +99,9 @@ html {
     --line-soft: #766759;
   }
 }
-/* Forced colours (Windows high contrast): a pressed or marked thing gets a solid border, icons follow the
- * text colour (the per-component rules above do the chips, pills, cantons, marked rows and the toggle). */
+/* Forced colours (Windows high contrast): a pressed thing gets a solid border, icons follow the text colour
+ * (the per-component rules do the chips, pills and the plan button); a planned row keeps its edge. */
 @media (forced-colors: active) {
-  .show.going .mark-seg,
   .icon-btn[aria-pressed="true"],
   .bar[aria-pressed="true"] {
     border: 3px solid;
@@ -121,6 +111,7 @@ html {
     fill: currentColor;
   }
   .stripe span,
+  .show.planned .row::before,
   .cal-dots i,
   .pin-icon {
     forced-color-adjust: none;

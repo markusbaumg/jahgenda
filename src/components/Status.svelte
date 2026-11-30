@@ -1,10 +1,11 @@
 <script>
-  /* #status: the loading skeleton (six skeleton day groups in the final grid), the error state with its
-   * retry, and the empty states. Copy and markup as in index.html / app.js. The filter-aware empty state
-   * («Kein Dub im Tessin» with the fixes) is filters/EmptyState.svelte. */
+  /* #status: the loading skeleton (day strips with skeleton rows), the error state with its retry, and the
+   * empty states of the list, the calendar and the map – Mein Plan has its own (PlanTab.svelte). Copy and
+   * markup as in index.html / app.js. The filter-aware empty state («Kein Dub im Tessin» with the fixes) is
+   * filters/EmptyState.svelte. */
   import { agenda } from "../stores/agenda.svelte.js";
+  import { views } from "../stores/views.svelte.js";
   import EmptyState from "./filters/EmptyState.svelte";
-  import { mine } from "../stores/marks.svelte.js";
   import { t } from "../i18n/i18n.svelte.js";
 
   let { onretry } = $props();
@@ -36,20 +37,15 @@
   id="status"
   class="status{agenda.loadState === 'loading' ? ' loading' : ''}"
   role="status"
-  hidden={agenda.loadState === "ready" && agenda.visible.length > 0}
+  hidden={agenda.loadState === "ready" && (agenda.visible.length > 0 || views.current === "plan")}
 >
   {#if agenda.loadState === "loading"}
     <p class="sr">{t("status.loading")}</p>
     <div class="shows skeleton" aria-hidden="true">
       {#each { length: 6 } as _}
         <section class="day">
-          <span class="sk sk-date"></span>
-          <ul class="day-shows">
-            <li class="show">
-              <div><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
-              <span class="sk sk-badge"></span>
-            </li>
-          </ul>
+          <span class="sk sk-strip"></span>
+          <div class="sk-row"><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
         </section>
       {/each}
     </div>
@@ -69,45 +65,8 @@
     <button type="button" class="primary" id="retry" title={t("status.retryTitle")} onclick={onretry}
       >{t("status.retry")}</button
     >
-  {:else if !agenda.visible.length}
-    {#if agenda.list && !Object.keys(mine.marks).length}
-      <!-- The Mein-Plan tab with nothing marked yet (S7; S8 brings the plan's own empty state). -->
-      <p class="state-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path
-            fill="currentColor"
-            d="m12 2 3 6.6 7 .8-5.2 4.9 1.4 7.1L12 17.8 5.8 21.4l1.4-7.1L2 9.4l7-.8z"
-          /></svg
-        >
-      </p>
-      <p class="big">{t("status.planEmpty")}</p>
-      <p>{t("status.planEmptyText")}</p>
-      <button
-        type="button"
-        class="primary"
-        id="reset"
-        title={t("status.back")}
-        onclick={() => mine.closeListMode()}>{t("status.back")}</button
-      >
-    {:else if agenda.list}
-      <p class="state-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true"
-          ><path
-            fill="currentColor"
-            d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12z"
-          /></svg
-        >
-      </p>
-      <p class="big">{t("status.listEmpty")}</p>
-      <p>{t("status.listEmptyText")}</p>
-      <button
-        type="button"
-        class="primary"
-        id="reset"
-        title={t("status.back")}
-        onclick={() => mine.closeListMode()}>{t("status.back")}</button
-      >
-    {:else if !agenda.hasUpcoming}
+  {:else if !agenda.visible.length && views.current !== "plan"}
+    {#if !agenda.hasUpcoming}
       <p class="state-icon">
         <svg viewBox="0 0 24 24" aria-hidden="true"
           ><path fill="currentColor" d="M7 2h2v2h6V2h2v2h3v18H4V4h3V2zM6 8v12h12V8H6zm2 2h3v3H8v-3z" /></svg

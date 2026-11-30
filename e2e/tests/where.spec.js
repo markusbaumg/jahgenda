@@ -1,6 +1,6 @@
 // The Wo panel: opens under the sticky bar, cantons multi-select, «Alle», closing, one panel at a time.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, results, chipCount, pill } = require("./helpers");
+const { FIXTURE, useFixture, openList, results, chipCount } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -62,20 +62,18 @@ test("cantons are a multi-select with counts; «Alle» resets", async ({ page })
   await expect(results(page)).not.toHaveText(/für diese Auswahl/);
 });
 
-test("a canton badge in a row toggles the same filter", async ({ page }) => {
-  const badge = page.locator("#list .show .canton").first();
-  const code = await badge.getAttribute("data-canton");
-  await badge.click();
-  await expect(page.locator("#toggle-where b")).toHaveText(code);
-  await expect(page.locator("#list .show .canton").first()).toHaveAttribute("aria-pressed", "true");
-  await expect(results(page)).toHaveText(/für diese Auswahl/);
-  // One active filter = one gold pill on the results row; its ✕ removes exactly that filter.
-  await expect(pill(page, "canton", code)).toBeVisible();
-  await expect(page.locator('#results [data-remove="all"]')).toHaveCount(0); // «Alles zurücksetzen» needs two
-  await pill(page, "canton", code).click();
+// The crest in a row is a decoration (PLAN §3.1 A, S8): a tap on it opens the show like any part of the row
+// and filters nothing – the canton is chosen in the Wo panel.
+test("the crest in a row is no filter: a tap opens the show", async ({ page }) => {
+  const crest = page.locator("#list .show img.crest").first();
+  await expect(crest).toHaveAttribute("alt", "");
+  await crest.click();
+  await expect(page.locator("dialog.sheet-show")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.locator("#toggle-where b")).toBeHidden();
-  await expect(page.locator("#list .show .canton").first()).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#results .fpill")).toHaveCount(0);
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+  await expect(page.locator("#list .show [data-canton], #list .show .canton")).toHaveCount(0);
 });
 
 test("only one panel is open at a time", async ({ page }) => {

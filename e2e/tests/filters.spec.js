@@ -33,7 +33,7 @@ test("filters are written to the hash and restored after a reload", async ({ pag
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
 });
 
-test("a filter link opens filtered, with no button to copy it; a show link keeps its hash until a filter tap", async ({
+test("a filter link opens filtered, with no button to copy it; a show link opens its sheet and the filters stay", async ({
   page,
 }) => {
   await useFixture(page);
@@ -43,11 +43,15 @@ test("a filter link opens filtered, with no button to copy it; a show link keeps
   await expect(page.locator("#toggle-where b")).toHaveText("BE · LU");
   await expect(page.locator("#share-filters")).toHaveCount(0); // the hash is invisible plumbing
 
-  // A show link in the address bar keeps its hash; the filters come back into the URL on the next change.
+  // A show link arriving on the open page opens its sheet; the address goes back to the filter state at once
+  // (the hash is plumbing) and the filters stay.
   const id = await page.locator("#list .show").first().getAttribute("data-id");
   await page.evaluate((h) => (location.hash = h), shortId(id));
-  await expect(page.locator(`#list .show[data-id="${id}"]`)).toHaveClass(/highlight/);
-  await expect(page).toHaveURL(/#[a-z0-9]{5,8}$/);
+  await expect(page.locator("dialog.sheet-show")).toBeVisible();
+  await expect(page).toHaveURL(/#g=reggae&wo=BE,LU$/);
+  await page.keyboard.press("Escape");
+  await expect(page.locator("dialog.sheet-show")).toBeHidden();
+  await expect(page.locator("#list .show")).toHaveCount(2);
   await clickChip(page, '#genres .chip[data-genre=""]');
   await expect(page).toHaveURL(/#wo=BE,LU$/);
 });

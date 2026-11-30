@@ -106,7 +106,7 @@
     filter: brightness(1.08);
   }
 }
-/* Loading: six skeleton rows in the final row grid; only their opacity shimmers (1.2 s). The box keeps the
+/* Loading: six skeleton days (a strip and a row) in the final layout; only their opacity shimmers (1.2 s). The box keeps the
  * footer below the fold until the data is in, so the first paint never shifts (CLS 0.12 came from there). */
 .status.loading {
   min-height: calc(100vh - var(--bar-h, 84px) - 160px);
@@ -117,8 +117,7 @@
   text-align: left;
   border: 0;
 }
-.skeleton .show {
-  min-height: 64px;
+.skeleton {
   pointer-events: none;
 }
 .sk {
@@ -127,10 +126,15 @@
   border-radius: var(--r-1);
   animation: shimmer 1.2s ease-in-out infinite;
 }
-.sk-date {
-  width: 40px;
-  height: 46px;
-  margin: 13px auto 0;
+.sk-strip {
+  width: 34%;
+  height: 12px;
+  margin: 12px 0 8px;
+}
+.sk-row {
+  min-height: 64px;
+  padding: 10px 0 11px;
+  border-top: 1px solid var(--line-soft);
 }
 .sk-bar {
   width: 72%;
@@ -140,11 +144,6 @@
 .sk-bar.short {
   width: 46%;
   height: 13px;
-}
-.sk-badge {
-  width: 24px;
-  height: 28px;
-  margin-top: 2px;
 }
 .skeleton .day:nth-child(2) .sk-bar {
   width: 58%;

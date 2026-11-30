@@ -10,7 +10,7 @@
 
   const f = agenda.filters;
   const past = $derived(
-    agenda.loadState !== "ready" || ui.listMode
+    agenda.loadState !== "ready" || ui.onPlan
       ? 0
       : agenda.shows.filter((s) => s._past && agenda.inRange(s) && agenda.matchesFilters(s)).length,
   );

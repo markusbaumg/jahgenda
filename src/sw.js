@@ -8,7 +8,8 @@
  *   fresh when online and still readable offline.
  * - Leaflet from unpkg is cached on first use; map tiles are never cached.
  * - ics/<id>.ics (one calendar file per show, written at deploy by scripts/make_ics.py) is never precached
- *   or cached: there is one per show, each deploy rewrites them, and «In Kalender» only opens one online.
+ *   or cached: there is one per show, each deploy rewrites them, and «In meinen Kalender» only opens one
+ *   online.
  *   When the file does not come (its show left the data after the page loaded it, or the network drops
  *   while the phone still says online), the worker answers with a page that goes straight back to the
  *   agenda instead of an error page, which the installed app would have no way out of.
@@ -160,7 +161,7 @@ async function networkFirst(req, cacheName) {
   }
 }
 
-// «In Kalender» on an iPhone opens ics/<id>.ics (src/lib/actions.js saveIcs). The file itself goes through
+// «In meinen Kalender» on an iPhone opens ics/<id>.ics (src/lib/actions.js saveIcs). The file goes through
 // untouched (a redirect too); a 404 – the show left the data after the page loaded it – or a failed request
 // gets a page that returns to the agenda, to the row it came from (public/404.html does the same where no
 // worker runs yet).

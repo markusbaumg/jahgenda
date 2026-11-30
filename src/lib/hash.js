@@ -12,7 +12,7 @@ export function shortId(id) {
 }
 
 // Hash parts come from a URL someone typed or pasted: a bad escape («%E0») gives the raw text back
-// instead of throwing. Every decoder of a hash part goes through this (the agenda, Meine Shows, the Mischpult).
+// instead of throwing. Every decoder of a hash part goes through this (the agenda, the Mischpult).
 export function safeDecode(part) {
   try {
     return decodeURIComponent(part);

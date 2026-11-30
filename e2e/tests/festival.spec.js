@@ -1,11 +1,11 @@
-// Festivals (design/festival-spec.md, story #33 M5): the card with the range date cell and LÄUFT pill,
-// «3 Tage», the line-up by day with «Tag offen», the ghost row in a later month, «Line-up folgt» and the
-// Festival format chip. A fixture of its own: two festivals and one concert, dates relative to the
+// Festivals (design/festival-spec.md, story S8): the card with its range strip and LÄUFT pill, «Festival ·
+// 3 Tage», the line-up by day with «Tag offen» in the show sheet, «Line-up folgt» and the Festival format
+// chip. A fixture of its own: two festivals and one concert, dates relative to the
 // fixed «today» of helpers.js (the page's clock is set to it).
 const { test, expect } = require("@playwright/test");
-const { TODAY, NOW, iso, plusDays, useClock, results } = require("./helpers");
+const { TODAY, NOW, iso, plusDays, useClock, results, openShow } = require("./helpers");
 
-// The last day of next month: a festival from there reaches into the month after (a ghost row).
+// The last day of next month: a festival from there reaches into the month after (it stays in its start month).
 const lastOfNext = () => new Date(TODAY.getFullYear(), TODAY.getMonth() + 2, 0);
 const place = { venue: "Dachstock", city: "Bern", canton: "BE", lat: 46.953, lon: 7.4407 };
 const base = { url: "https://example.org/fest", source_url: "https://example.org/lineup", ...place };
@@ -59,68 +59,59 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator("#list .show").first()).toBeVisible();
 });
 
-test("a running festival is a card of its own: LÄUFT pill, range datetime, «3 Tage»", async ({ page }) => {
+test("a running festival is a card of its own: its range strip with LÄUFT, «Festival · 3 Tage»", async ({
+  page,
+}) => {
   const [run] = fixture();
-  const card = page.locator(`#list section.day.festival:has([id="${run.id}"])`);
+  const card = page.locator(`#list section.day.festival:has([data-id="${run.id}"])`);
   await expect(card).toHaveCount(1);
   await expect(card.locator(".day-shows .show")).toHaveCount(1); // never grouped with the day's shows
-  const cell = card.locator("time.date");
-  await expect(cell).toHaveAttribute("datetime", `${run.date}/${run.end_date}`);
-  await expect(cell).toHaveAttribute("aria-label", /^Läuft, .+ bis .+$/);
-  await expect(cell.locator(".dow.now.live")).toHaveText("Läuft");
-  await expect(card.locator(".meta .ndays")).toHaveText("3 Tage");
+  await expect(card).toHaveAttribute("data-date", run.date);
+  const strip = card.locator(".day-strip");
+  await expect(strip.locator(".now.live")).toHaveText("Läuft");
+  await expect(card.getByRole("heading", { level: 3 })).toHaveAccessibleName(/^Läuft, .+ bis .+$/);
+  await expect(card.locator(".kind.festival")).toHaveText("Festival · 3 Tage");
   await expect(card.locator(".show")).toHaveClass(/\bfestival\b/);
+  await expect(card.locator("button.row")).toHaveAccessibleName(
+    /^Sunsplash, Festival · 3 Tage, 14:00, Dachstock, Bern$/,
+  );
+  // The card: surface plate and the tricolour top edge; no watermark any more.
+  expect(await card.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(34, 28, 23)"); // --surface
+  expect(await card.evaluate((e) => getComputedStyle(e, "::after").backgroundImage)).toBe("none");
   // Festivals are counted apart from the concerts.
   await expect(results(page)).toHaveText(/^1 Show · 2 Festivals · /);
 });
 
-test("the line-up opens by day with «Tag offen» and closes again", async ({ page }) => {
+test("the sheet shows the line-up by day with «Tag offen»", async ({ page }) => {
   const [run] = fixture();
-  const lineup = page.locator(`[id="${run.id}"] details.lineup`);
-  const summary = lineup.locator("summary");
-  await expect(summary).toHaveAttribute("title", "Alle 7 Acts nach Tag");
-  await expect(page.locator(`[id="${run.id}"] .acts > span`)).toHaveCount(4); // the first 4, the rest folded
-  await expect(lineup).not.toHaveAttribute("open", "");
-  await summary.click();
-  await expect(lineup).toHaveAttribute("open", "");
-  await expect(lineup).toHaveClass(/\bis-open\b/);
-  const labels = lineup.locator(".days .d");
-  await expect(labels).toHaveCount(4);
-  await expect(labels.last()).toHaveText("Tag offen");
+  const sheet = await openShow(page, run.id);
+  await expect(sheet.locator(".show-when .sr")).toHaveText(/^Läuft, .+–.+ · Festival · 3 Tage$/);
+  const days = sheet.locator(".lineup-days");
+  await expect(days.locator("dt")).toHaveCount(4);
+  await expect(days.locator("dt").last()).toHaveText("Tag offen");
   // «DUB INC.» in days matches «Dub Inc» in acts; Iration and Jah Prayzah sit in no day.
-  await expect(lineup.locator(".days .a").last().locator("span")).toHaveText(["Iration", "Jah Prayzah"]);
-  await expect(summary.locator(".close")).toBeVisible();
-  await summary.click();
-  await expect(lineup).not.toHaveAttribute("open", "");
-  await expect(lineup).not.toHaveClass(/\bis-open\b/);
+  await expect(days.locator("dd").first()).toHaveText("DUB INC. · Mellow Mood");
+  await expect(days.locator("dd").last()).toHaveText("Iration · Jah Prayzah");
+  // In the list the row shows a preview of the acts on one line.
+  await page.keyboard.press("Escape");
+  await expect(page.locator(`#list .show[data-id="${run.id}"] .row-acts`)).toHaveText(/^mit .+ \+\d+$/);
 });
 
-test("a search hit inside the line-up opens it and marks the act", async ({ page }) => {
-  const [run] = fixture();
-  await page.fill("#q", "prayzah");
-  const lineup = page.locator(`[id="${run.id}"] details.lineup`);
-  await expect(lineup).toHaveAttribute("open", "");
-  await expect(lineup.locator("mark")).toHaveText("Prayzah");
-});
-
-test("a festival over a month boundary leaves a ghost row; without acts it says «Line-up folgt»", async ({
+test("a festival without acts says «Line-up folgt», in the row and in the sheet; no ghost rows", async ({
   page,
 }) => {
   const later = fixture()[2];
-  const card = page.locator(`#list section.day.festival:has([id="${later.id}"])`);
-  await expect(card.locator(".num.range")).toHaveText(String(Number(later.date.slice(8))));
-  await expect(card.locator(".day-end")).toHaveText(/^–\d+\.\d+\.$/);
-  await expect(card.locator(".acts.none")).toHaveText("Line-up folgt");
-  // (Sunsplash, from today, may reach into next month too – the Lake Splash ghost is the one under test.)
-  const ghost = page.locator("#list .ghost a", { hasText: "Lake Splash" });
-  await expect(ghost).toHaveCount(1);
-  await expect(ghost).toHaveText(/^↳ Lake Splash läuft noch bis \S+\s\d+\.\s\S+$/);
-  // The ghost sits in the following month, which only exists because of it.
-  const lastMonth = page.locator("#list > section").last();
-  await expect(lastMonth.locator(".ghost")).toHaveCount(1);
-  await expect(lastMonth.locator(".day")).toHaveCount(0);
-  await ghost.click();
-  await expect(page).toHaveURL(/#[0-9a-z]+$/);
+  const card = page.locator(`#list section.day.festival:has([data-id="${later.id}"])`);
+  await expect(card.locator(".row-acts")).toHaveText("Line-up folgt");
+  // The strip names the range: «Mo 30. Nov. – Mi 2. Dez.» (or «Fr 4.–So 6. Dez.» within a month).
+  await expect(card.locator(".strip-day")).toHaveText(
+    new RegExp(`^\\S+ ${Number(later.date.slice(8))}\\..*–.+$`),
+  );
+  await expect(page.locator("#list .ghost")).toHaveCount(0);
+  // The festival sits in its start month only.
+  await expect(page.locator("#list h2.month")).toHaveCount(2);
+  const sheet = await openShow(page, later.id);
+  await expect(sheet.locator(".lineup-soon")).toHaveText("Line-up folgt");
 });
 
 test("the Festival format chip filters to the festivals and back", async ({ page }) => {
@@ -133,8 +124,6 @@ test("the Festival format chip filters to the festivals and back", async ({ page
   await expect(chip).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#list .show")).toHaveCount(2);
   await expect(page.locator("#list .show:not(.festival)")).toHaveCount(0);
-  // The format is not repeated as a genre word in the meta line.
-  await expect(page.locator("#list .meta .genre", { hasText: /^Festival$/ })).toHaveCount(0);
   await chip.click();
   await expect(chip).toHaveAttribute("aria-pressed", "false");
   await expect(page.locator("#list .show")).toHaveCount(3);

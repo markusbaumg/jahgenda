@@ -245,7 +245,7 @@ test("with the safe-area insets of an iPhone the tabs sit above the home indicat
     const b = await tab(page, name).boundingBox();
     expect(b.y + b.height).toBeLessThanOrEqual(vh - 34 + 0.5);
   }
-  // The toasts dock above the bar too (the undo toast after ★ off is one): their offset counts the inset.
+  // The toasts dock above the bar too (the undo toast after «Entfernen» is one): their offset counts the inset.
   const dock = await page.evaluate(() => {
     const d = document.createElement("div");
     d.style.height = "var(--dock)";

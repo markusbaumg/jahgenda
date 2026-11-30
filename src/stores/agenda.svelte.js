@@ -41,11 +41,6 @@ function createAgenda() {
     window.addEventListener("offline", () => (online = false));
   }
   let today = $state.raw(todayStart());
-  // The list mode (★ Meine Shows, src/stores/marks.svelte.js): a source that returns null (the agenda)
-  // or { ids: { id: state } } – then exactly those shows are the list, the filters are bypassed (not
-  // cleared) and past shows of the list stay in.
-  let listSource = $state.raw(() => null);
-  const list = $derived(listSource());
 
   // Filters: one object, so a later story can bind the toolbar to it and sync it with the hash.
   const filters = $state({
@@ -86,14 +81,12 @@ function createAgenda() {
     if (format && !s.genres.includes(format)) return false;
     return !q || matchesSearch(s, q);
   }
-  const isVisible = (s, o = {}) =>
-    list ? Boolean(list.ids[s.id]) : (!s._past || filters.showPast) && inRange(s, o) && matchesFilters(s, o);
+  const isVisible = (s, o = {}) => (!s._past || filters.showPast) && inRange(s, o) && matchesFilters(s, o);
 
   const visible = $derived(shows.filter((s) => isVisible(s)));
   const filtered = $derived(
     Boolean(
-      list ||
-        filters.cantons.size ||
+      filters.cantons.size ||
         filters.genre ||
         filters.format ||
         filters.q.trim() ||
@@ -211,8 +204,8 @@ function createAgenda() {
     shows = [...shows];
   }
 
-  // A canton badge in a row (and the Wo chips) toggle one canton / region in the filter. The Set is
-  // replaced, not mutated: `filters` is a $state proxy, a Set inside it is not reactive by itself.
+  // The Wo chips toggle one canton / region in the filter. The Set is replaced, not mutated: `filters` is a
+  // $state proxy, a Set inside it is not reactive by itself.
   function toggleCanton(code) {
     const next = new Set(filters.cantons);
     if (next.has(code)) next.delete(code);
@@ -269,13 +262,6 @@ function createAgenda() {
     },
     get today() {
       return today;
-    },
-    /** null in the agenda, { ids } in the list mode (Meine Shows). */
-    get list() {
-      return list;
-    },
-    setListSource(fn) {
-      listSource = typeof fn === "function" ? fn : () => null;
     },
     get pastCount() {
       return pastCount;
