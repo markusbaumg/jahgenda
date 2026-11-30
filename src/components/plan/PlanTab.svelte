@@ -6,6 +6,8 @@
    *   button that opens the same show sheet as the list, so «Teilen» is 2 taps away (A4) –, venue and town
    *   with the crest, [Tickets ↗ | Infos ↗] [In meinen Kalender] and «Entfernen», which shows the undo
    *   toast (UndoToast.svelte).
+   * - Sold out (#98): «Ausverkauft» under the venue, as in the sheet; the Tickets button stays (waiting
+   *   lists, resale) but is not green.
    * - Empty: «Noch nichts geplant.» and how; the installed app adds that browser plans stay in the browser
    *   (A4). In iOS Safari a note says the installed app keeps its own plan.
    * Countdowns and the heading are read in normal case (the visible caps are hidden, a copy speaks). */
@@ -16,6 +18,7 @@
   import { agenda } from "../../stores/agenda.svelte.js";
   import { install } from "../../stores/install.svelte.js";
   import { safeUrl } from "../../lib/index.js";
+  import { isSoldOut } from "../../lib/show.js";
   import { countdown } from "../../lib/plan.js";
   import { weekdayDate, rangeDate } from "../../lib/dates.js";
   import { calendarHref, addToCalendar } from "../../lib/actions.js";
@@ -69,7 +72,9 @@
     <p class="plan-count">{t(app ? "plan.countApp" : "plan.countBrowser", { n: shows.length })}</p>
     <ul class="plan-cards" role="list">
       {#each shows as s (s.id)}
-        {@const main = safeUrl(s.tickets) || safeUrl(s.url)}
+        {@const tickets = safeUrl(s.tickets)}
+        {@const main = tickets || safeUrl(s.url)}
+        {@const soldOut = isSoldOut(s)}
         {@const calHref = calendarHref(s)}
         <li class="plan-card" data-id={s.id}>
           <p class="card-when">
@@ -80,24 +85,25 @@
               type="button"
               class="card-open"
               aria-haspopup="dialog"
-              onclick={() => showSheet.openShow(s)}>{s.title}</button
+              onclick={(e) => showSheet.openShow(s, e.currentTarget)}>{s.title}</button
             >
           </h3>
           <p class="card-venue">
             {s.venue}, {s.city}
             <img class="crest" src="img/cantons/{s.canton}.svg" alt="" width="13" height="16" />
           </p>
+          {#if soldOut}<p class="card-sold-out">{t("row.soldOut")}</p>{/if}
           <div class="card-buttons">
             {#if main}
               <a
-                class="show-btn go"
+                class="show-btn go{soldOut && tickets ? ' sold-out' : ''}"
                 href={main}
                 target="_blank"
                 rel="noopener"
-                data-act={s.tickets ? "tickets" : "info"}
-                >{t(safeUrl(s.tickets) ? "sheet.tickets" : "sheet.infos")}<span aria-hidden="true"
-                  >&nbsp;↗</span
-                ><span class="sr">{t("row.external")} – {s.title}</span></a
+                data-act={tickets ? "tickets" : "info"}
+                >{t(tickets ? "sheet.tickets" : "sheet.infos")}<span aria-hidden="true">&nbsp;↗</span><span
+                  class="sr">{t("row.external")} – {s.title}</span
+                ></a
               >
             {/if}
             {#if calHref}

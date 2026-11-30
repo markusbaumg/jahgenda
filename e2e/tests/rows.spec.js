@@ -41,8 +41,8 @@ test("day strips: HEUTE on today's, an h3 read in full, «Dieses Wochenende» on
   await expect(today.getByRole("heading", { level: 3 })).toHaveAccessibleName(
     /^Heute, [A-Z][a-z]+, \d{1,2}\. [A-ZÄÖÜ][a-zäöü]+( – Dieses Wochenende)?$/,
   );
-  // The rows of a day sit in a list.
-  await expect(today.getByRole("list").getByRole("listitem")).toHaveCount(1);
+  // The rows of a day sit in a list: Roots Night, and on a Sunday the Sunday Dub too.
+  await expect(today.getByRole("list").getByRole("listitem")).toHaveCount(TODAY.getDay() === 0 ? 2 : 1);
   const weekend = weekendDays();
   for (const day of await page.locator("#list .day:not(.festival)").all()) {
     const date = await day.getAttribute("data-date");

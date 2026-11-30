@@ -186,6 +186,20 @@ test("at 200 % text size nothing overlaps and nothing reaches past the right edg
   const chev = await row.locator(".row-chev").boundingBox();
   const title = await row.locator(".row-title").boundingBox();
   expect(title.x + title.width).toBeLessThanOrEqual(chev.x + 1);
+  // The day strips at 320 px: «DIESES WOCHENENDE» breaks at its space instead of reaching past the edge
+  // (what Linux's wider fonts did at 360 px; a Mac's fonts show it only this narrow).
+  if (isMobile) {
+    await page.setViewportSize({ width: 320, height: 740 });
+    const past = await page
+      .locator("#list .day-strip > *")
+      .evaluateAll((els) =>
+        els
+          .filter((e) => e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
+          .map((e) => e.textContent),
+      );
+    expect(past, "a day strip reaches past the right edge at 320 px").toEqual([]);
+    await page.setViewportSize({ width: 360, height: 740 });
+  }
 
   // The show sheet's buttons at 360 px: every label whole inside its button, nothing past the edge.
   const sheet = await openShow(page, 0);

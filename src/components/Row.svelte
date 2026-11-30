@@ -55,7 +55,7 @@
   data-id={s.id}
   style="--i: {Math.min(index, 9)}"
 >
-  <button type="button" class="row" aria-label={name} onclick={() => showSheet.openShow(s)}>
+  <button type="button" class="row" aria-label={name} onclick={(e) => showSheet.openShow(s, e.currentTarget)}>
     <span class="row-title"
       >{s.title}{#if planned}<span class="row-check" aria-hidden="true">&nbsp;✓</span>{/if}</span
     >

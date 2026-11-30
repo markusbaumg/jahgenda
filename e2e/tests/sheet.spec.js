@@ -1,10 +1,24 @@
 // The show sheet (PLAN §3.1 F, story S8): a tap on a row or Enter on it opens one sheet with every action –
 // Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», the one «Teilen» – and the
-// footnote. ✕, Escape, the scrim and Back close it and give the focus back to the row; a scrim tap never
-// reaches the row under it. A #<short> link opens it; a stale one says so. «Teilen» is the share sheet,
-// else the link copied («Link kopiert» only when that worked, else the link shown to copy by hand).
+// footnote. ✕, Escape, the scrim and Back close it and give the focus back to the row – on every tab, also
+// in WebKit, which focuses no button on a tap (the @phone tests run on the WebKit iPhone too); a scrim tap
+// never reaches the row under it. A #<short> link opens it; a stale one says so. «Teilen» is the share
+// sheet, else the link copied («Link kopiert» only when that worked, else the link shown to copy by hand).
 const { test, expect } = require("@playwright/test");
-const { NOW, plusDays, show, useFixture, openList, showSheet, openShow, watchErrors } = require("./helpers");
+const {
+  NOW,
+  TODAY,
+  iso,
+  plusDays,
+  show,
+  useFixture,
+  openList,
+  showSheet,
+  openShow,
+  seedPlan,
+  tab,
+  watchErrors,
+} = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
 // The Back entry on top: "sheet:…" while a sheet is open, "" once it is gone.
@@ -21,7 +35,7 @@ const TICKETS_IS_URL = {
   tickets: "https://example.org/event",
 };
 
-test("a tap and Enter open it, named by the title, which has the first focus; ✕, Escape and Back close it and the focus goes back to the row", async ({
+test("@phone a tap and Enter open it, named by the title, which has the first focus; ✕, Escape and Back close it and the focus goes back to the row", async ({
   page,
 }) => {
   await useFixture(page);
@@ -66,6 +80,54 @@ test("a tap and Enter open it, named by the title, which has the first focus; �
   await expect(row).toBeFocused();
   expect(page.url()).toBe(url);
   await expect(page.locator("#list .show")).toHaveCount(6);
+});
+
+// WebKit focuses no button on a tap: it focuses the nearest focusable container, #views (tabindex=-1, the
+// skip link's target). The focus must still go back to what was tapped, and #views never wears the ring.
+test("@phone on every tab the focus goes back to what was tapped – a calendar day's row or pill, a Mein-Plan card's title – and #views never wears the ring", async ({
+  page,
+  isMobile,
+}) => {
+  const roots = `${iso(TODAY)}-roots-night-bern`;
+  await useFixture(page);
+  await seedPlan(page, { [roots]: "interested" });
+  await openList(page);
+  const sheet = showSheet(page);
+  const close = async () => {
+    await expect(sheet).toBeVisible();
+    await expect.poll(() => entry(page)).toMatch(/^sheet:/);
+    await sheet.locator(".sheet-close").click();
+    await expect(sheet).toBeHidden();
+  };
+
+  // The calendar: today's show in the day list below the grid (phones) or its pill in the grid (desktop) –
+  // by a tap, and by a #<short> link.
+  await tab(page, "calendar").click();
+  const day = isMobile
+    ? page.locator(`#calendar .cal-day .show[data-id="${roots}"] button.row`)
+    : page.locator(`#calendar .cal-cell .pill[data-id="${roots}"]`);
+  await day.click();
+  await close();
+  await expect(day).toBeFocused();
+  await page.evaluate((h) => (location.hash = h), shortId(roots));
+  await close();
+  await expect(day).toBeFocused();
+
+  // Mein Plan: the card's title.
+  await tab(page, "plan").click();
+  const title = page.locator(`.plan-card[data-id="${roots}"] .card-open`);
+  await title.click();
+  await close();
+  await expect(title).toBeFocused();
+
+  // #views focused all the same (the skip link, or WebKit on a tap): neither the outline nor the box-shadow
+  // ring of :focus-visible around the whole tab.
+  const views = await page.locator("#views").evaluate((v) => {
+    v.focus();
+    const cs = getComputedStyle(v);
+    return { shadow: cs.boxShadow, outline: cs.outlineStyle };
+  });
+  expect(views).toEqual({ shadow: "none", outline: "none" });
 });
 
 test("a tap on the scrim closes it and never activates the row under it", async ({ page, isMobile }) => {
@@ -113,7 +175,9 @@ test("a #<short> link opens the sheet and leaves the address bar; ✕ lands on t
 }) => {
   await useFixture(page);
   await openList(page);
-  const id = await page.locator("#list .show").nth(2).getAttribute("data-id");
+  // By its id, not its place: on a month's last days the next month's fixture shows come before it.
+  const id = `${iso(plusDays(10))}-ska-fiesta-luzern`;
+  await expect(page.locator(`#list .show[data-id="${id}"]`)).toHaveCount(1);
   await page.goto("about:blank");
   await page.goto(`/#${shortId(id)}`);
   const sheet = showSheet(page);

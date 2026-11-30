@@ -136,9 +136,11 @@ a[href]:focus-visible,
   border-radius: 4px;
 }
 /* The skip link lands on the whole agenda: no ring around 14 000 px of list (its top edge peeked out
- * under the bar as a stray gold bar); the next Tab is the first row. */
+ * under the bar as a stray gold bar); the next Tab is the first row. Neither the outline nor the box-shadow
+ * ring of :focus-visible above (WebKit focuses #views itself on a tap on a row). */
 #views:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 #q::placeholder {
   color: var(--muted); /* the browser grey was 3.8:1 */

@@ -8,6 +8,7 @@ import { install } from "./install.svelte.js";
 function createShowSheet() {
   let current = $state.raw(null); // the show on the sheet (kept while it closes, so the content stays)
   let isOpen = $state(false);
+  let opener = null; // the control that opened it, where the focus goes back to (read once, when it opens)
   return {
     get current() {
       return current;
@@ -15,9 +16,16 @@ function createShowSheet() {
     get isOpen() {
       return isOpen;
     },
-    /** Open the sheet on show `s` (another show replaces the one on it). */
-    openShow(s) {
+    get opener() {
+      return opener;
+    },
+    /** Open the sheet on show `s` (another show replaces the one on it). `from`: the control that was
+     * tapped – a row, a card's title, a calendar pill. WebKit (Safari, every iPhone browser) focuses no
+     * button on a click, so document.activeElement cannot say where the focus goes back to; without
+     * `from` (a #<short> link) the sheet finds the show's row itself (Sheet.svelte, fallbackFocus). */
+    openShow(s, from = null) {
       if (!s) return;
+      opener = from;
       current = s;
       isOpen = true;
     },

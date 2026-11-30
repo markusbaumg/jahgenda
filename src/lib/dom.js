@@ -25,14 +25,28 @@ export const CLASS = {
   show: "show", // Row.svelte – one row, with data-id = the show's id
   row: "row", // Row.svelte – the row's one button (opens the show sheet)
   planCard: "plan-card", // PlanTab.svelte – one card, with data-id = the show's id
+  cardOpen: "card-open", // PlanTab.svelte – a card's title, the button that opens the show sheet
+  pill: "pill", // Calendar.svelte – a show in a day cell of the grid (desktop), with data-id = the show's id
 };
 
 export const byId = (id) => document.getElementById(id);
 
-/** The button of the list row of show `id` (Row.svelte), or null – where the focus goes when the show sheet
- * closes and nothing opened it (a #<short> link). */
-export const rowOf = (id) =>
-  document.querySelector(`#${ID.list} .${CLASS.show}[data-id="${CSS.escape(id)}"] .${CLASS.row}`);
+/** The button of show `id` on the tab on screen, or null – where the focus goes when the show sheet closes
+ * and no control opened it (a #<short> link): its row in the list, the calendar's day list (phones) or the
+ * map's «Ohne Standort» list (Row.svelte), its pill in the calendar grid (desktop), its Mein-Plan card's
+ * title. Only the tab on screen renders its rows, and of the calendar's two only one is displayed: the
+ * first one that is. */
+export function rowOf(id) {
+  const key = `[data-id="${CSS.escape(id)}"]`;
+  const found = document.querySelectorAll(
+    [
+      `#${ID.views} .${CLASS.show}${key} .${CLASS.row}`,
+      `#${ID.views} .${CLASS.pill}${key}`,
+      `.${CLASS.planCard}${key} .${CLASS.cardOpen}`,
+    ].join(", "),
+  );
+  return [...found].find((el) => el.getClientRects().length > 0) || null;
+}
 
 /** The Mein-Plan card of show `id` (PlanTab.svelte), or null. */
 export const planCardOf = (id) => document.querySelector(`.${CLASS.planCard}[data-id="${CSS.escape(id)}"]`);

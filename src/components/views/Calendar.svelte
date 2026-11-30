@@ -131,7 +131,7 @@
     const pill = e.target.closest(".pill, .cal-month-empty a[data-id]");
     if (pill) {
       e.preventDefault();
-      return views.goToShow(pill.dataset.id);
+      return views.goToShow(pill.dataset.id, pill);
     }
     if (e.target.closest("[data-cal], [data-subscribe]")) return; // their own handlers
     // The whole day cell selects the day (the number button stays for keyboard and screen readers);

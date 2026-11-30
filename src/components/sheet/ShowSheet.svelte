@@ -15,7 +15,8 @@
    *   else the link shown to copy by hand.
    * - The footnote, with «Stand 26. Nov. –» in front while the data is stale or offline (A15).
    * Toasts show inside the sheet (the page under it is inert). On close the focus goes back to what opened
-   * it, or – after a #<short> link – to the show's row. */
+   * it – the row, the card's title or the pill that was tapped (showSheet.opener: WebKit focuses none of
+   * them on a tap) –, or – after a #<short> link – to the show's row on the tab on screen. */
   import Sheet from "./Sheet.svelte";
   import Toast from "../Toast.svelte";
   import Lineup from "../festival/Lineup.svelte";
@@ -110,6 +111,7 @@
   title={s ? s.title : ""}
   name="show"
   onclose={() => showSheet.close()}
+  opener={() => showSheet.opener}
   fallbackFocus={() => (s ? rowOf(s.id) : null)}
   {kicker}
   {overlay}

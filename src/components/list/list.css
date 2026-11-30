@@ -95,8 +95,13 @@
 .day-strip .dow.we {
   color: var(--red-text);
 }
+/* Beside the date when both fit, else on a line of its own (the strip wraps, and a flex line is filled by
+ * the items' full width, so it never squeezes in beside the date); alone and still too wide – 200 % text
+ * on a 320 px phone, or Linux's wider fonts at 360 px – it breaks at its space instead of reaching past
+ * the screen's edge. */
 .strip-weekend {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   font-size: var(--fs-0);
   color: var(--red-text);
 }

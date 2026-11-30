@@ -42,9 +42,13 @@ function createViews() {
   }
 
   // Calendar pills and map popups open the show's sheet where they are (S8): the sheet's own entry is the
-  // only one, Back closes it and the calendar or the map is still there.
-  function goToShow(id) {
-    showSheet.openShow(agenda.shows.find((x) => x.id === id));
+  // only one, Back closes it and the calendar or the map is still there. `from`: the pill that was tapped,
+  // where the focus goes back to.
+  function goToShow(id, from = null) {
+    showSheet.openShow(
+      agenda.shows.find((x) => x.id === id),
+      from,
+    );
   }
 
   let started = false;
