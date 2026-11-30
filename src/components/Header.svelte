@@ -46,7 +46,8 @@
       <a class="logo-link" href="./" title={t("header.home")}
         ><img class="logo-mark" src="img/logo/jahgenda.svg" alt="" width="48" height="48" /><span
           class="wordmark"
-          aria-hidden="true"><span class="logo-word">Jah</span><span class="logo-word genda">genda</span></span
+          aria-hidden="true"
+          ><span class="logo-word">Jah</span><span class="logo-word genda">genda</span></span
         ><span class="sr">Jahgenda</span></a
       >
     </h1>

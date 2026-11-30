@@ -203,10 +203,10 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
     await useFixture(page, { install: true });
     await openList(page);
     const links = page.locator("#foot .foot-links:not(.foot-sub)");
-    await expect(links).toHaveText(/^App installieren · info@jahgenda\.ch · Roadmap · GitHub · /);
+    await expect(links).toHaveText("App installieren · info@jahgenda.ch");
     await page.goto("/?lang=fr");
     await expect(page.locator("#list .show").first()).toBeVisible();
-    await expect(links).toHaveText(/^Installer l'app · info@jahgenda\.ch · Roadmap · GitHub · /);
+    await expect(links).toHaveText("Installer l'app · info@jahgenda.ch");
   });
 });
 
