@@ -209,6 +209,7 @@ export default {
   "row.titleLink": "Open the organiser's page",
   "row.venueLink": "Open the {venue} website",
   "row.past": "over",
+  "row.soldOut": "Sold out",
   "row.cantonTitle": "Switch the {name} filter on or off",
   "row.cantonOnly": "Only {name} ({code})",
   "row.abroadOnly": "{name}, near the border – only these shows ({code})",

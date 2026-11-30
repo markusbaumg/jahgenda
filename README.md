@@ -84,6 +84,7 @@ src/lib/dates.js / regions.js          … the formatters (in the page language)
 src/lib/search.js                      … search folding, aliases, the haystack per show.
 src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
 src/lib/festival.js                    … festival rules: day count, calendar days, ghost months, line-up by day / «Tag offen».
+src/lib/show.js                        … a show's own flags: isSoldOut (#98: the row's «Ausverkauft», a muted Tickets link).
 src/lib/actions.js                     … the row actions (.ics – on an iPhone ics/<id>.ics –, the show link) – rows and the Meine-Shows store use them.
 src/lib/scroll.js                      … scrolls the page makes itself (deep links, view switches, a calendar day).
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
@@ -398,6 +399,7 @@ make harvest      # suggest bands from festival line-ups
 | `canton`     | yes           | Canton code (`ZH`) or country code `D`, `F`, `I`, `A`, `FL` for nearby places abroad |
 | `url`        | no            | Event page                                                                           |
 | `tickets`    | no            | Ticket shop link                                                                     |
+| `sold_out`   | no            | `true` when the ticket or event page says sold out; absent = on sale, never `false`  |
 | `source_url` | for `scraper` | Page where the show was found                                                        |
 | `lat`, `lon` | no            | Coordinates (from the venue), both or none                                           |
 | `type`       | no            | Event type, one slug from `data/types.json`; with `end_date` only `festival`         |
@@ -409,6 +411,12 @@ make harvest      # suggest bands from festival line-ups
 show that has none. A human may set it by hand (a sound night with live MCs, a party billed as a concert); the
 scraper never changes or removes an existing `type`. A show without it stays valid – the page derives the type
 from the title. A range entry (`end_date`) can only be a `festival`.
+
+`sold_out` is optional and only ever `true`: the scraper sets it when the show's ticket or event page says
+sold out («ausverkauft», «complet», «sold out») and drops the field once that page sells tickets again; a
+run that did not open either page leaves it as it is. The word never goes into the `title`. The page then
+says «Ausverkauft» / «Complet» / «Sold out» in the row, and the Tickets link stays (waiting lists, resale)
+but is no longer the green call to action. «Letzte Tickets» / «low tickets» is not sold out.
 
 `data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
 "Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,

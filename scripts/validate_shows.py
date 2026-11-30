@@ -10,7 +10,7 @@ Usage: python3 scripts/validate_shows.py [--allow-past]
 Exit code 0 = valid, 1 = problems found (printed one per line).
 
 The list of allowed genre slugs is read from data/genres.json, the event types of the optional
-show field `type` from data/types.json.
+show field `type` from data/types.json. The optional show field `sold_out` is only ever `true`.
 """
 
 import difflib
@@ -93,6 +93,8 @@ SHOW_OPTIONAL = {
     "end_date": str,
     "days": dict,
     "type": str,
+    # Only ever `true` (the ticket or event page says sold out); absent = on sale, never `false`.
+    "sold_out": bool,
 }
 ARTIST_FIELDS = {"genres", "source", "checked", "festivals", "tour_checked"}
 VENUE_REQUIRED = {"city": str, "canton": str, "lat": (int, float), "lon": (int, float)}
@@ -263,7 +265,8 @@ def check_show(s, i, allow_past, today, allowed, types=None):
         elif not isinstance(s[key], typ) or not s[key].strip():
             errs.append(f"{where}: '{key}' must be a non-empty string")
     for key, typ in SHOW_OPTIONAL.items():
-        if key in s and (not isinstance(s[key], typ) or isinstance(s[key], bool)):
+        # bool is an int in Python: only a field declared bool may hold one.
+        if key in s and (not isinstance(s[key], typ) or (isinstance(s[key], bool) and typ is not bool)):
             errs.append(f"{where}: '{key}' has wrong type")
     for key in s:
         if key not in SHOW_REQUIRED and key not in SHOW_OPTIONAL:
@@ -321,6 +324,8 @@ def check_show(s, i, allow_past, today, allowed, types=None):
         errs.append(f"{where}: a show with end_date must carry the genre 'festival'")
     if "type" in s:
         errs += check_type(where, s["type"], types, end)
+    if s.get("sold_out") is False:
+        errs.append(f"{where}: sold_out is only written as true — drop the field while tickets are on sale")
     acts = s.get("acts", [])
     seen_acts = {}
     for a in acts:
