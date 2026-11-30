@@ -46,16 +46,16 @@ src/styles/tokens.css / base.css       Design tokens and the display face; reset
 src/styles/links.css / motion.css      Link colours (late on purpose); motion, performance and the reduced-motion / contrast / forced-colours rules.
 src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, sheet, toast, mine, festival, views).
 src/main.js / src/App.svelte           Mounts the page: skip links, stripes, header, agenda, footer.
-src/components/Header.svelte           Lockup, «App» pill (opens the install sheet), tagline and one of the slogans per load.
+src/components/Header.svelte           Lockup (H1 «Jahgenda»), «App» pill (opens the install sheet), tagline (spoken «Reggae, Dub, Ska, Schweiz») and one of the slogans per load.
 src/components/ShowList.svelte         Month sections with festival ghost rows.
 src/components/DayGroup.svelte         One <section class="day"> per date with the shared date cell (HEUTE / MORGEN, weekend rule).
 src/components/Row.svelte              One show: title, acts / line-up, meta line, coat of arms, star, actions.
 src/components/Status.svelte           Loading skeleton, error state with retry, empty states.
-src/components/Footer.svelte           «Über Jahgenda» and the bottom bar (result count, data stamp, feed links, «App installieren», links).
+src/components/Footer.svelte           «Über Jahgenda» and the bottom bar (one stamp line, feed links, «App installieren», mail, language switch).
 src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (footer and Kalender; one canton's feed there).
 src/components/Icon.svelte             The inline SVG icons of the row actions.
 src/components/festival/               Festival card parts: range date cell (LÄUFT), line-up by day, ghost row.
-src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list.
+src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list, the stamp; the quiet reload after 1 h.
 src/stores/filters.svelte.js           Filter UI state: open panel, view, Wann range, position, active-filter pills, the URL hash.
 src/components/filters/                The filter bar (search, Wo / Wann toggles, genre chips, panels), results row, empty state, past footer, URL / history glue.
 src/stores/reveal.svelte.js            Deep links #<short>: scroll under the bar, highlight, stale-link note.
@@ -75,6 +75,7 @@ src/lib/hash.js / text.js / geo.js     … split by topic: hashes and the hash p
 src/lib/calendar.js                    … .ics / Google Calendar / SBB links, festival line-up text.
 src/lib/dates.js / regions.js          … the formatters (in the page language) and calendar arithmetic; cantons, nearby places, region groups.
 src/lib/search.js                      … search folding, aliases, the haystack per show.
+src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
 src/lib/festival.js                    … festival rules: day count, calendar days, ghost months, line-up by day / «Tag offen».
 src/lib/actions.js                     … the row actions (.ics, Teilen, Link) – rows and the Meine-Shows store use them.
 src/lib/scroll.js                      … scrolls the page makes itself (deep links, view switches, a calendar day).
@@ -89,7 +90,7 @@ src/lib/markdown.js                    … minimal, escaping Markdown renderer f
 src/i18n/core.js                       Languages (see «Languages»): the locale, t(key, params) with plurals, the Intl date formatters.
 src/i18n/i18n.svelte.js                … the runes store: first-visit choice, the switch (jahStore «lang»), <html lang> and the head.
 src/i18n/de.js / fr.js / en.js         … the message tables: German is the source, French and English translate it.
-src/components/LangSwitch.svelte       The DE · FR · EN switch at the end of the footer's link line.
+src/components/LangSwitch.svelte       The DE · FR · EN switch at the end of the footer bar (44 px targets).
 public/                                Static files, copied as they are into dist/ (img/, fonts, robots.txt, the pages below).
 public/store.js                        Client storage abstraction (marks, view, install, lang) — localStorage today, swappable later; drops old keys.
 src/sw.js                              Service worker source (vite-plugin-pwa injectManifest → dist/sw.js): shell precache, data network-first (4 s).
@@ -158,12 +159,12 @@ bookmarked and sent with «Link zu dieser Auswahl»:
   every row with a hover-only **SBB** badge (timetable from the nearest town in `venues.json` to the show's
   town, arrival one hour before the show — `lib.sbbUrl`, tested; also an «SBB» action in the row for touch
   screens) and a «Distanz & Zug anzeigen» placeholder while the position is unknown.
-- **Wann** — Heute / Morgen / Wochenende / 7 Tage, or any set of months picked on a clickable month
+- **Wann** — Heute / Morgen / Dieses Wochenende / 7 Tage, or any set of months picked on a clickable month
   histogram (bars = number of shows after the other filters; past months dimmed and switching past shows on).
   The badge in the toolbar names the active choice; nothing is stored across visits. Past shows can also be
   opened from the last row under the list («↑ n vergangene Shows anzeigen»).
 
-Every active filter is a removable gold pill under the results row («Dub ✕ · Bern ✕ · Wochenende ✕»,
+Every active filter is a removable gold pill under the results row («Dub ✕ · Bern ✕ · Dieses Wochenende ✕»,
 «Alles zurücksetzen» from two on). When nothing matches, the empty state names the cause («Kein Dub im
 Tessin») and offers each removal with what it yields, the richest first. Links: `#<short hash>` (a show),
 `#m=…` (a shared list) and `#view=calendar|map` — combinable with `&`, parsed by one `parseHash()`; a stale
@@ -173,7 +174,7 @@ line as the fallback — never to `<body>`.
 
 The list itself is time-aware: inside a month the rows are grouped by day (one date cell per day), today and
 tomorrow carry a red HEUTE / MORGEN pill (only while the data is fresher than 48 h), the Fr–So of the coming
-weekend are red with a «Wochenende» rule before them, and past rows are muted with the word «vorbei».
+weekend are red with a «Dieses Wochenende» rule before them, and past rows are muted with the word «vorbei».
 
 **Festivals** (`design/festival-spec.md`): a show with `end_date` is one range entry – a card with a tricolor
 top edge and the cross mark as a watermark, sitting in its start month with a «FR–SO» / «16–18» date cell
@@ -185,8 +186,7 @@ calendar export and Google link span the whole range, calendar dots and map pins
 ### Views
 
 The filtered shows are available as **Liste**, **Kalender** or **Karte** (switch above the list; the browser
-remembers the choice and the Back button returns from a switch; the result count stands next to the switch
-and, with the month span and the data stamp, in the footer bar). The calendar is a month grid (Mo–So, ‹ ›
+remembers the choice and the Back button returns from a switch; the result count stands next to the switch). The calendar is a month grid (Mo–So, ‹ ›
 and "Heute", the month in the display face on the tricolor rule, today with a gold ring) with one pill per
 show (genre colour, «★» and green for «Ich gehe»); on the phone it becomes a compact grid with dots and the
 list of the tapped day below. The map (rounded frame) loads Leaflet 1.9.4 and OpenStreetMap tiles on first
@@ -322,7 +322,8 @@ cloud run, also in summer when the cloud run starts at 07:07 (logs in `~/Library
 ### When a run fails
 
 - **Nothing breaks.** A failed run commits nothing; the page keeps showing the last good state
-  (`Stand: …` in the footer). The browser hides past shows anyway.
+  («Aktualisiert vor 2 Tagen» in the footer; after three days «Zuletzt aktualisiert am 26. Nov. – manches ist
+  vielleicht nicht mehr aktuell», also above the list). The browser hides past shows anyway.
 - **Where to look:** https://claude.ai/code/routines → routine → last run → log. Or the Mischpult's «Läufe» tab
   (`mischpult.html#laeufe`) if the run got as far as writing `data/runs.json`.
 - **Usual causes:** a source blocks (listed in the log under "Nicht erreichbar" – adjust or remove it in
@@ -482,8 +483,9 @@ The agenda speaks German, French and English (story #48); the owners' console (`
 `review.html` only redirect there) and the stickers stay German.
 
 - **Which language:** `?lang=fr|en|de` (the hreflang alternates in `index.html`) → the visitor's choice in
-  the DE · FR · EN switch (footer link line, saved in jahStore under `lang`) → on the first visit the browser's first
-  language (`fr*` → French, `en*` → English) → German. The URL hash (filters, show links, `#m=` lists) never
+  the DE · FR · EN switch (footer bar, saved in jahStore under `lang`) → on the first visit the first of the
+  browser's languages (`navigator.languages`, in its order) that is `de*`, `fr*` or `en*` – «it-CH, en-GB» gets
+  English → German. The URL hash (filters, show links, `#m=` lists) never
   carries the language, so every link works in every language.
 - **Where the words are:** `src/i18n/de.js` is the source (Swiss spelling, «Show»), `fr.js` and `en.js`
   translate it key by key; a key missing there falls back to German. Components call `t("key", params)`

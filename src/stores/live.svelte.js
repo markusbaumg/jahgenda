@@ -1,7 +1,6 @@
 /* Live regions (story #33, M6): what the screen reader hears without moving the focus.
- * - #results-live: the results line after every filter change – the same words as the footer bar
- *   («6 Shows für diese Auswahl · Oktober 2026»); empty while the empty state (#status, role=status)
- *   speaks for itself.
+ * - #results-live: the results line after every filter change («6 Shows für diese Auswahl · Oktober
+ *   2026»); empty while the empty state (#status, role=status) speaks for itself.
  * - #feedback: the feedback words of the row actions («Kopiert», «Gespeichert», «Ich gehe» …),
  *   cleared first so the same word is announced again (app.js flashWord). */
 import { ui } from "./filters.svelte.js";
@@ -11,8 +10,8 @@ function createLive() {
   let timer = 0;
 
   return {
-    /** The results line (footer bar and #results-live), derived in the filter store (M1): it also names
-     * the Wann pick («… · Heute»). */
+    /** The results line (#results-live), derived in the filter store (M1): it also names the Wann pick
+     * («… · Heute»). */
     get resultsText() {
       return ui.resultsText;
     },

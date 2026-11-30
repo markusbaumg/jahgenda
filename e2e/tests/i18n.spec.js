@@ -80,6 +80,10 @@ test.describe("first visit", () => {
       // The tagline is one of the French lines.
       const lines = JSON.parse(fs.readFileSync(path.join(__dirname, "../../data/slogans.json"), "utf8")).fr;
       expect(lines).toContain(await page.locator("#tagline").textContent());
+      // Plan S2: the stamp in plain words and «Ce week-end».
+      await expect(page.locator("#updated")).toHaveText(/^Mis à jour aujourd[’']hui à \d{2}:\d{2}$/);
+      await page.click("#toggle-when");
+      await expect(page.locator('#when-panel [data-quick="weekend"]')).toHaveText("Ce week-end");
     });
 
     test("keeps German once the visitor chose it", async ({ page }) => {
@@ -99,6 +103,33 @@ test.describe("first visit", () => {
       await expect(wo).toHaveText("Where");
       await expect(wann).toHaveText("When");
       await expect(page).toHaveTitle("Jahgenda · Reggae shows in Switzerland");
+      // Plan S2: the stamp in plain words and «This weekend».
+      await expect(page.locator("#updated")).toHaveText(/^Updated today at \d{2}:\d{2}$/);
+      await page.click("#toggle-when");
+      await expect(page.locator('#when-panel [data-quick="weekend"]')).toHaveText("This weekend");
+    });
+  });
+
+  // A16: the first of the browser's languages the page speaks wins, not just the first one.
+  test.describe("an Italian browser", () => {
+    test.use({ locale: "it-CH" });
+    const languages = (page, list) =>
+      page.addInitScript((l) => {
+        Object.defineProperty(Navigator.prototype, "languages", { configurable: true, get: () => l });
+      }, list);
+
+    test("with English second gets English", async ({ page }) => {
+      await languages(page, ["it-CH", "it", "en-GB"]);
+      await openList(page);
+      await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
+      await expect(toolbarWords(page)[0]).toHaveText("Where");
+    });
+
+    test("with no language the page speaks gets German", async ({ page }) => {
+      await languages(page, ["it-CH", "it"]);
+      await openList(page);
+      await expect(page.locator("html")).toHaveAttribute("lang", "de-CH");
+      await expect(toolbarWords(page)[0]).toHaveText("Wo");
     });
   });
 });
@@ -115,7 +146,7 @@ test("the switch changes toolbar, empty state and About, and survives a reload",
   await expect(page.locator("html")).toHaveAttribute("lang", "fr-CH");
   await expect(toolbarWords(page)[0]).toHaveText("Où");
   await expect(page.locator("#about-title")).toHaveText("À propos de Jahgenda");
-  await expect(page.locator("#results-text")).toHaveText(/^6 concerts · /);
+  await expect(page.locator("#results-live")).toHaveText(/^6 concerts · /);
 
   // The empty state speaks French too (and its offer to remove the search).
   await page.fill("#q", "zzzz");

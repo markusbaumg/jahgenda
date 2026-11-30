@@ -22,6 +22,21 @@ test("skip links are the first tab stops and jump to the agenda and the footer",
   expect(await page.evaluate(() => document.activeElement.closest("#list") !== null)).toBe(true);
 });
 
+// Plan S2: screen readers said «Jah genda» (two styled halves) and «REGGAE DUB SKA SCHWEIZ» run together.
+test("the H1 is named «Jahgenda» and the tagline reads «Reggae, Dub, Ska, Schweiz»", async ({ page }) => {
+  await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Jahgenda");
+  await expect(page.locator("header .tag")).toMatchAriaSnapshot("- paragraph: Reggae, Dub, Ska, Schweiz");
+  await expect(page.locator("header .tag .tri-dots")).toHaveCount(3);
+  for (const dots of await page.locator("header .tag .tri-dots").all())
+    await expect(dots).toHaveAttribute("aria-hidden", "true");
+  // The slogan line stays, but never repeats the tagline: the pick that used to land on the first slogan
+  // («Reggae, Dub & Ska in der Schweiz») now lands on the next one.
+  const { slogans } = require("../../data/slogans.json");
+  await page.addInitScript(() => (Math.random = () => 0));
+  await page.reload();
+  await expect(page.locator("#tagline")).toHaveText(slogans[1]);
+});
+
 test("Wo, Wann and ★ announce what is set; a reset never drops the focus to <body>", async ({
   page,
   isMobile,

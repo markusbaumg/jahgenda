@@ -3,9 +3,10 @@
  * description, og:locale, canonical / og:url and the manifest link. The texts and the formatters are in
  * core.js; components import t() from here (re-exported), plain modules from core.js.
  *
- * Which locale: ?lang=fr|en|de (the hreflang alternates) → a saved choice → the browser's first language
- * (fr* → fr, en* → en) → de. Only a tap on the switch is saved; the URL hash (filters, shows, lists) never
- * carries the language, so every link works in every language. */
+ * Which locale: ?lang=fr|en|de (the hreflang alternates) → a saved choice → the first of the browser's
+ * languages the page speaks (fr* / en* / de*, in navigator.languages order) → de. Only a tap on the switch
+ * is saved; the URL hash (filters, shows, lists) never carries the language, so every link works in every
+ * language. */
 import {
   LOCALES,
   INTL,
@@ -37,7 +38,9 @@ function urlLocale() {
 function initialLocale() {
   const saved = store() ? valid(store().get((store().KEYS && store().KEYS.LANG) || KEY, "")) : "";
   if (typeof navigator === "undefined") return urlLocale() || saved || "de";
-  return urlLocale() || saved || browserLocale(navigator.languages || [navigator.language]);
+  const langs =
+    navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+  return urlLocale() || saved || browserLocale(langs);
 }
 
 const state = $state({ locale: "de" });

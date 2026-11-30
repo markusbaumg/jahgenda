@@ -38,12 +38,16 @@ export function setTracker(fn) {
   track = typeof fn === "function" ? fn : () => {};
 }
 
-// The first visit: the browser's first language decides (fr* → fr, en* → en, anything else → de).
+// The first visit: the first of the browser's languages (navigator.languages, in its order) that the page
+// speaks wins – «it-CH, en-GB» gets English, «it-CH, fr» French; none of them → German (A16).
 // A saved choice and ?lang= come first (i18n.svelte.js).
 export function browserLocale(languages) {
-  const first = String((languages && languages[0]) || "").toLowerCase();
-  if (first.startsWith("fr")) return "fr";
-  if (first.startsWith("en")) return "en";
+  for (const tag of languages || []) {
+    const base = String(tag || "")
+      .toLowerCase()
+      .split(/[-_]/)[0];
+    if (LOCALES.includes(base)) return base;
+  }
   return "de";
 }
 

@@ -140,17 +140,9 @@
 .about a {
   color: var(--green-text);
 }
+/* The one stamp line of the bottom bar («Aktualisiert heute um 06:16», src/lib/stamp.js). */
 .updated {
   margin: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 10px;
-}
-/* The separator belongs to the second item and only when both share a line (from 480 px up). */
-@media (min-width: 480px) {
-  #updated:not(:empty)::before {
-    content: "· ";
-  }
 }
 
 /* Secondary pages: footer bar only (no About band) */
@@ -168,10 +160,13 @@
   }
 }
 
-/* About: the photo lines up with the first line of text; on phones the running text is left-aligned
-   (centred paragraphs with a ragged left edge are hard to read). */
-.about-body {
-  align-items: flex-start;
+/* About: next to the text (from 521 px up) the photo lines up with its first line. Scoped to that width:
+   unscoped, this later rule beat the phone layout's centring above and pushed the photo to the left. On
+   phones the running text is left-aligned (centred paragraphs with a ragged left edge are hard to read). */
+@media (min-width: 521px) {
+  .about-body {
+    align-items: flex-start;
+  }
 }
 @media (max-width: 520px) {
   .about-body p:not(.about-head):not(.authors) {

@@ -66,9 +66,13 @@
   });
 
   // HEUTE / MORGEN, the coming weekend and «vorbei» depend on the clock: when the tab comes back on
-  // another day, the list is rendered again.
+  // another day, the list is rendered again. The installed app is rarely reloaded: when it comes back more
+  // than an hour after the last good load, the shows are fetched again – quietly, the rows stay until the
+  // new data is in (plan S2).
   function onVisibility() {
-    if (document.visibilityState === "visible") agenda.refreshDay();
+    if (document.visibilityState !== "visible") return;
+    agenda.refreshDay();
+    agenda.reloadIfOld();
   }
 </script>
 
@@ -88,7 +92,7 @@
   <FilterBar />
   <ResultsRow />
   <LinkNote />
-  <!-- Screen readers hear the result count after every filter change (the visible count is in the footer). -->
+  <!-- Screen readers hear the result count after every filter change (the visible count is in the results row). -->
   <p class="sr" id="results-live" role="status" aria-live="polite">{live.resultsText}</p>
   <!-- Feedback words of the row actions («Kopiert», «Gespeichert» …) for screen readers. -->
   <p class="sr" id="feedback" role="status" aria-live="polite">{live.feedback}</p>
@@ -102,6 +106,8 @@
          reuse the row ids, and #id links must find the list row. -->
     <div id="list" hidden={views.current !== "list"}>
       {#if hasRows && views.current === "list"}
+        <!-- Stale or offline data: one muted line above the first month (src/lib/stamp.js, A15). -->
+        {#if agenda.stamp.note}<p class="stamp-note" id="stamp-note">{agenda.stamp.note}</p>{/if}
         <ShowList shows={agenda.visible} />
       {/if}
     </div>

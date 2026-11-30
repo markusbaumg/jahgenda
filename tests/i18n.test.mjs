@@ -2,7 +2,7 @@
 // state's headline and the subscribe callout. Run: make test (node --test tests/).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { t, setCurrentLocale, TABLES } from "../src/i18n/core.js";
+import { t, setCurrentLocale, TABLES, browserLocale } from "../src/i18n/core.js";
 import { shortRegion } from "../src/lib/regions.js";
 
 const where = (codes) =>
@@ -55,4 +55,18 @@ test("fr and en have every de key; extras are only region(Short).<code> names", 
     const extra = [...keys].filter((k) => !TABLES.de[k] && !/^region(Short)?\.[A-Z]{1,2}$/.test(k));
     assert.deepEqual(extra, [], `${lang} has keys de does not`);
   }
+});
+
+// The first visit (A16): the first of the browser's languages the page speaks wins, in the browser's order;
+// none of them → German.
+test("browserLocale walks navigator.languages and takes the first of de, fr or en", () => {
+  assert.equal(browserLocale(["it-CH", "en-GB"]), "en");
+  assert.equal(browserLocale(["it-CH"]), "de");
+  assert.equal(browserLocale(["it-CH", "fr", "en"]), "fr");
+  assert.equal(browserLocale(["de-CH", "fr-CH", "en"]), "de");
+  assert.equal(browserLocale(["fr-CH", "de"]), "fr");
+  assert.equal(browserLocale(["EN_us"]), "en");
+  assert.equal(browserLocale(["es", "pt-BR", "rm"]), "de");
+  assert.equal(browserLocale([]), "de");
+  assert.equal(browserLocale(undefined), "de");
 });

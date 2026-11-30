@@ -52,7 +52,7 @@
   <body>
     <!-- One of the slogans per page load, picked by the header component before the first paint. The same
          lines go on the stickers: data/slogans.json – tests/test_contract.py keeps the two lists equal.
-         The first one is the default. -->
+         The first one repeats the tagline and is skipped on the page (Header.svelte), not on the stickers. -->
     <script type="application/json" id="slogans">
       [
         "Reggae, Dub & Ska in der Schweiz",

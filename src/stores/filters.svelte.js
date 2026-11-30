@@ -309,7 +309,7 @@ function createFilterUi() {
     return where || when || what ? t("empty.other", { where, when, what }) : t("empty.nothing");
   }
 
-  // «12 Shows · 1 Festival für diese Auswahl · Juli 2027 · Heute» – the footer line and the live region.
+  // «12 Shows · 1 Festival für diese Auswahl · Juli 2027 · Heute» – the live region (#results-live).
   const resultsText = $derived.by(() => {
     const visible = agenda.visible;
     if (agenda.loadState !== "ready" || !visible.length) return "";
