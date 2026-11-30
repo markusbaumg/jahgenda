@@ -17,6 +17,7 @@ export const ID = {
   minePanel: "mine-panel", // MinePanel.svelte
   toggleMine: "toggle-mine", // MineToggle.svelte – the ★ button
   undo: "undo", // UndoToast.svelte
+  tabbar: "tabbar", // TabBar.svelte – fixed at the bottom: the fold the panels end above
 };
 
 export const CLASS = {

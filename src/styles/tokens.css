@@ -60,7 +60,7 @@
   --s-5: 24px;
   --s-6: 32px;
   --s-7: 48px;
-  --wrap: 760px;
+  --wrap: 600px; /* the app's column: the whole phone, a centred column on a desktop (PLAN §3.2) */
   --gutter: 16px;
   --date-w: 3rem; /* 48 px – in rem, so the HEUTE / MORGEN pill still fits the column at 200 % text size */
   --side-w: 44px;
@@ -68,6 +68,8 @@
   --bar-top: 48px;
   --bar-chips: 36px;
   --safe-top: env(safe-area-inset-top, 0px); /* status-bar inset of a standalone app: the bar covers it */
+  --tabbar: 3.5rem; /* the tab bar (TabBar.svelte) without the home indicator; rem: it grows with the text */
+  --dock: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); /* what the tab bar takes at the bottom */
   --bar-h: calc(
     var(--bar-top) + var(--bar-chips) + var(--safe-top)
   ); /* 84 px (+ inset), frozen: the bar never changes height */

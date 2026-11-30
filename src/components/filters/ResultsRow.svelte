@@ -1,11 +1,12 @@
 <script>
-  /* The results row under the bar: the «KI-gesammelt» note pill (a <details> that opens as a card), the
-   * active filters as removable gold pills (#results, also the focus fallback after a change, §5), the
-   * count where the list begins and the view switch. Ported from index.html and app.js (renderPills, the
-   * note pill). «Link zu dieser Auswahl» is cut (2026-11-30): the filter hash stays invisible plumbing. */
+  /* The results row under the bar: the «KI-gesammelt» note pill (a <details> that opens as a card; its
+   * «Mehr unter «Info»» opens the Info sheet), the active filters as removable gold pills (#results, also
+   * the focus fallback after a change, §5) and the count where the list begins. Ported from index.html
+   * and app.js (renderPills, the note pill). «Link zu dieser Auswahl» is cut (2026-11-30): the filter hash
+   * stays invisible plumbing. The view switch went into the tab bar (S7). */
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui, nShows } from "../../stores/filters.svelte.js";
-  import ViewSwitch from "./ViewSwitch.svelte";
+  import { info } from "../../stores/info.svelte.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   const dims = $derived(ui.dims);
@@ -77,7 +78,9 @@
     <div class="note-body" bind:this={noteBody}>
       <p>
         {t("note.body")}
-        <a href="#about-title">{t("note.more")}</a>
+        <button type="button" class="linkish" aria-haspopup="dialog" onclick={() => info.show()}
+          >{t("note.more")}</button
+        >
       </p>
     </div>
   </details>
@@ -108,7 +111,6 @@
         onclick={() => ui.removeFilter("all")}>{t("pills.reset")}</button
       >{/if}
   </p>
-  <!-- The count where the list begins (the full line with the span sits in the footer bar). -->
+  <!-- The count where the list begins (screen readers hear the full line in #results-live). -->
   <span id="results-count" class="results-count" aria-hidden="true">{count}</span>
-  <ViewSwitch />
 </div>

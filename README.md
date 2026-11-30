@@ -48,31 +48,34 @@ vite.config.js / package.json          Vite 6 + Svelte 5 build, pinned; the jahg
 src/styles/index.css                   The stylesheets in cascade order (imported by src/main.js; concatenated into dist/style.css for design/logos.html).
 src/styles/tokens.css / base.css       Design tokens and the display face; reset, atmosphere, focus ring, stripes, column, skip links.
 src/styles/links.css / motion.css      Link colours (late on purpose); motion, performance and the reduced-motion / contrast / forced-colours rules.
-src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, sheet, toast, mine, festival, views).
-src/main.js / src/App.svelte           Mounts the page: skip links, stripes, header, agenda, footer.
-src/components/Header.svelte           Lockup (H1 «Jahgenda»), «App» pill (opens the install sheet), tagline (spoken «Reggae, Dub, Ska, Schweiz») and one of the slogans per load.
+src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, info, tabbar, sheet, toast, mine, festival, views).
+src/main.js / src/App.svelte           Mounts the page, the shell of an app: skip links, stripes, header, tab bar, agenda, list end, sheets.
+src/components/Header.svelte           Lockup (H1 «Jahgenda»), «App» pill (opens the install sheet), «ⓘ Info» (opens the Info sheet), tagline (spoken «Reggae, Dub, Ska, Schweiz») and one of the slogans per load.
+src/components/TabBar.svelte           The tabs Liste · Karte · Kalender · Mein Plan, fixed at the bottom (safe area); a tab never adds a Back entry.
 src/components/ShowList.svelte         Month sections with festival ghost rows.
 src/components/DayGroup.svelte         One <section class="day"> per date with the shared date cell (HEUTE / MORGEN, weekend rule).
 src/components/Row.svelte              One show: title, acts / line-up, meta line, coat of arms, star, actions.
 src/components/Status.svelte           Loading skeleton, error state with retry, empty states.
-src/components/Footer.svelte           «Über Jahgenda» and the bottom bar (one stamp line, feed links, «App installieren», mail, language switch).
-src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (footer and Kalender; one canton's feed there).
+src/components/ListEnd.svelte          The list end: «Das sind alle {n} Shows.», «Über Jahgenda · Kontakt ›» (opens the Info sheet), the stamp line.
+src/components/info/InfoSheet.svelte   The Info sheet: install card or «Du nutzt die App ✓», «Über Jahgenda», feed links, contact mail, language switch, stamp.
+src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (Info sheet and Kalender; one canton's feed there).
 src/components/Icon.svelte             The inline SVG icons of the row actions.
 src/components/festival/               Festival card parts: range date cell (LÄUFT), line-up by day, ghost row.
 src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list, the stamp; the quiet reload after 1 h.
-src/stores/filters.svelte.js           Filter UI state: open panel, view, Wann range, position, active-filter pills, the URL hash.
+src/stores/filters.svelte.js           Filter UI state: open panel, the tab (#view=), Wann range, active-filter pills, the URL hash.
 src/components/filters/                The filter bar (search, Wo / Wann toggles, genre chips, panels), results row, empty state, past footer, URL / history glue.
 src/stores/reveal.svelte.js            Deep links #<short>: scroll under the bar, highlight, stale-link note.
 src/stores/feedback.svelte.js          Feedback words of the row actions («Gespeichert» …) for 1.2 s; announced through live.svelte.js.
 src/components/list/                   The stale-link note (LinkNote) and the list styles.
-src/stores/marks.svelte.js             Meine Shows: marks (jahStore), star / state / undo, list mode, list .ics.
+src/stores/marks.svelte.js             Meine Shows: marks (jahStore), star / state / undo, the list mode (= the Mein-Plan tab until S8), list .ics.
 src/components/mine/                   ★ toolbar toggle, list head («Zurück zur Agenda»), list panel, undo toast.
-src/stores/views.svelte.js             Kalender / Karte state on top of ui.view: calendar month/day, list mode, pill/popup jumps.
+src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), calendar month/day, pill/popup jumps.
+src/stores/info.svelte.js              Whether the Info sheet is open («ⓘ Info», the list end).
 src/components/views/                  Calendar (month grid, day list), MapView (Leaflet on demand, pins, clusters).
 src/stores/festival.svelte.js          Open line-ups (kept across re-renders, deep links).
 src/components/sheet/                  The one sheet (Sheet.svelte + sheet.css): modal <dialog>, bottom sheet / centred dialog, ✕ · Esc · scrim · swipe · Back.
 src/stores/install.svelte.js           Install: when the sheet opens on its own (first ★, once per visit, again after 3 days), jahStore «install».
-src/stores/history.js                  Back button (panels, Meine Shows, views, calendar/map jumps) and scroll restoration.
+src/stores/history.js                  Back button (sheets, panels, calendar/map jumps; never tabs or filters) and scroll restoration.
 src/stores/live.svelte.js              Live regions: the results line (#results-live) and the feedback words (#feedback).
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
 src/lib/hash.js / text.js              … split by topic: hashes and the hash parser, text/date helpers.
@@ -94,9 +97,9 @@ src/lib/markdown.js                    … minimal, escaping Markdown renderer f
 src/i18n/core.js                       Languages (see «Languages»): the locale, t(key, params) with plurals, the Intl date formatters.
 src/i18n/i18n.svelte.js                … the runes store: first-visit choice, the switch (jahStore «lang»), <html lang> and the head.
 src/i18n/de.js / fr.js / en.js         … the message tables: German is the source, French and English translate it.
-src/components/LangSwitch.svelte       The DE · FR · EN switch at the end of the footer bar (44 px targets).
+src/components/LangSwitch.svelte       The DE · FR · EN switch in the Info sheet (44 px targets).
 public/                                Static files, copied as they are into dist/ (img/, fonts, robots.txt, the pages below).
-public/store.js                        Client storage abstraction (marks, view, install, lang) — localStorage today, swappable later; drops old keys.
+public/store.js                        Client storage abstraction (marks, install, lang) — localStorage today, swappable later; drops old keys (view too).
 src/sw.js                              Service worker source (vite-plugin-pwa injectManifest → dist/sw.js): shell precache, data network-first (4 s).
 src/stores/pwa.svelte.js               PWA glue: worker registration and the «Neue Version» state; the manifest is in vite.config.js.
 src/components/pwa/UpdateToast.svelte  The «Neue Version von Jahgenda · Aktualisieren» toast.
@@ -189,8 +192,11 @@ calendar export and Google link span the whole range, calendar dots and map pins
 
 ### Views
 
-The filtered shows are available as **Liste**, **Kalender** or **Karte** (switch above the list; the browser
-remembers the choice and the Back button returns from a switch; the result count stands next to the switch). The calendar is a month grid (Mo–So, ‹ ›
+The filtered shows are available as the tabs **Liste**, **Karte** and **Kalender**, next to **Mein Plan** (the
+tab bar at the bottom, always on screen; the app always opens on Liste, a tab is only kept in the hash
+`#view=map|calendar|plan` and never adds a Back entry; tapping the active tab scrolls to the top). About,
+the calendar feeds, the contact address and the language switch sit in the Info sheet («ⓘ Info» in the header,
+«Über Jahgenda · Kontakt ›» at the list end). The calendar is a month grid (Mo–So, ‹ ›
 and "Heute", the month in the display face on the tricolor rule, today with a gold ring) with one pill per
 show (genre colour, «★» and green for «Ich gehe»); on the phone it becomes a compact grid with dots and the
 list of the tapped day below. The map (rounded frame) loads Leaflet 1.9.4 and OpenStreetMap tiles on first

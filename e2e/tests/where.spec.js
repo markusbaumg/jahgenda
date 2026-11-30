@@ -94,17 +94,19 @@ test("the open panel never runs past the fold – also at the top of the page an
   page,
 }) => {
   // At scrollY 0 the bar is not stuck yet (it sits under the header): the panel's height counts from the
-  // bar's real bottom edge, not from --bar-h.
+  // bar's real bottom edge, not from --bar-h. It ends 24 px above the tab bar (S7), which is the fold now.
   const probe = async () => {
     const panel = page.locator("#where-panel");
     await expect(panel).toBeVisible();
     const bar = await page.locator("#filters").boundingBox();
     const box = await panel.boundingBox();
+    const dock = await page.evaluate(() => document.getElementById("tabbar").getBoundingClientRect().height);
     const vh = page.viewportSize().height;
+    const fold = vh - dock;
     expect(box.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
-    expect(box.y + box.height).toBeLessThanOrEqual(vh);
+    expect(box.y + box.height).toBeLessThanOrEqual(fold + 1);
     const maxH = await panel.evaluate((p) => parseFloat(getComputedStyle(p).maxHeight));
-    expect(Math.round(maxH)).toBe(Math.round(vh - box.y - 24));
+    expect(Math.abs(maxH - (fold - box.y - 24))).toBeLessThanOrEqual(1.5); // the bar's 1 px border
     // The inner scroll reaches the last chip.
     await panel.evaluate((p) => (p.scrollTop = p.scrollHeight));
     await expect(panel.locator(".chip:not([hidden])").last()).toBeInViewport();

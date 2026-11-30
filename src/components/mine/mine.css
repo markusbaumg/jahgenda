@@ -149,7 +149,7 @@
   animation: toast-in var(--t-3) var(--ease-skank);
 }
 .toast.undo {
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--dock)); /* above the tab bar */
   background: var(--surface-2);
   color: var(--text);
   border: 1px solid var(--line);

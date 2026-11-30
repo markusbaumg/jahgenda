@@ -9,7 +9,8 @@
    *
    * - Closes with ✕ (44 px), Escape, a tap on the scrim, a swipe down on the grabber or the title row, and
    *   Back: opening pushes one history entry of its own (src/stores/history.js), on top of whatever is
-   *   open under it (Meine Shows keeps its entry), and closing by hand takes it again. The entry is pushed
+   *   open under it (a sheet under it – Info under the install sheet – keeps its entry, so Back closes only
+   *   the top one), and closing by hand takes it again. The entry is pushed
    *   once the opening tap is over: that tap may also close a Wo / Wann panel (an outside click, handled
    *   on the document after the sheet opened), whose history.back() must take the panel's entry, not the
    *   sheet's.
@@ -52,6 +53,7 @@
   const entry = `sheet:${uid}`;
   nav.registerOverlay(entry, {
     isOpen: () => shown,
+    keepOnOwnEntry: true, // Back onto this sheet's own entry closed a sheet above it, not this one
     close: () => {
       backClosed = true;
       onclose("back");

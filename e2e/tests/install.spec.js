@@ -3,7 +3,7 @@
 // installed app, never on its own on a desktop. Tagged @phone: it also runs on «Android 360» and
 // «iPhone WebKit». The user agent is set per block, so every block means the same on every project.
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList } = require("./helpers");
+const { useFixture, openList, tab, openInfo } = require("./helpers");
 
 const UA = {
   ios18:
@@ -199,20 +199,36 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
     await expect(page.locator(".install-toast")).toBeVisible(); // Escape counts as «Später»
   });
 
-  test("the footer link reads «App installieren · info@jahgenda.ch», in French too", async ({ page }) => {
+  // The footer link «App installieren» moved into the Info sheet (S7): a card «Jahgenda als App» with
+  // «So geht's», which opens the install sheet on top of Info.
+  test("the Info sheet's card: «Jahgenda als App · So geht's», in French too", async ({
+    page,
+    browserName,
+  }) => {
     await useFixture(page, { install: true });
     await openList(page);
-    const links = page.locator("#foot .foot-links:not(.foot-sub)");
-    await expect(links).toHaveText("App installieren · info@jahgenda.ch");
+    const info = await openInfo(page);
+    const card = info.locator(".info-app");
+    await expect(card).toContainText("Jahgenda als App");
+    await card.getByRole("button", { name: "So geht's" }).click();
+    await expect(sheet(page)).toBeVisible();
+    await expect(sheet(page).locator(".sheet-title")).toBeFocused();
+    await sheet(page).locator(".sheet-close").click();
+    await expect(sheet(page)).toBeHidden();
+    await expect(info).toBeVisible(); // only the top sheet closed
+    // The focus goes back to what had it: the button (WebKit focuses no button on a tap).
+    if (browserName !== "webkit") await expect(card.getByRole("button", { name: "So geht's" })).toBeFocused();
     await page.goto("/?lang=fr");
     await expect(page.locator("#list .show").first()).toBeVisible();
-    await expect(links).toHaveText("Installer l'app · info@jahgenda.ch");
+    await openInfo(page);
+    await expect(card).toContainText("Jahgenda en app");
+    await expect(card.getByRole("button", { name: "Comment faire" })).toBeVisible();
   });
 });
 
 // Back closes the sheet and stays on the page – also when the tap that opened it closed a Wo / Wann panel
-// on its way (the panel's entry goes first, then the sheet pushes its own), and over Meine Shows (the
-// sheet stacks: the list keeps its entry).
+// on its way (the panel's entry goes first, then the sheet pushes its own), over the Info sheet (the
+// sheets stack: Back closes only the top one) and on Mein Plan (a tab: no entry of its own).
 test.describe("Back", { tag: "@phone" }, () => {
   test.use({ userAgent: UA.ios18 });
   test.beforeEach(async ({ page }) => {
@@ -240,27 +256,34 @@ test.describe("Back", { tag: "@phone" }, () => {
     await expect(page).toHaveURL("about:blank");
   });
 
-  test("with Wann open, the footer link: Back closes the sheet", async ({ page }) => {
+  test("with Wann open, Info and its «So geht's»: Back closes one sheet at a time", async ({ page }) => {
     await page.click("#toggle-when");
     await expect(page.locator("#when-panel")).toBeVisible();
-    await page.locator(".foot-install").click();
-    await expect(sheet(page)).toBeVisible();
+    const info = await openInfo(page);
     await expect(page.locator("#when-panel")).toBeHidden();
     await sheetEntry(page);
+    const infoEntry = await entry(page);
+    await info.getByRole("button", { name: "So geht's" }).click();
+    await expect(sheet(page)).toBeVisible();
+    // The install sheet's own entry, on top of Info's.
+    await expect.poll(() => entry(page)).toMatch(/^sheet:/);
+    await expect.poll(() => entry(page)).not.toBe(infoEntry);
     await page.goBack();
     await expect(sheet(page)).toBeHidden();
+    await expect(info).toBeVisible();
+    await page.goBack();
+    await expect(info).toBeHidden();
     await onSite(page);
+    await page.goBack(); // nothing left behind: the next Back leaves
+    await expect(page).toHaveURL("about:blank");
   });
 
-  test("over Meine Shows: Back or ✕ closes only the sheet, the list keeps its entry", async ({
-    page,
-    isMobile,
-  }) => {
+  test("on Mein Plan: Back or ✕ closes only the sheet, the tab stays", async ({ page, isMobile }) => {
     await star(page, isMobile);
     await expect(sheet(page)).toBeVisible(); // on its own after the first ★
     await sheet(page).locator(".sheet-close").click();
     await expect(sheet(page)).toBeHidden();
-    await page.click("#toggle-mine");
+    await tab(page, "plan").click();
     const list = page.locator("#list-title");
     await expect(list).toBeVisible();
     await pill(page).click();
@@ -272,10 +295,11 @@ test.describe("Back", { tag: "@phone" }, () => {
     await sheetEntry(page);
     await sheet(page).locator(".sheet-close").click();
     await expect(sheet(page)).toBeHidden();
-    await expect.poll(() => entry(page)).toBe("mine");
-    await page.goBack(); // the list's own entry: Back closes the list and stays on the page
-    await expect(list).toBeHidden();
-    await onSite(page);
+    await expect.poll(() => entry(page)).toBe("");
+    await expect(list).toBeVisible();
+    await expect(tab(page, "plan")).toHaveAttribute("aria-current", "page");
+    await page.goBack(); // the tab has no entry of its own: Back leaves
+    await expect(page).toHaveURL("about:blank");
   });
 });
 
@@ -371,7 +395,7 @@ test.describe("Chrome on iPhone", { tag: "@phone" }, () => {
 
 test.describe("the installed app", { tag: "@phone" }, () => {
   test.use({ userAgent: UA.ios26 });
-  test("standalone (navigator.standalone, display-mode): no pill, no footer link, no sheet", async ({
+  test("standalone (navigator.standalone, display-mode): no pill, no sheet; Info says «Du nutzt die App ✓»", async ({
     page,
     isMobile,
   }) => {
@@ -395,10 +419,15 @@ test.describe("the installed app", { tag: "@phone" }, () => {
     await useFixture(page, { install: true });
     await openList(page);
     await expect(pill(page)).toHaveCount(0);
-    await expect(page.locator(".foot-install")).toHaveCount(0);
+    await expect(page.locator("header .info-pill")).toBeVisible(); // Info is reachable in the app too
+    // The installed app opens on Liste.
+    await expect(tab(page, "list")).toHaveAttribute("aria-current", "page");
     await star(page, isMobile);
     await quietMoment(page);
     await expect(sheet(page)).toBeHidden();
+    const info = await openInfo(page);
+    await expect(info.locator(".info-app.done")).toHaveText(/^\s*Du nutzt die App\s*✓$/);
+    await expect(info.locator('[data-info="install"]')).toHaveCount(0);
   });
 });
 

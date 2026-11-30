@@ -1,5 +1,5 @@
 /* Filter bar (src/components/filters/): sticky bar, search, chips, results row, note pill, Wo / Wann
- * panels, view switch. */
+ * panels. (The views are the tab bar's since S7: tabbar.css.) */
 /* Sticky filter bar: two rows of frozen height (--bar-top + --bar-chips = 84 px, 96 px from 768 px).
  * The height is set explicitly so neither the data nor the stuck state can ever change it. When stuck:
  * the bar shadow plus a 3 px tricolor rule drawn as an overlay along the bottom edge (no border, no shift). */
@@ -302,7 +302,7 @@
   }
 }
 /* Focus: the chip row is a 36 px scroller that clips the outer double ring, so chips use an inset ring
- * instead, like .seg; on the gold plate it is the dark text colour. */
+ * instead; on the gold plate it is the dark text colour. */
 .chip:focus-visible {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 2px var(--gold);
@@ -311,7 +311,7 @@
   box-shadow: inset 0 0 0 2px var(--on-gold);
 }
 
-/* Results row: note pill on the left, filter buttons, view switch on the right. */
+/* Results row: note pill on the left, the count, the active-filter pills. */
 .results-row {
   position: relative;
   display: flex;
@@ -322,7 +322,7 @@
   color: var(--muted);
   font-size: var(--fs-2);
 }
-/* Active filters (§3.4): removable gold pills on their own line under pill + view switch, one per
+/* Active filters (§3.4): removable gold pills on their own line under pill + count, one per
  * dimension («dub ✕ · Bern ✕ · Wochenende ✕»); «Alles zurücksetzen» only from two on. Without a filter
  * the line is folded away like .sr (not display:none): it stays the focus fallback after a re-render. */
 .results {
@@ -426,10 +426,7 @@
     color: var(--gold-text);
   }
 }
-.results-row .seg {
-  margin-left: auto;
-}
-/* Phones: the pills sit on their own line under the switch; the break before that line is forced only
+/* Phones: the pills sit on their own line under the count; the break before that line is forced only
  * while there are pills, so an unfiltered row stays one line high. Desktop has no break – its row is
  * nowrap (below), and a 100 % flex-basis item in a nowrap row ate the whole line and squeezed the pills
  * into a vertical column (CI screenshot, 2026-10-13). */
@@ -735,31 +732,6 @@
   opacity: 0.75;
 }
 
-/* View switch icons (Lucide, MIT) */
-.seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.seg .ico {
-  width: 15px;
-  height: 15px;
-  flex: 0 0 auto;
-}
-@media (max-width: 420px) {
-  .seg button span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-  }
-  .seg .ico {
-    width: 18px;
-    height: 18px;
-  }
-}
-
 /* Filter panels: dropdowns hanging from the sticky bar (so they open wherever you are on the page),
    one at a time, with a × in the corner. */
 .filters .panel {
@@ -771,8 +743,10 @@
   /* The panel hangs from the bar's real bottom edge: --panel-top is written by the filter store when a panel opens
    * and while the page scrolls under it (the bar sits ~160 px lower while the header is still visible,
    * so a value fixed to --bar-h would cut the lowest chips off below the fold). */
-  max-height: calc(100vh - var(--panel-top, var(--bar-h, 120px)) - 24px);
-  max-height: calc(100dvh - var(--panel-top, var(--bar-h, 120px)) - 24px); /* iOS: the visible viewport */
+  max-height: calc(100vh - var(--panel-top, var(--bar-h, 120px)) - 24px - var(--dock));
+  max-height: calc(
+    100dvh - var(--panel-top, var(--bar-h, 120px)) - 24px - var(--dock)
+  ); /* iOS: the visible viewport, above the tab bar */
   overflow: auto;
   padding: 10px 14px 14px;
   background: var(--surface);
@@ -936,9 +910,8 @@
     display: none;
   }
 }
-/* Phones (≤ 599): the results row is one line – ⓘ · «98 Shows» · Liste|Kalender|Karte (design §3.4
- * draws one line at 375; the view switch stood alone on a second line with an empty left half, 46 px
- * of fold lost above the list). The note pill is its icon; the words stay its accessible name. */
+/* Phones (≤ 599): the results row is one line – ⓘ · «98 Shows» (design §3.4 draws one line at 375; the
+ * views are the tab bar's since S7). The note pill is its icon; the words stay its accessible name. */
 @media (max-width: 599px) {
   .note-pill summary {
     padding: 0 8px;
@@ -956,51 +929,6 @@
     display: none;
   }
 }
-@media (max-width: 340px) {
-  .seg button {
-    padding: 0 12px; /* 288 px: ⓘ + «100 Shows» + the switch still fit on the line */
-  }
-}
-
-/* View switch: one pill group, flat segments, gold active segment */
-.seg {
-  display: inline-flex;
-  padding: 3px;
-  gap: 2px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-}
-.seg button {
-  font: inherit;
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--muted);
-  background: none;
-  border: 0;
-  border-radius: 999px;
-  padding: 6px 12px;
-  cursor: pointer;
-  line-height: 1;
-}
-@media (hover: hover) {
-  .seg button:hover {
-    color: var(--text);
-  }
-}
-.seg button[aria-pressed="true"] {
-  color: var(--on-gold);
-  background: var(--gold);
-  font-weight: 700;
-}
-/* Phones / touch: the segments are 36 px high. */
-@media (max-width: 600px), (hover: none) {
-  .seg button {
-    min-height: 36px;
-    padding: 0 14px;
-  }
-}
-
 /* The word next to the pin and the calendar icon: from tablet width up, until a badge takes its place. */
 .icon-word {
   display: none;
@@ -1048,17 +976,10 @@
   .panel-close {
     position: relative;
   }
-  .panel-close::after,
-  .seg button::after {
+  .panel-close::after {
     content: "";
     position: absolute;
     inset: -6px;
-  }
-  .seg button {
-    position: relative;
-  }
-  .seg button::after {
-    inset: -4px 0;
   }
   /* The chip row's scroll arrows (28 px, kept on touch: a swipe is not the only way to the end of the
    * row) get the chips' 44 px hit band – vertically the scroller's own, 8 px sideways. */
@@ -1074,18 +995,15 @@
 }
 
 /* Owner feedback 2026-10-13 18:30: a tidy results row. The KI note is an icon-only pill on wide screens
- * (the sentence lives in the card and in «Über Jahgenda»), so count and view switch share one line. */
+ * (the sentence lives in the card and in «Über Jahgenda»), so the count and the pills share one line. */
 @media (min-width: 768px) {
-  /* One line: ⓘ · count · pills · view switch at the right edge. */
+  /* One line: ⓘ · count · pills. */
   .results-row {
     flex-wrap: nowrap;
   }
   .results-row .results {
     order: 1;
     flex: 0 1 auto;
-  }
-  .results-row .seg {
-    order: 5;
   }
   /* Hidden for the eye only, as on phones: the words stay the summary's accessible name (review #50 –
    * display:none left the disclosure without a name, axe summary-name). */

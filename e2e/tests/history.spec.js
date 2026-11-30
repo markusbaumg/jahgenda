@@ -1,7 +1,7 @@
-// Back button: closes an open panel, returns from a view switch and from a calendar-pill jump – never
-// leaves the site with an overlay still open or a view still switched (the reflex on phones).
+// Back button: closes an open panel or sheet and returns from a calendar-pill jump – never leaves the site
+// with an overlay still open (the reflex on phones). The tabs add no entry (PLAN S7).
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList } = require("./helpers");
+const { useFixture, openList, tab, openInfo } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -30,7 +30,7 @@ test("Back closes the Wo panel instead of leaving the page", async ({ page }) =>
 
 test("Back after a calendar pill jump returns to the calendar", async ({ page, isMobile }) => {
   test.skip(isMobile, "the phone grid shows dots and lists the day below; no jump to the list");
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await tab(page, "calendar").click();
   await expect(page.locator("#calendar")).toBeVisible();
   await page.locator("#calendar .cal-cell.today .pill").click();
   await expect(page.locator("#list")).toBeVisible();
@@ -38,36 +38,31 @@ test("Back after a calendar pill jump returns to the calendar", async ({ page, i
   await expect(page.locator("#list .show.highlight")).toHaveCount(1);
   await page.goBack();
   await expect(page.locator("#calendar")).toBeVisible();
-  await expect(page.locator('#view-switch [data-view="calendar"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(/#view=calendar$/); // the view travels in the hash, like the filters
-  await page.goBack();
-  await expect(page.locator("#list")).toBeVisible();
-  await expect(page).not.toHaveURL(/#/);
-  await onSite(page);
-});
-
-test("Back returns from a view switch on the phone", async ({ page, isMobile }) => {
-  test.skip(!isMobile, "phone only");
-  // The row actions are inline on the phone (no sheet to close, see phone.spec.js); the one overlay-like
-  // step left on a phone is the view switch, which pushes an entry of its own.
-  await page.locator('#view-switch [data-view="calendar"]').click();
-  await expect(page.locator("#calendar .cal-grid")).toBeVisible();
-  await expect(page.locator("#list")).toBeHidden();
-  await page.goBack();
-  await expect(page.locator("#list .show").first()).toBeVisible();
-  await expect(page.locator("#calendar")).toBeHidden();
-  await expect(page.locator('#view-switch [data-view="list"]')).toHaveAttribute("aria-pressed", "true");
-  await onSite(page);
-  // One more Back now leaves (the switch's entry was the only one).
+  await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/#view=calendar$/); // the tab travels in the hash, like the filters
+  // The tab itself added no entry (PLAN S7): one more Back leaves.
   await page.goBack();
   await expect(page).toHaveURL("about:blank");
 });
 
-test("Back closes Meine Shows instead of leaving the page", async ({ page, isMobile }) => {
+// The tabs are the app's places, not steps: switching adds no Back entry (the installed iPhone app has no
+// Back button, and Back on Android would walk through every tab tapped). Back leaves from any tab.
+test("a tab switch adds no Back step", async ({ page }) => {
+  await tab(page, "calendar").click();
+  await expect(page.locator("#calendar .cal-grid")).toBeVisible();
+  await tab(page, "map").click();
+  await expect(page.locator("#map-view")).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
+});
+
+// Mein Plan is a tab now (until S8 the marked list): no entry of its own, so Back leaves; ✕ and the
+// Liste tab return to the list, the focus on ★ in the bar. A sheet opened on it is closed by Back first.
+test("Mein Plan: Back closes a sheet first, the tab itself adds no entry", async ({ page, isMobile }) => {
   const row = page.locator("#list .show").first();
   if (!isMobile) await row.hover();
   await row.locator(".act.star").click();
-  await page.click("#toggle-mine");
+  await tab(page, "plan").click();
   await expect(page.locator("body")).toHaveClass(/list-mode/);
   await expect(page.locator("#list-head")).toBeVisible();
   // The list action is the point of the view: it is on screen right after the tap, not under the bar.
@@ -76,18 +71,19 @@ test("Back closes Meine Shows instead of leaving the page", async ({ page, isMob
   const bar = await page.locator("#filters").boundingBox();
   const panel = await page.locator("#mine-panel").boundingBox();
   expect(panel.y).toBeGreaterThanOrEqual(bar.y + bar.height - 1);
-  await page.goBack();
-  await expect(page.locator("body")).not.toHaveClass(/list-mode/);
-  await expect(page.locator("#list-head")).toBeHidden();
-  await onSite(page);
-  await expect(page.locator("#list .show")).toHaveCount(6);
-  await expect(page.locator("#toggle-mine")).toBeFocused();
-  // ✕ pops the entry again: one Back now leaves.
-  await page.click("#toggle-mine");
-  await expect(page.locator("body")).toHaveClass(/list-mode/);
   await page.click("#list-close");
   await expect(page.locator("body")).not.toHaveClass(/list-mode/);
-  await page.waitForTimeout(200);
+  await expect(tab(page, "list")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#list .show")).toHaveCount(6);
+  await expect(page.locator("#toggle-mine")).toBeFocused();
+  // The Info sheet over Mein Plan: Back closes the sheet, the tab stays; the next Back leaves.
+  await tab(page, "plan").click();
+  await expect(page.locator("body")).toHaveClass(/list-mode/);
+  await openInfo(page);
+  await page.goBack();
+  await expect(page.locator("dialog.sheet-info")).toBeHidden();
+  await expect(page.locator("body")).toHaveClass(/list-mode/);
+  await onSite(page);
   await page.goBack();
   await expect(page).toHaveURL("about:blank");
 });

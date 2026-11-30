@@ -349,7 +349,7 @@
     const a = e.target.closest("[data-view-link]");
     if (!a) return;
     e.preventDefault();
-    views.setView(a.dataset.viewLink, { push: true });
+    views.setTab(a.dataset.viewLink);
   }
 </script>
 

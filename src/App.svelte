@@ -1,11 +1,14 @@
 <script>
-  /* The page: skip links, the tricolor stripes, header, the agenda (list + status) and the footer.
-   * M0 scaffold (story #33): the filter bar, the panels, Meine Shows, the calendar and map views follow
-   * in the next stories – their ids and copy stay those of the vanilla index.html (the e2e contract). */
+  /* The page, the shell of an installed phone app (PLAN S7): skip links, the tricolor stripes, the header
+   * («App» and «ⓘ Info»), the tab bar (Liste · Karte · Kalender · Mein Plan – drawn at the bottom, early in
+   * the DOM for the keyboard), the agenda (filter bar, list / calendar / map, status), the list end and the
+   * sheets (install, Info). Ids and copy of the e2e contract are those of src/lib/dom.js. */
   import Header from "./components/Header.svelte";
   import ShowList from "./components/ShowList.svelte";
   import Status from "./components/Status.svelte";
-  import Footer from "./components/Footer.svelte";
+  import ListEnd from "./components/ListEnd.svelte";
+  import TabBar from "./components/TabBar.svelte";
+  import InfoSheet from "./components/info/InfoSheet.svelte";
   import { agenda } from "./stores/agenda.svelte.js";
   // M1: the filter bar, the results row, the past footer and the URL / history glue (which also wires the
   // rows' canton badge).
@@ -22,7 +25,7 @@
   import { pwa } from "./stores/pwa.svelte.js";
   import { install } from "./stores/install.svelte.js";
 
-  // M4: the calendar and the map (the view switch itself sits in the results row, M1).
+  // M4: the calendar and the map; S7: the tabs (src/stores/views.svelte.js).
   import Calendar from "./components/views/Calendar.svelte";
   import MapView from "./components/views/MapView.svelte";
   import { views } from "./stores/views.svelte.js";
@@ -32,7 +35,8 @@
   import { nav } from "./stores/history.js";
   import { live } from "./stores/live.svelte.js";
   import { parseHash } from "./lib/hash.js";
-  // M3: Meine Shows – the list panel, the undo toast; the ★ and the list head sit in the filter bar.
+  // M3: Meine Shows – the list panel, the undo toast; the ★ and the list head sit in the filter bar. Until
+  // S8 it is the Mein-Plan tab.
   import MinePanel from "./components/mine/MinePanel.svelte";
   import UndoToast from "./components/mine/UndoToast.svelte";
   import { mine } from "./stores/marks.svelte.js";
@@ -41,9 +45,7 @@
 
   nav.start(); // before the data: the saved scroll offset is read off the entry the browser restored
   agenda.load();
-  // Meine Shows (M3): Back and Esc close the list. Old #m= list links are stripped by UrlState.svelte.
-  mine.start();
-  // Rows & deep links (M2): #<short> lands on the row.
+  // Rows & deep links (M2): #<short> lands on the row. Old #m= list links are stripped by UrlState.svelte.
   initReveal();
   views.start();
   install.start();
@@ -77,7 +79,7 @@
 
 <svelte:document onvisibilitychange={onVisibility} />
 
-<!-- Keyboard: ~10 tab stops per row – jump straight to the agenda or past it to the footer. -->
+<!-- Keyboard: ~10 tab stops per row – jump straight to the agenda or past it to the list end. -->
 <a class="skip" href="#views">{t("skip.agenda")}</a>
 <a class="skip" href="#foot">{t("skip.footer")}</a>
 <div class="stripe" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -85,6 +87,8 @@
 <Header />
 
 <UrlState />
+
+<TabBar />
 
 <main class="wrap">
   <div id="stuck-sentinel" aria-hidden="true"></div>
@@ -118,9 +122,10 @@
   <PastFoot />
 </main>
 
-<Footer />
+<ListEnd />
 
-<div class="stripe bottom" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="stripe bottom docked" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <UpdateToast />
+<InfoSheet />
 <InstallSheet />

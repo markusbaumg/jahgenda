@@ -112,7 +112,6 @@ html {
  * text colour (the per-component rules above do the chips, pills, cantons, marked rows and the toggle). */
 @media (forced-colors: active) {
   .show.going .mark-seg,
-  .seg [aria-pressed="true"],
   .icon-btn[aria-pressed="true"],
   .bar[aria-pressed="true"] {
     border: 3px solid;

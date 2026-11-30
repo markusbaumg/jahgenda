@@ -1,31 +1,49 @@
-/* Footer (src/components/Footer.svelte): «Über uns» band and the bottom bar; secondary pages too. */
-/* Footer: a lighter full-width band for "Über uns", then a slim bottom bar with the data stamp. */
-.foot {
-  margin-top: 72px;
+/* The page's foot. The agenda: the list end (src/components/ListEnd.svelte) – the count, «Über Jahgenda ·
+ * Kontakt ›» and the stamp, centred above the bottom stripe. The Mischpult: the bottom bar with its links
+ * (.foot, .foot-bar). The section title on the tricolor rule is shared by the Info sheet and the Mischpult. */
+.list-end {
+  margin-top: var(--s-7);
+  padding: var(--s-5) 0 var(--s-6);
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-2);
+  text-align: center;
   color: var(--muted);
-  background: var(--surface);
-  border-top: 1px solid var(--line);
 }
-.foot > .wrap {
-  padding-top: 40px;
-  padding-bottom: 40px;
+.list-end p {
+  margin: 0;
+}
+.list-end .end-all {
+  font-size: var(--fs-3);
+  font-weight: 700;
+  color: var(--text);
+}
+/* «Über Jahgenda · Kontakt ›»: a 44 px target, in link colour. */
+.list-end .end-info {
+  min-height: var(--tap);
+  padding: 0 var(--s-2);
+  font-weight: 700;
+}
+/* The one stamp line («Aktualisiert heute um 06:16», src/lib/stamp.js). */
+.updated {
+  margin: 0;
+}
+
+/* The Mischpult's bottom bar. */
+.foot {
+  margin-top: var(--s-7);
+  color: var(--muted);
+  background: var(--bg);
 }
 .foot-bar {
   background: var(--bg);
   border-top: 1px solid var(--line);
 }
-/* Row gap 20 px = the 12 px the 44 px language targets reach above their row (LangSwitch.svelte) + the
-   links' 8 px padded hit area below their line (.foot-links a). When DE · FR · EN wrap under the links
-   (phones), their targets start where the links' targets end and never cover the letters: a tap on
-   «Kalender abonnieren» used to switch the language. The links line takes 12 px of it back (below), so
-   stamp and links stay 8 px apart. Baseline alignment: when all three share one row (desktop), both
-   negative top margins only reach into the bar's padding, and the bar stays one text line high. */
 .foot-bar-inner {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: baseline;
-  gap: 20px 16px;
+  gap: 8px 16px;
   padding-top: 14px;
   padding-bottom: 14px;
   font-size: 0.82rem;
@@ -38,129 +56,11 @@
 .foot-links {
   line-height: 1.6;
 }
-/* Only after the stamp: on the Mischpult the links are the bar's one item. */
-.updated + .foot-links {
-  margin-top: -12px;
-}
-.foot-links a,
-.foot-links .linkish {
+.foot-links a {
   display: inline-block;
   padding: 8px 4px;
   margin: -8px -4px;
   color: var(--muted);
-}
-/* «Kalender abonnieren:» (SubscribeLinks.svelte) leads its three links on a line of their own. */
-.foot-sub {
-  flex-basis: 100%;
-}
-@media (hover: hover) {
-  .foot-links a:hover,
-  .foot-links .linkish:hover {
-    color: var(--gold);
-  }
-}
-/* Section title on the tricolor rule, with the cross mark stamped behind it (96 px, 12 %). */
-.section-title {
-  position: relative;
-  isolation: isolate;
-  margin: 0;
-  padding-bottom: var(--s-2);
-  font-size: var(--fs-1);
-  font-weight: 800;
-  letter-spacing: var(--track-caps);
-  text-transform: uppercase;
-  color: var(--gold-text);
-}
-.about-body {
-  display: flex;
-  gap: 32px;
-  align-items: center;
-  margin-top: 18px;
-}
-.about-photo {
-  flex: 0 0 auto;
-  width: 168px;
-  height: 168px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid var(--gold);
-  box-shadow:
-    0 0 0 4px var(--bg),
-    0 0 0 6px var(--green),
-    0 0 0 8px var(--bg),
-    0 0 0 10px var(--red);
-}
-.about p {
-  margin: 0 0 12px;
-  max-width: 58ch;
-  font-size: 0.95rem;
-  line-height: 1.55;
-}
-.about-body p:first-child {
-  margin-top: 0;
-}
-@media (max-width: 520px) {
-  .about-body {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-  }
-  .about p {
-    max-width: none;
-  }
-}
-.about .about-head {
-  margin: 0 0 10px;
-  max-width: none;
-  font-size: 1.45rem;
-  font-weight: 800;
-  letter-spacing: -0.01em;
-  line-height: 1.15;
-  color: var(--text);
-}
-.about .about-head::after {
-  content: "";
-  display: block;
-  width: 44px;
-  height: 4px;
-  margin-top: 10px;
-  border-radius: 2px;
-  background: linear-gradient(90deg, var(--red) 0 33%, var(--gold) 33% 66%, var(--green) 66%);
-}
-.about .authors {
-  margin-top: 4px;
-  font-size: 0.85rem;
-  color: var(--muted);
-}
-.about .authors strong {
-  color: var(--text);
-}
-/* The one-line headline only fits next to the photo from tablet width up; below that it wraps
-   (it was the one element that made 521–640 px pages scroll sideways). */
-@media (max-width: 720px) {
-  .about .about-head {
-    white-space: normal;
-  }
-}
-@media (max-width: 520px) {
-  .about .about-head::after {
-    margin-left: auto;
-    margin-right: auto;
-  }
-}
-.about a {
-  color: var(--green-text);
-}
-/* The one stamp line of the bottom bar («Aktualisiert heute um 06:16», src/lib/stamp.js). */
-.updated {
-  margin: 0;
-}
-
-/* Secondary pages: footer bar only (no About band) */
-.foot:not(:has(.about)) {
-  margin-top: var(--s-7);
-  background: var(--bg);
-  border-top: 0;
 }
 .foot a {
   color: var(--muted);
@@ -171,16 +71,15 @@
   }
 }
 
-/* About: next to the text (from 521 px up) the photo lines up with its first line. Scoped to that width:
-   unscoped, this later rule beat the phone layout's centring above and pushed the photo to the left. On
-   phones the running text is left-aligned (centred paragraphs with a ragged left edge are hard to read). */
-@media (min-width: 521px) {
-  .about-body {
-    align-items: flex-start;
-  }
-}
-@media (max-width: 520px) {
-  .about-body p:not(.about-head):not(.authors) {
-    text-align: left;
-  }
+/* Section title on the tricolor rule (the Info sheet's «Über Jahgenda», the Mischpult's sections). */
+.section-title {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  padding-bottom: var(--s-2);
+  font-size: var(--fs-1);
+  font-weight: 800;
+  letter-spacing: var(--track-caps);
+  text-transform: uppercase;
+  color: var(--gold-text);
 }

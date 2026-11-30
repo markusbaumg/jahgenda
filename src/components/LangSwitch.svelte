@@ -1,6 +1,6 @@
 <script>
-  /* The language switch DE · FR · EN (story #48) at the end of the footer bar – discreet, as the
-   * owners decided (2026-10-13 21:45). A tap changes the page at once
+  /* The language switch DE · FR · EN (story #48) in the Info sheet (S7; it was at the end of the footer
+   * bar) – discreet, as the owners decided (2026-10-13 21:45). A tap changes the page at once
    * (src/i18n/i18n.svelte.js) and is remembered in jahStore («lang»); the URL stays as it is. Each button's
    * tooltip is in its own language, so it reads for someone who does not read the current one. */
   import { i18n, t, LOCALES, LANG_NAMES } from "../i18n/i18n.svelte.js";
@@ -19,10 +19,8 @@
 </div>
 
 <style>
-  /* The last item of the footer bar, same size and colour as the links next to it. Each button is a 44 px
-   * target (plan S2); the negative margins keep the taller targets from spreading the bar and line the
-   * first letter up with the text above it on phones. The 12 px they reach above the row are part of the
-   * bar's row gap (footer.css .foot-bar-inner), so on phones they never cover the footer links' letters. */
+  /* Each button is a 44 px target (plan S2); the negative margins keep the taller targets from spreading
+   * a line of text around them. The Info sheet's row takes the vertical ones back (info.css). */
   .lang-switch {
     display: inline-flex;
     align-items: center;

@@ -5,15 +5,16 @@
  *   star is the shortcut straight to «Ich gehe» (with the echo). Un-marking shows a toast with
  *   Rückgängig (8 s, the clock stops while it is hovered or focused).
  * - Marks live only in this browser (jahStore, key MARKS); without storage they last for the page view.
- * - The list mode: ★ in the toolbar shows only the own list. The filters are bypassed, not cleared:
- *   search, Wo, genre, Wann and the view come back 1:1 on close (✕ «Zurück zur Agenda», Esc, Back, ★).
- *   The agenda store renders exactly the list (agenda.setListSource), the filter store sees ui.listMode.
+ * - The list mode is the Mein-Plan tab (PLAN S7; S8 replaces it with the plan cards): the tab bar, or ★ in
+ *   the toolbar, shows only the own list. The filters are bypassed, not cleared: search, Wo, genre and Wann
+ *   come back 1:1 on another tab (✕ «Zurück zur Agenda», ★, the tab bar). A tab is no overlay: no Back
+ *   entry, Back and Escape leave it alone. The agenda store renders exactly the list
+ *   (agenda.setListSource), the filter store sees ui.listMode.
  * - The list panel: Kalender (.ics). Sharing the list (#m=… links, a friend's list, «Alle merken») is cut
  *   (2026-11-30); an old #m= link is stripped by src/components/filters/UrlState.svelte. */
 import { flushSync } from "svelte";
 import { agenda } from "./agenda.svelte.js";
 import { ui } from "./filters.svelte.js";
-import { nav } from "./history.js";
 import { install } from "./install.svelte.js";
 import { live } from "./live.svelte.js";
 import { vevent, icsWrap } from "../lib/index.js";
@@ -71,8 +72,8 @@ function loadMarks() {
 
 function createMarks() {
   let marks = $state.raw(loadMarks()); // { id: "interested" | "going" }, replaced on every change
-  let mineOnly = $state(false); // ★ Meine Shows is on
-  let undo = $state.raw(null); // { id, state, mineOnly, title } – the toast «‹Titel› entfernt»
+  const mineOnly = $derived(ui.view === "plan"); // the Mein-Plan tab: ★ Meine Shows is on
+  let undo = $state.raw(null); // { id, state, title } – the toast «‹Titel› entfernt»
   let starWords = $state.raw({}); // id → the feedback word next to a row's star
   const starTimers = {};
   let undoTimer = 0;
@@ -120,8 +121,8 @@ function createMarks() {
     }
   }
 
-  // Set a show's mark ("" removes it). In the Meine-Shows list an un-marked row leaves; the last one
-  // closes the list (its history entry with it).
+  // Set a show's mark ("" removes it). In the Meine-Shows list an un-marked row leaves; after the last
+  // one the tab stays, with its empty state (Status.svelte).
   function setMark(s, next) {
     const prev = marks[s.id] || "";
     if (next === prev) return;
@@ -132,10 +133,6 @@ function createMarks() {
       ui.keepFocus(() => {
         marks = m;
         save();
-        if (!agenda.shows.some((x) => m[x.id])) {
-          nav.popOverlay(); // the last mark went: the list closes, its history entry with it
-          mineOnly = false;
-        }
       });
       return;
     }
@@ -173,7 +170,7 @@ function createMarks() {
     const state = marks[s.id];
     if (!state) return;
     clearTimeout(undoTimer);
-    undo = { id: s.id, state, mineOnly, title: s.title };
+    undo = { id: s.id, state, title: s.title };
     setMark(s, "");
     flashStar(s.id, t("mark.removed"));
     undoClock();
@@ -197,15 +194,10 @@ function createMarks() {
   }
   function restore() {
     if (!undo) return;
-    const { id, state, mineOnly: wasMine } = undo;
+    const { id, state } = undo;
     const s = agenda.shows.find((x) => x.id === id);
     hideUndo();
     if (!s) return;
-    // The list was left because its last show went: open it again.
-    if (wasMine && !mineOnly) {
-      mineOnly = true;
-      nav.pushOverlay("mine");
-    }
     if (listMode) {
       marks = { ...marks, [s.id]: state };
       save();
@@ -214,42 +206,26 @@ function createMarks() {
     flashStar(s.id, t("mark.again"));
   }
 
-  // --- The list mode --------------------------------------------------------------------------------
-  // Fold Wo/Wann away when the list comes up; their settings survive. Without popping the history entry:
-  // the list mode took it over (pushOverlay("mine")).
-  function foldPanel() {
-    if (ui.openPanel) nav.quietly(() => ui.setPanel(null));
+  // --- The list mode = the Mein-Plan tab -------------------------------------------------------------
+  // A switch like the tab bar's (views.setTab): an open Wo/Wann panel folds away (its entry with it), the
+  // filters stay, and no Back entry is added.
+  function showTab(tab) {
+    if (ui.openPanel) ui.setPanel(null);
+    ui.applyFilter(() => ui.setView(tab));
   }
-  const scrollToList = () => {
-    const panel = el(ID.minePanel);
-    ui.scrollUnderBar(!panel || panel.hidden ? el(ID.views) : panel);
-  };
 
-  // The ★ in the toolbar. Returns the word the button says when there is nothing to show yet.
+  // The ★ in the toolbar: Mein Plan on and off. Returns the word the button says when there is nothing
+  // to show yet.
   function toggleMine() {
-    if (!markedShows.length) return t("mine.first");
-    // The list is a full-screen mode with its own «Zurück»: Back closes it like a panel (one entry; an
-    // open Wo/Wann panel's entry is taken over, the panel folds away).
-    const on = !mineOnly;
-    if (on) nav.pushOverlay("mine");
-    else nav.popOverlay();
-    ui.applyFilter(
-      () => {
-        mineOnly = on;
-        if (on) foldPanel();
-      },
-      // The list action (Kalender) and the rows come up under the bar.
-      () => mineOnly && scrollToList(),
-    );
+    if (!mineOnly && !markedShows.length) return t("mine.first");
+    showTab(mineOnly ? "list" : "plan");
     return "";
   }
 
+  // ✕ «Zurück zur Agenda» in the list head and the empty state: the Liste tab.
   function closeListMode() {
     if (!listMode) return;
-    nav.popOverlay(); // the ★ entry goes with the list
-    ui.applyFilter(() => {
-      mineOnly = false;
-    });
+    showTab("list");
     const toggle = el(ID.toggleMine);
     (toggle && !toggle.hidden ? toggle : el(ID.q))?.focus({ preventScroll: true });
   }
@@ -263,32 +239,6 @@ function createMarks() {
         ),
       ),
       t("mine.icsFile"),
-    );
-  }
-
-  // --- Wiring: Back closes ★ Meine Shows, Esc closes the list. -----------------------------------------
-  let started = false;
-  function start() {
-    if (started || typeof window === "undefined") return;
-    started = true;
-    nav.registerOverlay("mine", {
-      isOpen: () => mineOnly,
-      keepOnOwnEntry: true, // returning from a view switch made while the list was open
-      close: () => {
-        ui.applyFilter(() => {
-          mineOnly = false;
-        });
-        el(ID.toggleMine)?.focus({ preventScroll: true });
-      },
-    });
-    // Capture phase, so that the Wo/Wann panels (which own Esc while open) go first.
-    document.addEventListener(
-      "keydown",
-      (e) => {
-        if (e.key !== "Escape" || !listMode || ui.openPanel) return;
-        closeListMode();
-      },
-      true,
     );
   }
 
@@ -324,7 +274,6 @@ function createMarks() {
     toggleMine,
     closeListMode,
     saveListIcs,
-    start,
   };
 }
 

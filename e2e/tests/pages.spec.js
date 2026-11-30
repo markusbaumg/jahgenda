@@ -2,7 +2,7 @@
 // Mischpult (the owners' hidden console, mischpult.html: Status, Läufe, Aussortiert, Quellen & Venues,
 // Prompt & Regeln, Genres) with a fixed run log; log.html and review.html are redirects into it.
 const { test, expect } = require("@playwright/test");
-const { watchErrors } = require("./helpers");
+const { watchErrors, tab: appTab } = require("./helpers");
 
 const settle = (page) => page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 
@@ -17,7 +17,7 @@ test("index.html: no console errors with the real data", async ({ page, baseURL 
   await page.click("#toggle-where");
   await page.click("#toggle-when");
   await page.keyboard.press("Escape");
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  await appTab(page, "calendar").click();
   await expect(page.locator("#calendar .cal-grid")).toBeVisible();
   expect(errors).toEqual([]);
 });

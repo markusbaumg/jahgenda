@@ -1,9 +1,10 @@
 /* PWA (src/components/pwa/): the update toast (UpdateToast.svelte), the install sheet's content and its
- * «Jederzeit wieder» toast (InstallSheet.svelte; the sheet itself is src/components/sheet/sheet.css). */
+ * «Jederzeit wieder» toast (InstallSheet.svelte; the sheet itself is src/components/sheet/sheet.css).
+ * Every toast docks above the tab bar (--dock: its height plus the home indicator, tokens.css). */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--dock));
   transform: translateX(-50%);
   z-index: 21;
   display: flex;
@@ -37,7 +38,7 @@
 /* «Jederzeit wieder: oben auf «App» tippen.» – may wrap at large text instead of running off the screen. */
 .install-toast {
   /* --toast-h: a visible update toast (UpdateToast.svelte) keeps the bottom edge; this one docks above. */
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--toast-h, 0px));
+  bottom: calc(12px + var(--dock) + var(--toast-h, 0px));
   border-radius: var(--r-3);
 }
 

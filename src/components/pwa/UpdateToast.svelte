@@ -1,6 +1,7 @@
 <script>
   /* «Neue Version von Jahgenda · Aktualisieren» (ported from public/pwa.js): shown when a new service
-   * worker waits; the button lets it take over and reloads the page once (src/stores/pwa.svelte.js). */
+   * worker waits; the button lets it take over and reloads the page once (src/stores/pwa.svelte.js). It
+   * docks above the tab bar (toast.css, --dock). */
   import { pwa } from "../../stores/pwa.svelte.js";
   import { t } from "../../i18n/i18n.svelte.js";
 

@@ -5,7 +5,8 @@
    * lists equal. French and English lines: #slogans-fr / #slogans-en (the same test), picked at the same
    * position of the list, so a language switch keeps the slot.
    * On the right of the lockup: the «App» pill (PLAN S1) wherever the app can be installed – it opens the
-   * install sheet; gone in the installed app.
+   * install sheet; gone in the installed app – and «ⓘ Info» (S7, A8), which opens the Info sheet: the word
+   * is on screen (FR «Infos»), the ⓘ is hidden from screen readers, so the button is named «Info».
    *
    * Screen readers (plan S2): the H1 is named «Jahgenda» in one word (the two styled halves are hidden, a
    * visually hidden copy speaks), and the tagline reads «Reggae, Dub, Ska, Schweiz» – its tricolour dots and
@@ -13,6 +14,7 @@
    * Schweiz») is skipped; the slogan line itself stays. */
   import { i18n, t } from "../i18n/i18n.svelte.js";
   import { install } from "../stores/install.svelte.js";
+  import { info } from "../stores/info.svelte.js";
 
   const DEFAULT = "Jah weiss, wo's lauft.";
   const pick = Math.random();
@@ -51,15 +53,21 @@
         ><span class="sr">Jahgenda</span></a
       >
     </h1>
-    {#if install.offer}
-      <button
-        type="button"
-        class="app-pill"
-        aria-label={t("install.pillLabel")}
-        aria-haspopup="dialog"
-        onclick={() => install.show()}><span class="app-pill-face">{t("install.pill")}</span></button
+    <div class="head-acts">
+      {#if install.offer}
+        <button
+          type="button"
+          class="head-pill app-pill"
+          aria-label={t("install.pillLabel")}
+          aria-haspopup="dialog"
+          onclick={() => install.show()}><span class="head-pill-face">{t("install.pill")}</span></button
+        >
+      {/if}
+      <button type="button" class="head-pill info-pill" aria-haspopup="dialog" onclick={() => info.show()}
+        ><span class="head-pill-face"><span class="info-i" aria-hidden="true">ⓘ</span>{t("info.button")}</span
+        ></button
       >
-    {/if}
+    </div>
   </div>
   <p class="tag">
     <span aria-hidden="true">Reggae</span><span class="tri-dots" aria-hidden="true"

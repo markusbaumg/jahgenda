@@ -9,8 +9,8 @@
     padding-bottom: max(0px, calc(24px - env(safe-area-inset-top, 0px)));
   }
 }
-/* The first row: the lockup, and on the right the «App» pill (only where the app can be installed). It
- * wraps under the lockup when the two do not fit side by side (200 % text). */
+/* The first row: the lockup, and on the right the «App» pill (only where the app can be installed) and
+ * «ⓘ Info». They wrap under the lockup when they do not fit side by side (200 % text). */
 .head-row {
   display: flex;
   flex-wrap: wrap;
@@ -18,12 +18,19 @@
   justify-content: space-between;
   gap: var(--s-1) var(--s-3);
 }
-.app-pill {
+.head-acts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-1);
+  margin-left: auto;
+}
+/* The header's pills: «App» (.app-pill, only while the browser offers to install) and «ⓘ Info». */
+.head-pill {
   flex: none;
   display: inline-flex;
   align-items: center;
   min-height: var(--tap); /* a 44 px target around the smaller pill */
-  margin-left: auto;
   padding: 0;
   font: inherit;
   color: var(--text);
@@ -31,7 +38,7 @@
   border: 0;
   cursor: pointer;
 }
-.app-pill-face {
+.head-pill-face {
   display: inline-flex;
   align-items: center;
   min-height: 32px;
@@ -42,16 +49,30 @@
   border: 1px solid var(--gold);
   border-radius: var(--r-pill);
 }
-.app-pill:focus-visible {
+/* «ⓘ Info»: the same pill, quieter (a hairline, not gold). */
+.info-pill .head-pill-face {
+  gap: 5px;
+  padding: 0 12px 0 9px;
+  border-color: var(--line);
+}
+.info-i {
+  font-size: 1.15em;
+  line-height: 1;
+  color: var(--gold-text);
+}
+.head-pill:focus-visible {
   outline: none;
 }
-.app-pill:focus-visible .app-pill-face {
+.head-pill:focus-visible .head-pill-face {
   box-shadow: var(--ring);
 }
 @media (hover: hover) {
-  .app-pill:hover .app-pill-face {
+  .head-pill:hover .head-pill-face {
     color: var(--on-gold);
     background: var(--gold);
+  }
+  .info-pill:hover .info-i {
+    color: inherit;
   }
 }
 /* Lockup: mark + JAHGENDA in the display face, «Jah» cream / «genda» gold, one unbreakable word.

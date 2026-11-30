@@ -1,6 +1,7 @@
 /* Link colours, in one place and on purpose after the component files: «a, a:visited» and «a:hover» have
- * the specificity of «.foot a» or «.about a» and must win over them (gold on hover, no underline,
- * visited links keep the site's green). Before moving this file up, check those pairs. */
+ * the specificity of «.foot a» (the Mischpult's bar) or «.about a» (the Info sheet) and must win over them
+ * (gold on hover, no underline, visited links keep the site's green). Before moving this file up, check
+ * those pairs. */
 /* Links: no underlines anywhere; colour change on hover instead. */
 a {
   text-decoration: none;

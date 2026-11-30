@@ -15,7 +15,9 @@ import { quietScroll } from "../lib/scroll.js";
 import { ID, CLASS, byId as el } from "../lib/dom.js";
 import { nav } from "./history.js";
 
-export const VIEWS = ["list", "calendar", "map"];
+// The tabs, in the tab bar's order (PLAN §5.5): Liste · Karte · Kalender · Mein Plan. Written into the hash
+// as #view=map|calendar|plan (nothing for Liste) with replaceState: a tab never adds a Back entry.
+export const VIEWS = ["list", "map", "calendar", "plan"];
 
 // --- Labels -----------------------------------------------------------------------------------------
 export const nShows = (n) => t("n.shows", { n });
@@ -71,22 +73,16 @@ export const parseHash = (hash = location.hash) =>
     VIEWS,
   );
 
-const jahStore = () => (typeof window !== "undefined" ? window.jahStore : null);
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function createFilterUi() {
   const f = agenda.filters;
 
-  // #view= in the link wins over the view this browser remembers.
-  let view = $state(
-    (() => {
-      if (typeof location === "undefined") return "list";
-      const stored = jahStore() ? jahStore().get(jahStore().KEYS.VIEW, "list") : "list";
-      return parseHash().view || (VIEWS.includes(stored) ? stored : "list");
-    })(),
-  );
+  // The tab (PLAN S7): only #view= in the link picks it – nothing is remembered, the app always opens on
+  // Liste. «plan» is the Mein-Plan tab; until S8 it shows the marked list (marks.svelte.js).
+  let view = $state(typeof location === "undefined" ? "list" : parseHash().view || "list");
   let openPanel = $state(null); // "where" | "when" | null
-  // Meine Shows (the list mode bypasses the filters: no pills, no hash, no counts).
+  // Mein Plan (the list mode bypasses the filters: no pills, no counts; they stay in the hash).
   const listMode = $derived(Boolean(agenda.list));
   let pastAuto = false; // past shows were switched on by a choice that reaches into the past
   let filterTouched = false; // the change follows a filter tap (not a deep-link landing)
@@ -318,9 +314,9 @@ function createFilterUi() {
     return p ? `#${p}` : location.pathname + location.search;
   };
   // Written with replaceState (a filter tap never adds a history entry). A show link (#<short>) stays
-  // while the page lands on it; a filter tap afterwards replaces it. The list mode keeps its own hash.
+  // while the page lands on it; a filter tap afterwards replaces it.
   function syncFilterHash() {
-    if (agenda.loadState !== "ready" || listMode) return;
+    if (agenda.loadState !== "ready") return;
     const h = location.hash;
     if (h && !isStateHash(h) && !filterTouched) return;
     if (stateParams() === h.slice(1)) return;
@@ -356,7 +352,7 @@ function createFilterUi() {
   // memory, as on load. Show and list links are left to their own handlers.
   // Returns true when it applies the hash (the change then writes the hash itself, after the swap).
   function applyStateHash() {
-    if (agenda.loadState !== "ready" || listMode) return false;
+    if (agenda.loadState !== "ready") return false;
     const h = location.hash;
     if (h && !isStateHash(h)) return false;
     if (h.replace(/^#/, "") === stateParams()) return false;
@@ -372,11 +368,11 @@ function createFilterUi() {
   }
 
   // --- History: the Back button is the history store's (src/stores/history.js). The filter store plugs
-  // in: every entry records the view; an open panel is an overlay (its own entry, Back closes it like
-  // Escape and gives the focus back to its toggle); an entry of ours with another view switches to it;
-  // an entry the page did not write applies a state hash (a show or list link is left alone); after
-  // every Back – and after our own history.back() – the hash follows the filters again.
-  const histState = (extra) => ({ jah: 1, view, ...extra });
+  // in: every entry records the tab (a tab switch itself never pushes one); an open panel is an overlay
+  // (its own entry, Back closes it like Escape and gives the focus back to its toggle); an entry of ours
+  // with another tab – the one under a calendar / map jump – switches to it; an entry the page did not
+  // write applies a state hash (a show or list link is left alone); after every Back – and after our own
+  // history.back() – the hash follows the filters again.
   nav.setView(() => view);
   for (const name of ["where", "when"])
     nav.registerOverlay(name, {
@@ -388,7 +384,7 @@ function createFilterUi() {
       },
     });
   nav.on("view", (v) => {
-    if (v !== view && !listMode) setView(v);
+    if (v !== view) setView(v);
   });
   nav.on("foreign", () => {
     if (applyStateHash()) return true;
@@ -408,11 +404,26 @@ function createFilterUi() {
     const bottom = Math.max(0, form.getBoundingClientRect().bottom);
     form.style.setProperty("--panel-top", `${Math.round(bottom)}px`);
   }
+  // The panel ends 24 px above the tab bar (S7). On a short screen – a phone held sideways, large text –
+  // with the bar still under the header that leaves no room for a chip: the page first scrolls the bar
+  // up (at most to the top of the window), so the panel opens with room for its chips.
+  const PANEL_ROOM = 160;
+  function makePanelRoom() {
+    const form = el(ID.filters);
+    if (!form) return;
+    const bar = form.getBoundingClientRect();
+    const fold = window.innerHeight - (el(ID.tabbar)?.getBoundingClientRect().height || 0);
+    const missing = PANEL_ROOM - (fold - bar.bottom - 24);
+    if (missing <= 0 || bar.top <= 0) return;
+    quietScroll(500);
+    window.scrollBy({ top: Math.min(missing, bar.top), behavior: "instant" });
+  }
   function setPanel(name) {
     const was = openPanel;
     openPanel = name;
     flushSync();
     if (name) {
+      makePanelRoom();
       fitPanel();
       nav.pushOverlay(name);
       // Keyboard and screen-reader users land in the panel, not 12 Tabs away from it.
@@ -429,37 +440,25 @@ function createFilterUi() {
     el(btn).focus();
   }
 
-  // --- Views: Liste | Kalender | Karte --------------------------------------------------------------
-  function setView(next, opts = {}) {
+  // --- Tabs: Liste · Karte · Kalender · Mein Plan (views.setTab is the one way in) ------------------
+  function setView(next) {
     if (!VIEWS.includes(next)) return;
     view = next;
-    if (jahStore()) jahStore().set(jahStore().KEYS.VIEW, view);
-    // The view is written into the hash next to the filters (#view=calendar, nothing for the list), so a
-    // reload or a shared link shows what the visitor saw; a show or list link in the hash stays as it is.
+    // The tab is written into the hash next to the filters (#view=calendar, nothing for the list) with
+    // replaceState – no Back entry (PLAN §5.5) – so a reload shows what the visitor saw; a show or list
+    // link in the hash stays as it is.
     const h = location.hash;
     const url = agenda.loadState === "ready" && (!h || isStateHash(h)) ? stateUrl() : undefined;
-    if (opts.push) nav.pushView(url);
-    else nav.replaceView(url);
+    nav.replaceView(url);
     flushSync();
-    // A switch to the calendar or the map brings that view up under the bar.
-    if (opts.push && next !== "list") scrollUnderBar(el(ID.views));
   }
 
   // --- Scrolling and focus around a filter change ----------------------------------------------------
   const underBar = (elm) =>
     elm.getBoundingClientRect().top + window.scrollY - (el(ID.filters)?.offsetHeight || 0) - 8;
-  function scrollUnderBar(target) {
-    const views = el(ID.views);
-    if (!target || !views || views.hidden || window.scrollY >= underBar(target)) return;
-    quietScroll(1500);
-    window.scrollTo({ top: underBar(target) });
-    setTimeout(() => {
-      if (Math.abs(window.scrollY - underBar(target)) > 2) window.scrollTo({ top: underBar(target) });
-    }, 80);
-  }
   // No result: the «Nichts gefunden» box takes the list's place and must come into view; else the start
-  // of the results is the results row (count, view switch, pills), so a filter can be undone where it
-  // was made (in the list mode: the Meine-Shows panel with the list actions).
+  // of the results is the results row (count, pills), so a filter can be undone where it was made (in the
+  // list mode: the Meine-Shows panel with the list actions). A tab switch runs through here as well.
   function keepInView() {
     const views = el(ID.views);
     const status = el(ID.status);
@@ -600,13 +599,11 @@ function createFilterUi() {
     syncFilterHash,
     applyStateHash,
     stateParams,
-    histState,
     setPanel,
     togglePanel,
     closePanel,
     fitPanel,
     setView,
-    scrollUnderBar,
   };
 }
 
