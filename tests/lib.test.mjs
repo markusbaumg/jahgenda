@@ -111,6 +111,12 @@ test("show length (#97): all-night shows end at 04:00, others last 3 h, a show w
   // a party is an all-night show from 21:00 on
   both({ time: "21:00", type: "party" }, "20261016T210000/20261017T040000");
   both({ time: "20:00", type: "soundsystem" }, "20261016T200000/20261017T040000");
+  // the genre soundsystem makes an all-night show too, also without a type (owner, 2026-11-30) …
+  both({ time: "21:00", genres: ["soundsystem", "dub"] }, "20261016T210000/20261017T040000");
+  both({ time: "21:00", genres: ["dub", "soundsystem"] }, "20261016T210000/20261017T040000");
+  // … while a 21:00 concert, or a show of other genres, keeps its three hours
+  both({ time: "21:00", type: "concert" }, "20261016T210000/20261017T000000");
+  both({ time: "21:00", genres: ["dub", "reggae"] }, "20261016T210000/20261017T000000");
   // 22:00 is the first all-night start whatever the type; 21:59 without one still gets three hours
   both({ time: "22:00" }, "20261016T220000/20261017T040000");
   both({ time: "23:30", type: "concert" }, "20261016T233000/20261017T040000");
@@ -118,6 +124,7 @@ test("show length (#97): all-night shows end at 04:00, others last 3 h, a show w
   // after midnight the night is already on: three hours, whatever the type (never 04:00 a day later)
   both({ time: "00:30", type: "party" }, "20261016T003000/20261016T033000");
   both({ time: "03:00" }, "20261016T030000/20261016T060000");
+  both({ time: "01:00", genres: ["soundsystem"] }, "20261016T010000/20261016T040000");
   // across a month and a year
   both({ date: "2026-12-31", time: "23:00" }, "20261231T230000/20270101T040000");
   both({ date: "2026-10-31", time: "21:00", type: "party" }, "20261031T210000/20261101T040000");

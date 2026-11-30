@@ -28,13 +28,15 @@ SHOWS = ROOT / "data" / "shows.json"
 SITE = "https://jahgenda.ch/"
 TZID = "Europe/Zurich"
 # How long a timed show's entry lasts (#97): the data has a start `time` but no end. An all-night show – one
-# that starts at 22:00 or later, or whose `type` (data/types.json) is soundsystem or party – ends at 04:00 the
-# next morning; a show that starts after midnight (00:00–03:59) is already in its night and, like every other
-# show, lasts SHOW_HOURS. The same rule as the page (src/lib/calendar.js showSpan); see show_span.
+# that starts at 22:00 or later, whose `type` (data/types.json) is soundsystem or party, or whose `genres`
+# (data/genres.json) include soundsystem (also without a type) – ends at 04:00 the next morning; a show that
+# starts after midnight (00:00–03:59) is already in its night and, like every other show, lasts SHOW_HOURS.
+# The same rule as the page (src/lib/calendar.js showSpan); see show_span.
 SHOW_HOURS = 3
 NIGHT_FROM = 22  # a start at this hour or later is an all-night show
 NIGHT_END = 4  # an all-night show ends at this hour the next morning
 NIGHT_TYPES = ("soundsystem", "party")  # types that run all night, whenever they start
+NIGHT_GENRES = ("soundsystem",)  # genres that run all night, whenever they start (owner, 2026-11-30)
 # A show id that may name a file in ics/: the validator's id shape (validate_shows.ID_RE), so nothing
 # outside that folder is ever written, whatever the data says.
 FILE_ID = re.compile(r"^\d{4}-\d{2}-\d{2}-[a-z0-9]+(?:-[a-z0-9]+)*$")
@@ -124,7 +126,8 @@ def show_span(s):
     festival spans its days; the callers handle those."""
     h, m = (int(x) for x in s["time"].split(":"))
     start = datetime.strptime(s["date"], "%Y-%m-%d").replace(hour=h, minute=m)
-    if h >= NIGHT_END and (h >= NIGHT_FROM or s.get("type") in NIGHT_TYPES):
+    nightly = s.get("type") in NIGHT_TYPES or any(g in NIGHT_GENRES for g in s.get("genres") or [])
+    if h >= NIGHT_END and (h >= NIGHT_FROM or nightly):
         return start, (start + timedelta(days=1)).replace(hour=NIGHT_END, minute=0)
     return start, start + timedelta(hours=SHOW_HOURS)
 

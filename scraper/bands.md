@@ -105,6 +105,7 @@ Setting: **Search suggestions automatically: yes**
 - Lila Iké — reggae; in since 2026-11-30 (#100)
 - Little Lion Sound — soundsystem, reggae, dancehall; in since 2026-11-30 (#100)
 - Los Billtones — ska, reggae; in since 2026-11-30 (#100)
+- Los Fastidios — ska-punk, oi; Included by owner decision 30.11 (#100), treated like Ska-P and Talco
 - Luciano — roots, reggae; the Jamaican singer, not the techno DJ; in since 2026-11-30 (#100)
 - Lyricson — reggae, dancehall; in since 2026-11-30 (#100)
 - Macka B — reggae, roots; in since 2026-11-30 (#100)
@@ -215,7 +216,6 @@ Setting: **Search suggestions automatically: yes**
 
 ## Excluded
 
-- Los Fastidios — out since 2026-11-30 (#100): Oi!/street punk, ska only as an influence, no horns (criteria.md: punk that uses ska occasionally); shows they only support stay (Café Mokka 23.04.2027)
 - TASHEENO — out since 2026-11-30 (#100): electronic dance/dub crossover («Dance Music inna different style», musicexport.at: Electronic), not from the reggae sound-system scene (criteria.md Dub); Coupole Biel writes «Tacheeno»
 
 ## Suggestions
