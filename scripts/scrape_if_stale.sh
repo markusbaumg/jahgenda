@@ -1,6 +1,6 @@
 #!/bin/bash
-# Mac fallback (launchd, `make cron-install`, 07:10): run the scraper on this Mac only when no
-# scrape-shows run landed in the last 12 h, i.e. the cloud run at 06:07 did not deliver this morning.
+# Mac fallback (launchd, `make cron-install`, 08:40): run the scraper on this Mac only when no
+# scrape-shows run landed in the last 12 h, i.e. the cloud run at 06:07 (07:07 in summer) did not deliver this morning.
 # Only scrape-shows counts: a harvest-bands run also writes status.json but brings no new shows.
 # Logs go to ~/Library/Logs/jahgenda/ via the plist.
 set -euo pipefail

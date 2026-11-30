@@ -87,12 +87,12 @@ stickers: ## Sticker print files (design/stickers/): SVG + PDF via headless Chro
 	@test -x .venv-stickers/bin/python || (python3 -m venv .venv-stickers && .venv-stickers/bin/pip install --quiet segno)
 	.venv-stickers/bin/python scripts/make_stickers.py --verify
 
-cron-install: ## Local fallback: daily at 07:10 this Mac scrapes if the cloud run missed (no scrape in 12 h)
+cron-install: ## Local fallback: daily at 08:40 this Mac scrapes if the cloud run missed (no scrape in 12 h)
 	mkdir -p ~/Library/Logs/jahgenda ~/Library/LaunchAgents
 	sed -e 's#__REPO__#$(CURDIR)#g' -e 's#__HOME__#$(HOME)#g' scripts/launchd/ch.jahgenda.scrape.plist > ~/Library/LaunchAgents/ch.jahgenda.scrape.plist
 	launchctl unload ~/Library/LaunchAgents/ch.jahgenda.scrape.plist 2>/dev/null || true
 	launchctl load ~/Library/LaunchAgents/ch.jahgenda.scrape.plist
-	@echo "installed: daily 07:10 → scripts/scrape_if_stale.sh (logs in ~/Library/Logs/jahgenda/)"
+	@echo "installed: daily 08:40 → scripts/scrape_if_stale.sh (logs in ~/Library/Logs/jahgenda/)"
 
 cron-uninstall: ## Remove the local launchd job
 	launchctl unload ~/Library/LaunchAgents/ch.jahgenda.scrape.plist 2>/dev/null || true

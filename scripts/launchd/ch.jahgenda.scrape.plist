@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Local fallback for the cloud routine: every day at 07:10 this Mac runs the scraper, but only when the
+<!-- Local fallback for the cloud routine: every day at 08:40 this Mac runs the scraper, but only when the
      cloud run has not delivered in the last 12 h (scripts/scrape_if_stale.sh).
      Install with `make cron-install`, remove with `make cron-uninstall`. Logs: ~/Library/Logs/jahgenda/ -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -15,7 +15,7 @@
   <key>EnvironmentVariables</key>
   <dict><key>JAHGENDA_RUNNER</key><string>launchd</string></dict>
   <key>StartCalendarInterval</key>
-  <dict><key>Hour</key><integer>7</integer><key>Minute</key><integer>10</integer></dict>
+  <dict><key>Hour</key><integer>8</integer><key>Minute</key><integer>40</integer></dict>
   <key>StandardOutPath</key><string>__HOME__/Library/Logs/jahgenda/scrape.log</string>
   <key>StandardErrorPath</key><string>__HOME__/Library/Logs/jahgenda/scrape.err.log</string>
   <key>RunAtLoad</key><false/>

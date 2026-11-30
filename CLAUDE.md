@@ -61,14 +61,15 @@ headline at 200 % text size).
   project board https://github.com/users/markusbaumg/projects/2 (public; columns Backlog / Let's Build /
   In progress / In review / Done; every story has an area prefix `scraper:` `data:` `ui:` `ops:` `docs:`
   and matching labels; keep it in sync with real work).
-- **Routines (Claude Code cloud scheduled tasks, on Kusi's personal account again since 2026-11-30):** "Jahgenda –
+- **Routines (Claude Code cloud scheduled tasks, on Kusi's personal account again since 2026-11-30; full spec and
+  how to move them to another account: `scraper/routines.md`):** "Jahgenda –
   Shows (täglich)" `trig_01A32b5MMKD4WP9LRWVahoJF`, cron `7 5 * * *` UTC (06:07 Zurich in winter), model
   claude-opus-5-5, prompt runs `/scrape-shows` with `JAHGENDA_RUNNER=cloud`, pushes straight to `main` and ends with
   a push notification; "Jahgenda – Bands (monatlich)" `trig_01BWY98Bad6grJQcM9K3cMCm`, cron `0 6 1 * *`.
   Environment "Default" `env_01DjniiwyKBnsHAzi1ECBn9P`, which must have **Network access = Full**. No connectors
   (cleared on purpose: the runs read untrusted web pages). The amaise-account routines (`trig_01T3UeEu…`,
   `trig_016XrT…`, env "kusi") stopped after the run of 2026-11-26 (#72); they are not visible from the personal
-  account — pause or delete them there so they never double-run. Fallback: `make cron-install` (launchd 07:10 on the
+  account — pause or delete them there so they never double-run. Fallback: `make cron-install` (launchd 08:40 on the
   Mac, `scripts/scrape_if_stale.sh` scrapes only when no scrape-shows run landed in the last 12 h).
 - **Monitoring:** `.github/workflows/watchdog.yml` + `scripts/check_freshness.py` (daily 08:17, 14:17 and 20:17 Zurich; max age 30 h since #58 — GitHub dropped both cron fires on 2026-10-13; when no run shows up,
   `gh workflow run watchdog.yml` fires it by hand, `make watchdog` runs the check locally): stale

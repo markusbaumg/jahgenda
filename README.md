@@ -113,6 +113,7 @@ data/status.json                       Heartbeat of the last run (ok, at, counts
 scraper/criteria.md                    What counts as reggae? Nearby places abroad.
 scraper/bands.md                       Which bands are in, which are out, suggestions to review. Hand-curated.
 scraper/sources.json                   Agenda sites, festivals, nearby regions, search queries.
+scraper/routines.md                    Setup spec of the two cloud routines for any Claude account: GitHub access, environment, prompts, checks.
 .claude/skills/scrape-shows/           The scraper itself: a Claude Code skill (a prompt), not code.
 .claude/skills/harvest-bands/          Collects acts from festival line-ups as suggestions for bands.md.
 scripts/validate_shows.py              Validates data/*.json. Runs in CI and at the end of every scraper run.
@@ -253,24 +254,23 @@ Why this way?
 
 ### Routines (run on the Claude subscription)
 
-The routines do not live in the repo but at https://claude.ai/code/routines (account
-markus.baumgartner@gmail.com). Both clone this repo, need push rights on `main` (GitHub connection at
-https://claude.ai/connect-github) and **network access = Full** on the cloud environment (claude.ai/code →
-environment "Default" → Network access), otherwise every website fetch fails with ENOTFOUND.
+The routines do not live in the repo but at https://claude.ai/code/routines of the account that runs them (Kusi's
+personal account since 2026-11-30). **[scraper/routines.md](scraper/routines.md) is their full spec**: fields,
+verbatim prompts, GitHub access, environment (network access = Full, no secrets), no connectors, a push check,
+and how to move them to another account (e.g. the amaise team account) without running them twice.
 
-| Routine          | Schedule                    | Prompt           |
-| ---------------- | --------------------------- | ---------------- |
-| Jahgenda – Shows | daily 06:07 (Europe/Zurich) | `/scrape-shows`  |
-| Jahgenda – Bands | monthly, 1st at 07:00       | `/harvest-bands` |
+| Routine          | Schedule (Europe/Zurich, winter) | Prompt           |
+| ---------------- | -------------------------------- | ---------------- |
+| Jahgenda – Shows | daily 06:07                      | `/scrape-shows`  |
+| Jahgenda – Bands | monthly, 1st at 07:00            | `/harvest-bands` |
 
 The cron is in UTC (`7 5 * * *`, `0 6 1 * *`), so in summer they run an hour later. They have no
 connectors attached on purpose: the runs read untrusted web pages.
 
-Create or change them with `/schedule` in Claude Code, or in the web UI.
-
 **Local fallback:** `make cron-install` installs a launchd job that runs `scripts/scrape_if_stale.sh` on this Mac
-every day at 07:10: it scrapes only when no scrape-shows run landed in the last 12 h, so it never doubles a
-cloud run (logs in `~/Library/Logs/jahgenda/`); `make cron-uninstall` removes it.
+every day at 08:40: it scrapes only when no scrape-shows run landed in the last 12 h, so it never doubles a
+cloud run, also in summer when the cloud run starts at 07:07 (logs in `~/Library/Logs/jahgenda/`);
+`make cron-uninstall` removes it.
 
 ### Monitoring: how we know it ran
 
