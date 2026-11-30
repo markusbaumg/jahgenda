@@ -257,10 +257,10 @@
       "canton": "D",
       "lat": 47.5513,
       "lon": 9.7233,
-      "url": "https://www.club-vaudeville.de/",
+      "url": "https://www.reservix.de/lindau/venue/club-vaudeville/v17685",
       "scrape": true,
-      "checked": "2026-10-13",
-      "hint": "Lindau (Bodensee), nearby region D. Von-Behring-Strasse 6-8, Reutin (Nominatim amenity/nightclub), not on the island. Programme on the homepage. Reggae relevance: high — books ska/reggae touring acts (Dubioza Kolektiv)."
+      "checked": "2026-11-30",
+      "hint": "Lindau (Bodensee), nearby region D. Von-Behring-Strasse 6-8, Reutin (Nominatim amenity/nightclub), not on the island. The club's own domain club-vaudeville.de is parked since 11/2026 (TLS errors and 503 before that) — do not open it. Programme: the club's Reservix venue page, server-rendered, read it with WebFetch (plain curl gets 403): 8 events per page, 'Seite 1 von 5', next pages /v17685/2 … /5; each event is title, act line, 'Sa., 13. Feb. 2027', '20:00 Uhr', link /tickets-<slug>/e<id>. It lists the ticketed shows only; a show missing there can be confirmed on Guidle. Reggae relevance: high — punk/metal house that books ska and ska-punk touring acts (Dubioza Kolektiv, Los Fastidios 13.02.2027, The Suicide Machines 10.06.2027) and the Seeed tribute Music Monks."
     },
     "Conrad Sohm": {
       "city": "Dornbirn",
@@ -900,7 +900,7 @@
       "lon": 8.7979,
       "url": "https://kulti.ch/programm",
       "scrape": true,
-      "hint": "Drupal site (domain kulti.ch), server-rendered: title, 'DD.MM.YY | HH:MM bis DD.MM.YY | HH:MM', type (Party/Konzert), Eintritt, Veranstaltungsort (Halle/Foyer/Beiz), description. Reggae relevance: unknown — concerts and parties in the Halle, no reggae seen yet."
+      "hint": "Drupal site (domain kulti.ch), server-rendered, the whole season on one page: title, 'DD.MM.YY | HH:MM bis DD.MM.YY | HH:MM', type (Party/Konzert/Veranstaltung), Eintritt, Veranstaltungsort (Halle/Foyer/Beiz/KoKo), description; detail pages /node/<id>. Reggae relevance: medium — local soundsystem and dub crews hold nights now and then (Challenges of Music – Dub Party with Unity Rebel Soundsystem 21.11.2026, Soundsystem Debute Night with Robba Dub 19.12.2026); otherwise funk, rock, goa and the Puuredisco."
     },
     "Kulturfestival St.Gallen": {
       "city": "St. Gallen",
@@ -1551,9 +1551,9 @@
       "canton": "LU",
       "lat": 47.0498,
       "lon": 8.3089,
-      "url": "https://www.roadhouse.ch/",
-      "scrape": true,
-      "hint": "Wix site with the events widget rendered into HTML: '14. Okt. 2026, 20:00 – 15. Okt. 2026, 03:00' then title ('Caribbean Night mit DEEJAY THEO', 'LIVE KONZERT · Gunvor'), no genre tags. Reggae relevance: medium — weekly Wednesday Caribbean Night (dancehall/afro DJ); live concerts are blues/rock/covers."
+      "url": "https://www.roadhouse.ch/special-events/",
+      "scrape": false,
+      "hint": "Pilatusstrasse 1 at the station. New site since the reopening in September 2026 (no Wix widget any more): /special-events/ lists the events server-rendered ('2. Dezember 2026', '20:00 – 01:00', title, text; detail pages /event-details/<slug>-YYYY-MM-DD-HH-MM/), /monatsprogramm/ is the DJ line-up (names only, no genres). Reggae relevance: low — the Wednesday «Caribbean Night mit DEEJAY THEO» is salsa, bachata and merengue (event page, 30.11.2026), the rest are resident DJ nights and holiday parties, no live concerts listed; hence scrape=false."
     },
     "Rock am Weier": {
       "city": "Wil",
@@ -1967,7 +1967,7 @@
       "lon": 8.5329,
       "url": "https://www.x-tra.ch/de/programm/",
       "scrape": true,
-      "hint": "Limmatstrasse 118. Programm auf /de/programm/ (server-gerendert, Datum + Uhrzeit pro Event). Selten Reggae – nur bei Treffern aufnehmen."
+      "hint": "Limmatstrasse 118. /de/programm/ (auch /konzerte/, /partys/) ist server-gerendert, zeigt aber nur die nächsten 9 Events (Konzerte ca. 2 Wochen, Partys ca. 5 Wochen); «Alle anzeigen» lädt den Rest per POST mit CSRF-Token nach – nicht nachbauen. Die ganze Vorschau findet die Site-Suche per GET: https://www.x-tra.ch/de/suchresultate/?q=reggae (auch ?q=ska, ?q=dancehall); 10 Treffer pro Seite, älteste zuerst, die neuen Events stehen auf der letzten Seite (&pg=N); Detailseite /de/programm/<id>/<slug>.html mit Datum 'Do 18.03.27'. Tickets via Ticketcorner (Bot-Wall). Reggae relevance: medium – ab und zu grosse Tourneen (Gentleman 10.11.2026, Culcha Candela 18.03.2027), sonst Pop/Rock und Latin-Partys."
     },
     "Z7": {
       "city": "Pratteln",
