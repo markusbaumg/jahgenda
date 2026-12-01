@@ -38,16 +38,19 @@ function createPwa() {
   }
 
   // A new worker is installed (or waiting from an earlier visit) while an old one controls the page.
+  // Was the page loaded under a worker? Only then is there an old version to replace. A first visit's own
+  // worker can look «installed while something controls the page» once clients.claim() ran (seen in WebKit
+  // under load), and must never reload that first page; a version that arrives later waits for the next start.
+  let controlledAtLoad = false;
   function found(reg) {
-    // Both read at this instant: a first visit's worker is only ever «waiting» before anything controls the
-    // page, and once it controls the page nothing waits – its late «installed» event must not reload it.
-    if (!navigator.serviceWorker.controller || !reg.waiting) return;
+    if (!controlledAtLoad || !navigator.serviceWorker.controller || !reg.waiting) return;
     if (!touched && mayAutoApply()) applyUpdate(reg);
     else update = reg;
   }
 
   function registerWorker() {
     if (!("serviceWorker" in navigator)) return;
+    controlledAtLoad = Boolean(navigator.serviceWorker.controller);
     if (isLocal()) {
       // Local preview: never cache the shell, and drop any worker a previous visit left behind.
       navigator.serviceWorker.getRegistrations().then((regs) => regs.forEach((r) => r.unregister()));
