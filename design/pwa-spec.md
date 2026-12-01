@@ -2,6 +2,15 @@
 
 Repo: `/Users/markus/dev/reggae` (deployed as `https://markusbaumg.github.io/jahgenda/`). Based on Concept 2 ("Eisern") as the judges' winner, with the "steal" items from Concepts 1 and 3 that add no complexity. Written against the code that is already on `main` (commit `8a1bac6`, "PWA: manifest, service worker, install banner … update toast"): most of Phase 1 exists, so this is a **harden-and-finish** plan, not a rewrite.
 
+> **Superseded in part (1.12.2026, owner: «make sure it automatically applies … so it's always refreshed»;
+> «I don't have a refresh button»).** The toast is no longer the only way a new version takes over. A new
+> worker now applies by itself – at once while the visitor has not touched the page since it loaded (also a
+> worker that was left waiting by an earlier visit, which a plain reload never picked up), else the moment the
+> page goes to the background – and only a page in use gets the «Aktualisieren» toast meanwhile. Automatic
+> reloads are capped at one per 30 s per tab. The Info sheet has «Neu laden» (looks for a new version, applies
+> it, else reloads). `skipWaiting` still only comes from the page (`message`), never from `install`. See
+> `src/stores/pwa.svelte.js` and `e2e/tests/pwa.spec.js`.
+
 ## 0. Where you stand today (read this first)
 
 Already on `main`:

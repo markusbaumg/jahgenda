@@ -35,7 +35,9 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
   without a type) – ends at 04:00 the next morning;
   a start after midnight (00:00–03:59) and every other show last 3 h; a show without a time is all-day. The
   page, the feeds and the per-show files share it (`src/lib/calendar.js`, `scripts/make_ics.py`)
-- installable as an app on the phone (PWA: offline, own icon, update toast; on a phone the install sheet with
+- installable as an app on the phone (PWA: offline, own icon; a new version applies by itself – at once on a page
+  nobody has touched yet, else when the app goes to the background; a page in use gets the update toast meanwhile,
+  and «Neu laden» in Info looks for one by hand – the installed app has no reload button; on a phone the install sheet with
   the exact steps for that browser comes once on the first visit – after the first plan or the first show
   sheet closed – and the «App» pill in the header opens it any time)
 - subscribable calendar feeds: `webcal://jahgenda.ch/jahgenda.ics` (all shows) and
@@ -116,7 +118,7 @@ src/components/LangSwitch.svelte       The DE · FR · EN switch in the Info she
 public/                                Static files, copied as they are into dist/ (img/, fonts, robots.txt, the pages below).
 public/store.js                        Client storage abstraction (marks = Mein Plan, marks.missing, install, lang) — localStorage today, swappable later; drops old keys (view too).
 src/sw.js                              Service worker source (vite-plugin-pwa injectManifest → dist/sw.js): shell precache, data network-first (4 s).
-src/stores/pwa.svelte.js               PWA glue: worker registration and the «Neue Version» state; the manifest is in vite.config.js.
+src/stores/pwa.svelte.js               PWA glue: worker registration, new versions applied by themselves (untouched page / background), the «Neue Version» state and «Neu laden» (Info); the manifest is in vite.config.js.
 src/components/pwa/UpdateToast.svelte  The «Neue Version von Jahgenda · Aktualisieren» toast.
 src/components/pwa/InstallSheet.svelte The install sheet (steps per platform, spoken icon names) and its «Jederzeit wieder» toast.
 mischpult.html                         The Mischpult, the owners' console (second Vite entry, hidden, noindex): Status, Läufe,
