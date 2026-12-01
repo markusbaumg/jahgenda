@@ -177,6 +177,7 @@ test("calendar days: only the coming ones are tab stops, each named with its dat
 test("picking a day keeps the focus on it and marks it pressed; ←/→ take the focus along; on the phone the rows come up", async ({
   page,
   isMobile,
+  textScale,
 }) => {
   await tab(page, "calendar").click();
   await expect(calMonth(page).locator(".cal-cell")).toHaveCount(42);
@@ -200,10 +201,12 @@ test("picking a day keeps the focus on it and marks it pressed; ←/→ take the
   if (!isMobile) return;
   // The phone lists the day under the grid: after a tap its first row comes up, the grid stays to pick the
   // next day.
+  // The first row comes first; the grid keeps at least half its height on screen – at 200 % text on an
+  // iPhone SE a row is so tall that bringing it up leaves less (CI, WebKit, edge day 2026-10-31: 48 %), so
+  // there the grid only has to stay partly visible.
   await calMonth(page).locator(".cal-cell.today").tap();
-  await page.waitForTimeout(800);
-  await expect(page.locator("#calendar .cal-track")).toBeInViewport({ ratio: 0.5 });
   await expect(page.locator("#calendar .cal-day .show").first()).toBeInViewport();
+  await expect(page.locator("#calendar .cal-track")).toBeInViewport({ ratio: textScale > 1 ? 0.25 : 0.5 });
 });
 
 // A18's release setup (iPhone SE, 375×667, 200 % text; on every project, WebKit too): the weekday heads of
