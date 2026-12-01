@@ -1,7 +1,8 @@
 /* Mein Plan (PlanTab.svelte, PLAN §3.1 G, §5.1, story S8): the heading «MEIN PLAN» with the last word in
  * gold, where the plan lives, the countdown cards with a gold left edge, the empty state. The card's
- * buttons are the show sheet's (.show-btn, sheet.css). */
-.plan {
+ * buttons are the show sheet's (.show-btn, sheet.css). The tab is .plan-tab, not .plan: the sheet's plan
+ * button is .show-btn.plan, and a bare .plan once gave it this padding (24 px over, 32 px under its label). */
+.plan-tab {
   padding: var(--s-5) 0 var(--s-6);
 }
 .plan-title {

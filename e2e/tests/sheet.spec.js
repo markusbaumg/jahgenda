@@ -272,6 +272,66 @@ test("the content: date line, venue, acts, styles; Tickets green with its spoken
   await expect(page.locator('a[href*="wa.me"]')).toHaveCount(0);
 });
 
+// Where a button's label sits: the middle of its visible text (the spoken .sr text left out) and the middle of
+// the button, in page pixels.
+const labelLine = (loc) =>
+  loc.evaluate((b) => {
+    let top = Infinity;
+    let bottom = -Infinity;
+    const walk = document.createTreeWalker(b, NodeFilter.SHOW_TEXT);
+    for (let n; (n = walk.nextNode()); ) {
+      if (n.parentElement.closest(".sr") || !n.textContent.trim()) continue;
+      const range = document.createRange();
+      range.selectNodeContents(n);
+      for (const r of range.getClientRects()) {
+        top = Math.min(top, r.top);
+        bottom = Math.max(bottom, r.bottom);
+      }
+    }
+    const box = b.getBoundingClientRect();
+    return { label: (top + bottom) / 2, middle: (box.top + box.bottom) / 2, top: box.top };
+  });
+// Every label in the middle of its button, and a pair side by side on one line: «＋ In meinen Plan» once sat
+// 4 px above «In meinen Kalender» – Mein Plan's .plan padding (24 px over, 32 px under) reached the sheet's
+// .show-btn.plan.
+async function linedUp(buttons, what) {
+  const lines = [];
+  for (const b of buttons) lines.push(await labelLine(b));
+  for (const [i, l] of lines.entries())
+    expect(
+      Math.abs(l.label - l.middle),
+      `${what}: label ${i + 1} in the middle of its button`,
+    ).toBeLessThanOrEqual(1);
+  const [a, b] = lines.slice(-2);
+  if (Math.abs(a.top - b.top) < 1)
+    expect(Math.abs(a.label - b.label), `${what}: the pair's labels on one line`).toBeLessThanOrEqual(1);
+}
+
+test("the plan and calendar buttons line up: both labels on one line, planned or not, in the sheet and on a Mein-Plan card", async ({
+  page,
+}) => {
+  await useFixture(page, { extra: [WITH_TICKETS] });
+  await openList(page);
+  const sheet = await openShow(page, WITH_TICKETS.id);
+  const plan = sheet.locator('[data-act="plan"]');
+  const buttons = [
+    sheet.locator('a[data-act="tickets"]'),
+    plan,
+    sheet.locator('.show-pair [data-act="cal"]'),
+  ];
+  await linedUp(buttons, "«＋ In meinen Plan»");
+  await plan.click();
+  await expect(plan).toHaveText(/^✓\s*In deinem Plan$/);
+  await linedUp(buttons, "«✓ In deinem Plan»");
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  await tab(page, "plan").click();
+  const card = page.locator(`.plan-card[data-id="${WITH_TICKETS.id}"]`);
+  await expect(card).toBeVisible();
+  await linedUp([card.locator('[data-act="tickets"]'), card.locator('[data-act="cal"]')], "the card");
+});
+
 test.describe("«Teilen»", () => {
   test("with a share sheet: the title, a line with date and club, the #<short> link", async ({
     page,
