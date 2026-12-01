@@ -223,12 +223,6 @@ button.cal-cell {
     text-decoration: underline;
   }
 }
-/* The same anatomy as on Liste: the rows reach the screen edge. */
-.cal-day .day {
-  --row-x: var(--gutter);
-  margin: 0 calc(-1 * var(--gutter));
-}
-
 /* --- Karte: the map from the filter line down to the tab bar ------------------------------------------ */
 /* No header, no list end on this tab (PLAN §3.1 I): the page is exactly one screen high and never scrolls
  * under the map, so a one-finger drag can't trap you. The filter line sits at the top (its own padding
@@ -462,9 +456,11 @@ button.cal-cell {
   text-transform: uppercase;
   color: var(--muted);
 }
+/* The sheet is --surface already: its show cards are one step lighter. */
 .venue-rows .day {
-  --row-x: var(--s-4);
-  margin: 0 calc(-1 * var(--s-4));
+  --card: var(--surface-2);
+  --card-hover: #30271c;
+  --card-press: #3a2f20; /* text 10.9:1, muted 6.0:1 */
 }
 
 /* Forced colours (Windows high contrast): box-shadows and fills go, so today and the picked day get a line. */

@@ -99,11 +99,18 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   decision 2026-11-30).
 - **UI decisions:** dark warm theme, red #d8342f / gold #f2b632 / green #1e8f4e; logo #10 (Swiss cross on
   stripes, `public/img/logo/jahgenda.svg`, served as `img/logo/jahgenda.svg`); "Jahgenda" is always one word ("Jah" cream, "genda" gold); tricolor stripe
-  top and bottom; dense list with zebra rows; canton coats of arms (click = filter); views Liste | Kalender |
+  top and bottom; the list as show cards under day headings (2026-12-01, below); canton coats of arms (click = filter); views Liste | Kalender |
   Karte with logo-striped map pins; Meine Shows (★ in the toolbar, Interessiert / Ich gehe, share link
   `#m=…`, .ics export); short per-show hashes in links; PWA with install banner ("Nie mehr fragen"); footer band
   "Über uns" with photo (red/gold/green ring) and a bottom bar with result count + data stamp; no link
   underlines; nearest-show hint links to the closest upcoming show.
+- **List look (owner, 2026-12-01, after the redesign release):** «the days need more space in the vertical
+  direction», «It looks too packed in the vertical direction», «It's too flat somehow: the shows and the
+  dividers.» → every show is a raised card on the 16 px column edge, 8 px apart, no divider lines; bold day
+  headings (weekday muted, red Fr–So; small tricolour bar) with ~24 px of air between days; the month heading
+  one step larger. Picked from three judged variants (show cards 15.5, one plate per day 15.5, date rail 12;
+  README «The look of the list»). Keep the air: if the list ever feels too long, trim the gap between days
+  (to ~20 px) before the 8 px card gap or the 12/13 px card padding.
 - **Beta/design review decisions (2026-10-13, #47/#52 merged):** filters live in the URL hash (`#q=…&g=…&wo=ZH,BE&r=25&wann=…`,
   «Link zu dieser Auswahl»), the Back button closes panels/sheet and returns from views, the position is requested
   on a tap only (silent locate when already granted — testers found the prompt on arrival off-putting; Kusi may

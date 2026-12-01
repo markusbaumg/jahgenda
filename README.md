@@ -24,7 +24,7 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - grouped by month, past shows disappear automatically (can be shown on request)
 - festivals as one multi-day entry (a card in the list, the line-up by day in its sheet, «läuft» while it runs)
 - filters by canton and genre, full-text search
-- a show is one row of plain text (title, time · venue, town with the canton's coat of arms, the acts); a tap
+- a show is one card (title, time · venue, town with the canton's coat of arms, the acts); a tap
   opens its sheet with every action: Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim
   Veranstalter» and «Teilen» (the phone's share sheet, else the link is copied)
 - «Mein Plan»: the shows you plan, as countdown cards in their own tab – stored only in this browser / app
@@ -203,9 +203,22 @@ show), `#view=calendar|map|plan` and an old list link `#m=…` / `#mine=…` —
 `parseHash()`; a stale show link says that the show is gone instead of silently showing everything, an old list
 link is stripped from the address bar without a word (sharing is cut, 2026-11-30).
 
-The list itself is time-aware: inside a month the rows are grouped by day (one date cell per day), today and
+The list itself is time-aware: inside a month the shows are grouped by day (one heading per day), today and
 tomorrow carry a red HEUTE / MORGEN pill (only while the data is fresher than 48 h), the Fr–So of the coming
-weekend are red with a «Dieses Wochenende» rule before them, and past rows are muted with the word «vorbei».
+weekend have a red weekday and «Dieses Wochenende» on their heading, and past rows are muted with the word «vorbei».
+
+**The look of the list** (owner, 2026-12-01, right after the redesign release: «the days need more space in
+the vertical direction», «It looks too packed in the vertical direction», «It's too flat somehow: the shows and
+the dividers»): three steps, month > day > show. The month (DEZEMBER, display face, 33 px) sits on the
+tricolour rule; a day is a bold 15 px caps heading with a small red-gold-green bar – the weekday muted, red
+on Fr–So, the date cream – that sticks under the filter line and fades out at its foot; every show is a
+raised card (`--surface`, 12 px radius, `--sh-card`) on the month rule's 16 px edge, 8 px from the next,
+with about 24 px of air before the next day's heading. No divider lines. Hover lightens a card, a press
+sinks it (gold-lit, a little smaller; iOS gets it through an empty touch listener), the focus ring goes round
+it, a planned show has a full-height gold edge, a past one is a flat outline. The crest sticks to the town's
+last word, so it never drops onto a line of its own. The festival card, the Kalender rows, the venue sheet
+(one step lighter), the loading skeleton and the Mein Plan cards share the card. Chosen from three judged
+variants (cards; one plate per day; a date rail) in `src/components/list/list.css`.
 
 **Festivals** (`design/festival-spec.md`): a show with `end_date` is one range entry – a card with a tricolor
 top edge and the cross mark as a watermark, sitting in its start month with a «FR–SO» / «16–18» date cell
@@ -245,7 +258,7 @@ move: the pill goes.
 `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top
 stripe draws in once on load, the first ten rows enter staggered after a filter change (inside a view
 transition where the browser has one, else an opacity dip), the fader / echo on marking, a gold hairline
-under a stuck month head, the sheets that slide up with the skank ease and can be swiped down. Month sections use `content-visibility: auto`; the
+under a stuck month head, the sheets that slide up with the skank ease and can be swiped down. Month sections use `content-visibility: auto` (all but the last, so the list end sits under real cards); the
 canton coats of arms are svgo-optimised and the service worker precaches only the ones that occur in
 `data/shows.json`; the display face is a 9 KB self-hosted subset, preloaded. `prefers-contrast: more` and
 `forced-colors` get their own rules, and at 200 % zoom (viewports under 500 px high) the bar unsticks.
