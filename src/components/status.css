@@ -128,13 +128,18 @@
 }
 .sk-strip {
   width: 34%;
-  height: 12px;
-  margin: 12px 0 8px;
+  height: 13px;
+  margin: 14px 0 12px 14px;
 }
+/* A skeleton show card (list.css .row): the plate, its bars one step lighter. */
 .sk-row {
   min-height: 64px;
-  padding: 10px 0 11px;
-  border-top: 1px solid var(--line-soft);
+  padding: 12px 14px 13px;
+  background: var(--surface);
+  border-radius: var(--r-3);
+}
+.sk-row .sk {
+  background: var(--surface-2);
 }
 .sk-bar {
   width: 72%;

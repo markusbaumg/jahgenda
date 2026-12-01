@@ -56,9 +56,9 @@ html {
 #list > section {
   content-visibility: auto;
   /* The placeholder height of a skipped month follows its row count (ShowList.svelte writes --rows per section:
-   * ~100 px per row with its share of the day strips, plus the head), so a fast flick to the footer does
-   * not grow the document by a thousand pixels on the way; `auto` keeps the real size once laid out. */
-  --row-est: 100px;
+   * ~120 px per show card with its share of the day headings, plus the head), so a fast flick to the footer
+   * does not grow the document by a thousand pixels on the way; `auto` keeps the real size once laid out. */
+  --row-est: 120px;
   contain-intrinsic-size: auto calc(var(--rows, 4) * var(--row-est) + 60px);
   margin: 0 calc(-1 * var(--gutter));
   padding: 0 var(--gutter);

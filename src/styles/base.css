@@ -5,8 +5,8 @@
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
-  /* Keeps focused/anchored content clear of the sticky filter bar and the day strip under it (32 px). */
-  scroll-padding-top: calc(var(--bar-h, 64px) + 40px);
+  /* Keeps focused/anchored content clear of the sticky filter bar and the day heading under it (44 px). */
+  scroll-padding-top: calc(var(--bar-h, 64px) + 48px);
 }
 /* The hidden attribute wins over every display rule below (a panel row with display: flex once
    showed chips the script had hidden). */

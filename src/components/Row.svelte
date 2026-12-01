@@ -7,7 +7,7 @@
    * - Sold out (#98): «Ausverkauft» leads the meta line; a past show says «vorbei».
    * - Its name (A13): title, the type word (not for a concert), time, venue, town – plus «Ausverkauft» and
    *   «in deinem Plan» when they apply; ✓, › and the acts are not part of it.
-   * - The hover plate only where there is hover (list.css). */
+   * - A card (list.css): the hover plate only where there is hover, a press sinks it in. */
   import { showSheet } from "../stores/showsheet.svelte.js";
   import { plan } from "../stores/plan.svelte.js";
   import { isSoldOut, showType, actsPreview } from "../lib/show.js";

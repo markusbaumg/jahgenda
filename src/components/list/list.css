@@ -45,40 +45,70 @@
   margin: 0;
   padding: 0;
 }
-/* A day: its strip, then its rows as a list (A13). */
+/* A day (variant C, «show cards», owner 1.12.2026: «too packed», «too flat»): its heading – bold, with a
+ * small red-gold-green bar – then its shows as cards with air between them, no divider lines (A13: the
+ * rows are a list). --day-x is the inset of heading and cards from the day's edge, --row-x the text inset
+ * inside a card. In the list the day reaches the screen edge (the sticky heading's plate must cover the
+ * cards scrolling under it), so both are pushed in by the gutter; in the calendar and the venue sheet the
+ * day sits in the column. */
 .day {
-  --row-x: 12px;
+  --day-x: 0px;
+  --row-x: 14px;
+  --card: var(--surface);
+  --card-hover: var(--surface-2);
+  --card-press: #33291d; /* --surface-2 lit by gold: text 11.9:1, muted 6.5:1 */
   margin: 0;
 }
 #list .day {
-  --row-x: var(--gutter);
-  margin: 0 calc(-1 * var(--gutter));
+  --day-x: var(--gutter);
+  margin-right: calc(-1 * var(--gutter));
+  margin-left: calc(-1 * var(--gutter));
+}
+/* Air between the days: the next heading starts well below the last card of the day before, so a day
+ * reads as one group. */
+.day + .day {
+  margin-top: var(--s-2);
 }
 .day-shows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: 0 var(--day-x);
 }
 
-/* Day strip (h3): «FR 4. DEZ.» left (the weekday red on Fr–So), «DIESES WOCHENENDE» right, HEUTE / MORGEN
- * as a red pill while the data is fresh. 32 px; in the list it sticks right under the filter bar while its
- * day scrolls by. */
+/* Day heading (h3): «FR 4. DEZ.» left (the weekday red on Fr–So), «DIESES WOCHENENDE» right, HEUTE /
+ * MORGEN as a red pill while the data is fresh; the tricolour bar at the cards' edge, the words in line
+ * with the cards' text. In the list it sticks right under the filter bar while its day scrolls by; its
+ * last 8 px fade, so the cards slide under it instead of being cut off. */
 .day-strip {
+  position: relative;
   display: flex;
   flex-wrap: wrap; /* large text: «DIESES WOCHENENDE» goes under the date instead of over it */
   align-items: center;
   justify-content: space-between;
   gap: 0 var(--s-2);
-  min-height: 32px;
+  min-height: 44px;
   margin: 0;
-  padding: 4px var(--row-x);
-  font-size: var(--fs-1);
+  /* 12 px over, 10 px under the words at 100 % text; more at large text, so a label never sits on the fade */
+  padding: calc(6px + 0.4em) var(--day-x) calc(4px + 0.4em) calc(var(--day-x) + var(--row-x));
+  font-size: var(--fs-3);
   font-weight: 800;
   letter-spacing: var(--track-caps);
   line-height: 1.2;
   text-transform: uppercase;
-  color: var(--muted);
-  border-bottom: 1px solid var(--line-soft);
+  color: var(--text);
+}
+.day-strip::before {
+  content: "";
+  position: absolute;
+  left: var(--day-x);
+  top: calc(6px + 0.45em);
+  width: 4px;
+  height: 1.1em;
+  border-radius: 2px;
+  background: linear-gradient(var(--red) 33.3%, var(--gold) 33.3% 66.6%, var(--green) 66.6%);
 }
 #list .day-strip {
   position: sticky;
@@ -87,6 +117,19 @@
   background:
     var(--sun) fixed no-repeat,
     var(--bg);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 8px), transparent);
+  mask-image: linear-gradient(#000 calc(100% - 8px), transparent);
+}
+/* On sharp screens the page has its grain (base.css body::after): the plate gets the same tile, fixed to
+ * the screen like the page's, so it never shows as a darker band between the cards (a desktop column). */
+@media (min-resolution: 1.5dppx) {
+  #list .day-strip {
+    background:
+      url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='160' height='160' filter='url(%23g)' opacity='.035'/></svg>")
+        0 0 / 160px 160px repeat fixed,
+      var(--sun) fixed no-repeat,
+      var(--bg);
+  }
 }
 .strip-day {
   min-width: 0;
@@ -122,12 +165,12 @@
   background: var(--gold);
 }
 
-/* A row (§3.1 A): one <button> over the whole width – title (2 lines at most) / [TYPE] time · venue, town
- * and the crest / the acts on one line in --muted / › on the right. */
+/* A show (§3.1 A): one <button>, a card – title (2 lines at most) / [TYPE] time · venue, town and the
+ * crest / the acts on one line in --muted / › on the right. Raised: a lighter plate than the page, a lit
+ * top edge and a soft shadow; pressed it sinks in (a gold-lit plate, a little smaller, no shadow). */
 .show {
   position: relative;
-  border-bottom: 1px solid var(--line-soft);
-  scroll-margin-top: 8px; /* html's scroll-padding-top already clears the bar and the day strip */
+  scroll-margin-top: 8px; /* html's scroll-padding-top already clears the bar and the day heading */
 }
 .row {
   position: relative;
@@ -135,35 +178,63 @@
   width: 100%;
   min-height: 64px;
   margin: 0;
-  padding: 10px 40px 11px var(--row-x);
+  padding: 12px 32px 13px var(--row-x);
+  overflow: clip; /* the planned edge follows the rounded corners */
   font: inherit;
   color: var(--text);
   text-align: left;
-  background: none;
+  background: var(--card);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--r-3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 205, 0.05),
+    0 1px 2px rgba(0, 0, 0, 0.5),
+    0 6px 14px -8px rgba(0, 0, 0, 0.7);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
-  transition: background var(--t-1) var(--ease-tape);
+  transition:
+    background-color var(--t-1) var(--ease-tape),
+    transform var(--t-1) var(--ease-tape),
+    box-shadow var(--t-1) var(--ease-tape);
 }
 .row > span {
   display: block;
 }
-/* The ring sits inside the row: the rows above and below would cover an outer one. */
+/* The ring around the card (the gap between the cards leaves room for it). */
 .row:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 3px var(--gold);
+  box-shadow: var(--ring);
 }
-/* The hover plate only where there is hover; a touch gets a short press plate instead. */
+/* The hover plate only where there is hover; a press sinks the card on every device. */
 @media (hover: hover) {
   .row:hover {
-    background: rgba(242, 182, 50, 0.06);
+    background-color: var(--card-hover);
   }
 }
-@media (hover: none) {
+.row:active {
+  background-color: var(--card-press);
+  transform: scale(0.985);
+  box-shadow: inset 0 1px 0 rgba(255, 236, 205, 0.03);
+}
+.row:focus-visible:active {
+  box-shadow: var(--ring);
+}
+@media (prefers-reduced-motion: reduce) {
   .row:active {
-    background: rgba(242, 182, 50, 0.1);
+    transform: none;
+  }
+}
+/* More contrast: the card gets an edge. Forced colours drop plates and shadows: a border keeps the cards
+ * apart. */
+@media (prefers-contrast: more) {
+  .row {
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+}
+@media (forced-colors: active) {
+  .row {
+    border: 1px solid;
   }
 }
 .row > .row-title {
@@ -182,7 +253,7 @@
   font-weight: 800;
 }
 .row-meta {
-  margin-top: 3px;
+  margin-top: 4px;
   font-size: var(--fs-3);
   line-height: 1.45;
   color: var(--muted);
@@ -242,7 +313,7 @@
 .row-chev {
   position: absolute;
   top: 50%;
-  right: 14px;
+  right: 12px;
   transform: translateY(-50%);
   font-size: 1.5rem;
   line-height: 1;
@@ -253,10 +324,9 @@
   content: "";
   position: absolute;
   left: 0;
-  top: 8px;
-  bottom: 8px;
+  top: 0;
+  bottom: 0;
   width: 4px;
-  border-radius: 0 3px 3px 0;
   background: var(--gold);
 }
 /* Sold out (#98): the word leads the meta line in red. */
@@ -275,6 +345,11 @@
 }
 .show.past .crest {
   opacity: 0.6;
+}
+/* A past show (the venue sheet) is no raised card: an outline on the page, flat. */
+.show.past .row:not(:hover, :active, :focus-visible) {
+  background-color: transparent;
+  box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
 /* A tap on a row of a hidden view (the rows under the calendar) must never widen the layout viewport. */
