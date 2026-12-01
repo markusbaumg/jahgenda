@@ -62,7 +62,7 @@
   }
 </script>
 
-<section class="plan" aria-labelledby="plan-title">
+<section class="plan-tab" aria-labelledby="plan-title">
   <h2 class="plan-title" id="plan-title" tabindex="-1">
     <span aria-hidden="true">{title.head} <span class="gold">{title.tail}</span></span><span class="sr"
       >{t("tab.plan")}</span
