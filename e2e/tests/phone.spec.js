@@ -1,7 +1,17 @@
 // Phone layout (S8): a row is one full-width tap target that opens the show sheet – nothing else to hit in
 // it, the crest included; the sheet's buttons are finger-sized; nothing widens the page, down to 320 px.
-const { test, expect } = require("@playwright/test");
-const { plusDays, show, useFixture, openList, tab, openShow, openFilter, search } = require("./helpers");
+const {
+  test,
+  expect,
+  plusDays,
+  show,
+  useFixture,
+  openList,
+  tab,
+  openShow,
+  openFilter,
+  search,
+} = require("./helpers");
 
 const LONG = {
   ...show(
@@ -14,8 +24,10 @@ const LONG = {
   acts: ["Akeem Garrison", "DJ Shorty", "Lagwada", "Iration Steppas Soundsystem"],
 };
 
+// Measured at rest: no entry animation under way (reduced motion) – a box read mid-slide is off.
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone only");
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await useFixture(page, { extra: [LONG] });
   await openList(page);
 });
@@ -31,7 +43,6 @@ const size = async (locator) => {
 test("a row is one full-width target of at least 64 px; a tap anywhere on it – the crest too – opens its sheet", async ({
   page,
 }) => {
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
   const width = page.viewportSize().width;
   for (const row of await page.locator("#list .show button.row").all()) {
     const [w, h] = await size(row);
@@ -45,8 +56,9 @@ test("a row is one full-width target of at least 64 px; a tap anywhere on it –
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
 });
 
-test("the sheet's buttons are finger-sized: Tickets full width, the plan and calendar buttons side by side", async ({
+test("the sheet's buttons are finger-sized: Tickets full width, the plan and calendar buttons side by side (one under the other at 200 % text)", async ({
   page,
+  textScale,
 }) => {
   const sheet = await openShow(page, LONG.id);
   const tickets = sheet.locator('a[data-act="tickets"]');
@@ -65,8 +77,14 @@ test("the sheet's buttons are finger-sized: Tickets full width, the plan and cal
   const t = await tickets.boundingBox();
   const p = await plan.boundingBox();
   const c = await cal.boundingBox();
-  expect(Math.abs(p.y - c.y)).toBeLessThan(1); // one line
-  expect(t.width).toBeGreaterThan(p.width + c.width);
+  if (textScale === 1) {
+    expect(Math.abs(p.y - c.y)).toBeLessThan(1); // one line
+    expect(t.width).toBeGreaterThan(p.width + c.width);
+  } else {
+    // Large text (the iPhone SE project): each takes the whole line, the calendar under the plan button.
+    expect(c.y).toBeGreaterThanOrEqual(p.y + p.height - 1);
+    for (const b of [p, c]) expect(Math.abs(b.width - t.width)).toBeLessThan(1);
+  }
   const [cw] = await size(sheet.locator(".sheet-close"));
   expect(cw).toBeGreaterThanOrEqual(TAP);
 });
@@ -95,10 +113,16 @@ test("at 320 px: a long title takes two lines at most, the acts one; nothing rea
 });
 
 // The hit span of a control: the vertical run of points at its centre that elementFromPoint hands to it
-// (the drawn box may stay 32–36 px; the invisible extension has to make up the rest).
+// (the drawn box may stay 32–36 px; the invisible extension has to make up the rest). A control out of
+// sight (a sheet's lower options at 200 % text) is first scrolled to the middle of its scroller.
 const hitSpan = (locator) =>
   locator.evaluate((el) => {
-    const r = el.getBoundingClientRect();
+    let r = el.getBoundingClientRect();
+    const mid = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!(mid && (mid === el || el.contains(mid)))) {
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      r = el.getBoundingClientRect();
+    }
     const x = r.left + r.width / 2;
     let top = null;
     let bottom = null;

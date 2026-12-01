@@ -1,8 +1,42 @@
-// Shared helpers: a deterministic show fixture (served instead of data/shows.json, so no test depends on
-// what the scraper found; dates relative to a fixed «today»), the page's clock set to that day, a
-// console-error collector and the axe-core check.
-const { expect } = require("@playwright/test");
+// Shared helpers: the `test` every spec uses (with the text size of its project), a deterministic show
+// fixture (served instead of data/shows.json, so no test depends on what the scraper found; dates relative to
+// a fixed «today»), the page's clock set to that day, a console-error collector and the axe-core check.
+const base = require("@playwright/test");
+const { expect } = base;
 const { default: AxeBuilder } = require("@axe-core/playwright");
+
+// Every spec takes `test` and `expect` from here. `textScale` is a project option (playwright.config.js): the
+// «iPhone SE WebKit» project sets 2, and every page of its context is then at 200 % text from the first paint
+// on – what a visitor with the largest browser text sees (A18). The style is a <style id="e2e-text-scale">,
+// put in before the page's own code runs; a test that needs the default size removes it (textAt100).
+const test = base.test.extend({
+  textScale: [1, { option: true }],
+  context: async ({ context, textScale }, use) => {
+    if (textScale !== 1)
+      await context.addInitScript((pct) => {
+        const put = () => {
+          if (document.getElementById("e2e-text-scale")) return true;
+          const root = document.head || document.documentElement;
+          if (!root) return false;
+          const style = document.createElement("style");
+          style.id = "e2e-text-scale";
+          style.textContent = `html { font-size: ${pct}% }`;
+          root.append(style);
+          return true;
+        };
+        if (!put())
+          new MutationObserver((_, observer) => put() && observer.disconnect()).observe(document, {
+            childList: true,
+            subtree: true,
+          });
+      }, textScale * 100);
+    await use(context);
+  },
+});
+// Back to the browser's default text size (a test that measures the 100 % layout on its own).
+async function textAt100(page) {
+  await page.evaluate(() => document.getElementById("e2e-text-scale")?.remove());
+}
 
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
@@ -91,6 +125,35 @@ const FIXTURE = {
   nextMonthKey: monthKey(nextMonth(9)),
 };
 
+// Three more fixtures for the phone matrix (S11), each `shows` or `extra` for useFixture:
+// - noShowThisMonth(): the base fixture's two shows of next month alone – none this month, past or coming,
+//   on any E2E_TODAY. The list starts with next month, Kalender opens there, «Heute» is empty (PLAN §5.5:
+//   never an empty month first).
+// - oneOfEachType(): a concert, a soundsystem night, a party and a festival (PLAN §5.2, the title rules and
+//   end_date), all after today and in no one's way – `extra` to the base fixture, or on their own.
+// - PAST_PLANNED: Mein Plan with the base fixture's past show (going, as an old star wrote it) and one coming
+//   show – seedPlan(page, PAST_PLANNED). The tab and its badge count only the coming one.
+function noShowThisMonth() {
+  return fixtureShows().filter((s) => s.title.startsWith("Next Month"));
+}
+function oneOfEachType() {
+  const fest = nextMonth(20);
+  return {
+    concert: show(plusDays(4), "Mellow Mood Live", "Kaufleuten", ["reggae"]),
+    soundsystem: show(plusDays(5), "King Shiloh Sound System", "Dachstock", ["dub"], "23:00"),
+    party: show(plusDays(6), "Dancehall Mood Party", "Kaufleuten", ["dancehall"], "23:00"),
+    festival: {
+      ...show(fest, "Lake Ska Weekender", "Schüür", ["festival", "ska"], "14:00"),
+      end_date: iso(nextMonth(22)),
+      days: { [iso(fest)]: ["The Skatalites"], [iso(nextMonth(21))]: ["Dr. Ring-Ding"] },
+    },
+  };
+}
+const PAST_PLANNED = {
+  [`${iso(plusDays(-5))}-vergangene-show-aarau`]: "going",
+  [`${iso(plusDays(3))}-dub-station-zurich`]: "interested",
+};
+
 // GitHub Pages serves one calendar file per show next to the page, ics/<id>.ics (scripts/make_ics.py at
 // deploy), as text/calendar: what «In meinen Kalender» opens on an iPhone. vite preview has none (its SPA fallback
 // would answer index.html), so the fixture brings them along – one per fixture show, 404 for any other id.
@@ -108,18 +171,19 @@ const icsFile = (id) =>
 // Set the clock to TODAY and serve the fixture instead of the real data. The install sheet would open on its
 // own after the first plan or the first show sheet closed on the phone projects (PLAN §5.6) and cover the
 // page: the other specs start as after «Verstanden» (install.spec.js passes { install: true }). The «App» pill stays, so a spec can still open the sheet.
-// `updated` stamps the data (default: NOW, the page's clock); `extra` adds shows to the fixture for one test.
-async function useFixture(page, { install = false, updated = NOW, extra = [] } = {}) {
+// `updated` stamps the data (default: NOW, the page's clock); `shows` replaces the base fixture (one of the
+// fixtures above), `extra` adds shows to it for one test.
+async function useFixture(page, { install = false, updated = NOW, shows = fixtureShows(), extra = [] } = {}) {
   await useClock(page);
+  const all = [...shows, ...extra];
   await page.route("**/data/shows.json", (route) =>
     route.fulfill({
-      json: { updated: updated.toISOString(), source: "scraper", shows: [...fixtureShows(), ...extra] },
+      json: { updated: updated.toISOString(), source: "scraper", shows: all },
     }),
   );
   await page.route("**/ics/*.ics", (route) => {
     const id = decodeURIComponent(new URL(route.request().url()).pathname.split("/").pop().slice(0, -4));
-    if (![...fixtureShows(), ...extra].some((s) => s.id === id))
-      return route.fulfill({ status: 404, body: "Not Found" });
+    if (!all.some((s) => s.id === id)) return route.fulfill({ status: 404, body: "Not Found" });
     return route.fulfill({ contentType: "text/calendar", body: icsFile(id) });
   });
   if (install) return;
@@ -260,13 +324,87 @@ async function seedPlan(page, marks, missing) {
   );
 }
 
+// The keyboard's Tab. WebKit (Safari) moves only between text fields on Tab and reaches links and buttons
+// with Option-Tab; the iPhone WebKit projects press that.
+async function pressTab(page, { shift = false } = {}) {
+  const webkit = page.context().browser()?.browserType().name() === "webkit";
+  await page.keyboard.press(`${shift ? "Shift+" : ""}${webkit ? "Alt+" : ""}Tab`);
+}
+
+// To the very end of the page. The months off screen are laid out only on the way (content-visibility), so
+// the page grows while it scrolls: again until the bottom stays the bottom.
+async function scrollToEnd(page) {
+  let last = -1;
+  await expect
+    .poll(async () => {
+      const { height, atEnd } = await page.evaluate(async () => {
+        window.scrollTo(0, document.documentElement.scrollHeight);
+        await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const height = document.documentElement.scrollHeight;
+        return { height, atEnd: Math.ceil(window.scrollY + window.innerHeight) >= height - 1 };
+      });
+      const settled = atEnd && height === last; // twice the same end: the rows scrolled past are laid out
+      last = height;
+      return settled;
+    })
+    .toBe(true);
+}
+
+// Elements whose box reaches past the right edge of the viewport. body has overflow-x: clip (a safety
+// net), so documentElement.scrollWidth never grows: a scrollWidth check passes while content is cut off.
+// Hidden elements (no box) and content inside a container that scrolls sideways on purpose are skipped.
+function clippedAtRight(page) {
+  return page.evaluate(() => {
+    const cw = document.documentElement.clientWidth;
+    const scrolls = (el) => {
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const ox = getComputedStyle(p).overflowX;
+        if (ox === "auto" || ox === "scroll") return true;
+      }
+      return false;
+    };
+    return [...document.querySelectorAll("body *")]
+      .map((el) => ({ el, r: el.getBoundingClientRect() }))
+      .filter(({ el, r }) => r.width && r.height && r.right > cw + 1 && !scrolls(el))
+      .sort((a, b) => b.r.right - a.r.right)
+      .slice(0, 3)
+      .map(
+        ({ el, r }) =>
+          `${el.tagName.toLowerCase()}${el.id ? "#" + el.id : ""}.${String(el.className).split(" ")[0]} right=${Math.round(r.right)}`,
+      );
+  });
+}
+
+// The installed app (home-screen icon): navigator.standalone (iOS) and display-mode: standalone as the
+// page's own code asks for it (matchMedia), before the page loads.
+async function asInstalledApp(page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "standalone", { get: () => true, configurable: true });
+    const mm = window.matchMedia.bind(window);
+    window.matchMedia = (q) =>
+      /display-mode:\s*standalone/.test(q)
+        ? {
+            matches: true,
+            media: q,
+            onchange: null,
+            addEventListener() {},
+            removeEventListener() {},
+            addListener() {},
+            removeListener() {},
+            dispatchEvent: () => false,
+          }
+        : mm(q);
+  });
+}
+
 // axe on the current state. The entry animations fade rows in; mid-fade, axe measures half-transparent
 // text and reports contrast that a visitor never sees – so animations are off (the callers emulate
-// reduced motion) and the page gets a beat.
+// reduced motion) and the page gets a beat. WCAG 2.0, 2.1 and 2.2, levels A and AA (S11 added 2.2 AA:
+// target sizes of 24 px and more).
 async function axe(page, what) {
   await page.waitForTimeout(300);
   const { violations } = await new AxeBuilder({ page })
-    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
     .exclude(".leaflet-container") // third-party map widget (tiles, attribution from OSM)
     .analyze();
   const report = violations.map(
@@ -276,6 +414,9 @@ async function axe(page, what) {
 }
 
 module.exports = {
+  test,
+  expect,
+  textAt100,
   TODAY,
   NOW,
   iso,
@@ -298,9 +439,16 @@ module.exports = {
   showSheet,
   openShow,
   seedPlan,
+  pressTab,
+  scrollToEnd,
+  clippedAtRight,
+  asInstalledApp,
   axe,
   show,
   fixtureShows,
+  noShowThisMonth,
+  oneOfEachType,
+  PAST_PLANNED,
   monthKey,
   nextMonth,
 };

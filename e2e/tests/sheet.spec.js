@@ -1,11 +1,12 @@
 // The show sheet (PLAN §3.1 F, story S8): a tap on a row or Enter on it opens one sheet with every action –
 // Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», the one «Teilen» – and the
 // footnote. ✕, Escape, the scrim and Back close it and give the focus back to the row – on every tab, also
-// in WebKit, which focuses no button on a tap (the @phone tests run on the WebKit iPhone too); a scrim tap
+// in WebKit, which focuses no button on a tap (every spec runs on the WebKit iPhones too); a scrim tap
 // never reaches the row under it. A #<short> link opens it; a stale one says so. «Teilen» is the share
 // sheet, else the link copied («Link kopiert» only when that worked, else the link shown to copy by hand).
-const { test, expect } = require("@playwright/test");
 const {
+  test,
+  expect,
   NOW,
   TODAY,
   iso,
@@ -18,6 +19,7 @@ const {
   seedPlan,
   tab,
   watchErrors,
+  textAt100,
 } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
@@ -35,7 +37,7 @@ const TICKETS_IS_URL = {
   tickets: "https://example.org/event",
 };
 
-test("@phone a tap and Enter open it, named by the title, which has the first focus; ✕, Escape and Back close it and the focus goes back to the row", async ({
+test("a tap and Enter open it, named by the title, which has the first focus; ✕, Escape and Back close it and the focus goes back to the row", async ({
   page,
 }) => {
   await useFixture(page);
@@ -84,7 +86,7 @@ test("@phone a tap and Enter open it, named by the title, which has the first fo
 
 // WebKit focuses no button on a tap: it focuses the nearest focusable container, #views (tabindex=-1, the
 // skip link's target). The focus must still go back to what was tapped, and #views never wears the ring.
-test("@phone on every tab the focus goes back to what was tapped – a row under the calendar, a Mein-Plan card's title – and #views never wears the ring", async ({
+test("on every tab the focus goes back to what was tapped – a row under the calendar, a Mein-Plan card's title – and #views never wears the ring", async ({
   page,
 }) => {
   const roots = `${iso(TODAY)}-roots-night-bern`;
@@ -132,6 +134,8 @@ test("a tap on the scrim closes it and never activates the row under it", async 
   if (isMobile) await page.setViewportSize({ width: 390, height: 900 });
   await useFixture(page);
   await openList(page);
+  // At the default text size: at 200 % (the iPhone SE project) the sheet covers all but a strip above it.
+  await textAt100(page);
   await page
     .locator("#list .show")
     .first()

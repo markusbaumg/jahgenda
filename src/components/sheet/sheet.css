@@ -121,6 +121,16 @@
   font-size: var(--fs-3);
   line-height: var(--lh-body);
 }
+/* A sheet without a button row (show, Info, Wann, Wo, venue): its content ends above the home indicator of
+ * an installed iPhone app, not under it (the button row carries the inset otherwise). */
+.sheet-body:last-child {
+  padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+}
+/* A scrolling content area is a tab stop (Sheet.svelte, scrollable): its ring sits inside the panel. */
+.sheet-body:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
 .sheet-actions {
   flex: none;
   display: flex;

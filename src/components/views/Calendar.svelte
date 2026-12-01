@@ -157,6 +157,13 @@
       clearTimeout(steerTimer);
     }
   }
+  // The end of a scroll. WebKit can deliver the scrollend of an earlier scroll (a swipe just before) while
+  // ours is on its way: following it would turn the month we steer to inert again and drop the focus the
+  // keys moved there. Ours ends in onscroll above – or in the timer, if a swipe took over.
+  function onscrollend() {
+    if (steering >= 0 && Math.abs(track.scrollLeft - steering * track.clientWidth) >= 2) return;
+    follow();
+  }
   // Another month: the picked day goes; the focus moves along when it was in the grid (the old month turns
   // inert and would drop it) or on an arrow that is now disabled.
   async function go(i, { day = "" } = {}) {
@@ -254,7 +261,7 @@
       <div class="cal-dows" aria-hidden="true">
         {#each weekdays as w, i}<span class="cal-dow{i > 4 ? ' we' : ''}">{w}</span>{/each}
       </div>
-      <div class="cal-track" bind:this={track} {onscroll} onscrollend={follow}>
+      <div class="cal-track" bind:this={track} {onscroll} {onscrollend}>
         {#each grids as g, i (g.key)}
           <div
             class="cal-month"

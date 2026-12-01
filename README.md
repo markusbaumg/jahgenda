@@ -496,14 +496,18 @@ scraper's contract – the build copies it into `dist/data`, the dev server serv
 
 ### End-to-end tests
 
-`e2e/` is a small [Playwright](https://playwright.dev) project that drives the real page in a browser:
-desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium; the specs tagged `@phone` (so far the
-install sheet, `install.spec.js`) also run on «Android 360» (Chromium 360×780, touch) and «iPhone WebKit»
-(the iPhone 13 in WebKit). One spec per area – list, the filter line
+`e2e/` is a small [Playwright](https://playwright.dev) project that drives the real page in a browser. Every
+spec runs on five projects: desktop Chrome (1280×800), an iPhone 13 emulated in Chromium, «Android 360»
+(Chromium 360×780, touch), «iPhone WebKit» (the iPhone 13 in WebKit) and «iPhone SE WebKit» (375×667 in
+WebKit at 200 % text – the A18 release setup, the `textScale` option of `e2e/tests/helpers.js`). Where an
+engine lacks what a check needs (CDP in WebKit, a download event for a calendar file, routing past the
+service worker) the test says so and runs where it can. One spec per area – list, the filter line
 and its Wann / Wo / Was sheets (`filters.spec.js`), the three views (the map really loads Leaflet), the rows and the show
 sheet (`rows.spec.js`, `sheet.spec.js`), Mein Plan (`plan.spec.js`), «In meinen Kalender» opening
 `ics/<id>.ics` on an iPhone (`ics.spec.js`; the blob offline and on a Mac, Google Calendar elsewhere, the way
-back when the file is gone or the network drops), old list links going silent, the phone layout of the rows, a spy that the page never touches `navigator.geolocation`, every page loading
+back when the file is gone or the network drops), the installed app (`standalone.spec.js`: safe-area insets
+of 47/34 px over CDP, the tab bar and every sheet above the home indicator, no «App» pill, nothing past the
+right edge), old list links going silent, the phone layout of the rows, a spy that the page never touches `navigator.geolocation`, every page loading
 without console errors, and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
 «Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on

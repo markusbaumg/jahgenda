@@ -12,7 +12,7 @@
 /* The first row: the lockup, and on the right the «App» pill (only where the app can be installed) and
  * «ⓘ Info». On one row at 100 % text down to a 360 px phone (PLAN §3.1 A): there the lockup gives way a
  * little (.logo-link below). They wrap under the lockup only when even a 10rem lockup does not fit
- * beside them (200 % text, a 320 px phone). */
+ * beside them (200 % text, a 320 px phone); the lockup then takes the whole row and no more. */
 .head-row {
   display: flex;
   flex-wrap: wrap;
@@ -110,7 +110,7 @@
   /* In the row: everything the pills leave (at least 10rem), and a query container, so the lockup inside
    * can size itself to that room (.logo-link). Its content does not count for its width (inline-size
    * containment): the 10rem basis decides when the pills wrap, in any font the pills happen to get. */
-  flex: 1 0 10rem;
+  flex: 1 0 min(10rem, 100%); /* never wider than the row: at 200 % text 10rem is a 320 px phone's width */
   container-type: inline-size;
 }
 .wordmark {

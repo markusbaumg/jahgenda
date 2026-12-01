@@ -4,8 +4,9 @@
 // 360 px phone (S7).
 const fs = require("fs");
 const path = require("path");
-const { test, expect } = require("@playwright/test");
 const {
+  test,
+  expect,
   FIXTURE,
   iso,
   useFixture,
@@ -18,6 +19,7 @@ const {
   show,
   openFilter,
   search,
+  textAt100,
 } = require("./helpers");
 
 // Every key of the German table (the source of truth for fr / en), read from the file itself.
@@ -25,6 +27,43 @@ const DE_KEYS = (() => {
   const src = fs.readFileSync(path.join(__dirname, "../../src/i18n/de.js"), "utf8");
   return [...src.matchAll(/^\s+"?([\w.]+)"?:/gm)].map((m) => m[1]).filter((k) => k.includes("."));
 })();
+
+// No dead message keys (S11): every key of de.js, fr.js and en.js is one the page asks for – named as a
+// string in src/, vite.config.js or index.html (comments do not count), or one of a family the code builds
+// from a template (`tab.${name}`, `wo.${slug}`, `region.${code}` …). A key nothing asks for is text no one
+// reads; fr / en carry only de's keys plus the canton names (tests/i18n.test.mjs).
+test("no dead message keys: every key of the three tables is used by the page", () => {
+  const ROOT = path.join(__dirname, "../..");
+  const TABLES = ["de", "fr", "en"].map((l) => path.join(ROOT, "src", "i18n", `${l}.js`));
+  const files = [path.join(ROOT, "vite.config.js"), path.join(ROOT, "index.html")];
+  const walk = (dir) => {
+    for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) walk(p);
+      else if (/\.(js|svelte)$/.test(e.name) && !TABLES.includes(p)) files.push(p);
+    }
+  };
+  walk(path.join(ROOT, "src"));
+  const code = files
+    .map((f) => fs.readFileSync(f, "utf8"))
+    .map((s) =>
+      s
+        .replace(/(^|\s)\/\*[\s\S]*?\*\//g, "$1") // a block comment, not the /* of a glob ("assets/*.css")
+        .replace(/<!--[\s\S]*?-->/g, "")
+        .replace(/(^|[^:"'`\\])\/\/[^\n]*/g, "$1"),
+    )
+    .join("\n");
+  const families = [...new Set([...code.matchAll(/`([\w.]+\.)\$\{/g)].map((m) => m[1]))];
+  expect(families.length, "the template families found").toBeGreaterThan(0);
+  const named = (key) => ['"', "'", "`"].some((q) => code.includes(`${q}${key}${q}`));
+  for (const file of TABLES) {
+    // The table's own keys: its top-level entries (two spaces in, as prettier writes them).
+    const keys = [...fs.readFileSync(file, "utf8").matchAll(/^ {2}"?([\w.]+)"?:/gm)].map((m) => m[1]);
+    expect(keys.length, path.basename(file)).toBeGreaterThan(100);
+    const dead = keys.filter((k) => !named(k) && !families.some((f) => k.startsWith(f)));
+    expect(dead, `${path.basename(file)}: keys no code asks for`).toEqual([]);
+  }
+});
 
 // A key as a word of its own («row.link»), not inside a URL or file name.
 const KEY_RES = DE_KEYS.map((k) => new RegExp(`(^|[^\\w.])${k.replace(/\./g, "\\.")}($|[^\\w.])`));
@@ -334,6 +373,7 @@ for (const lang of ["fr", "en"]) {
     await page.addInitScript((l) => localStorage.setItem("jahgenda.lang", JSON.stringify(l)), lang);
     await page.setViewportSize({ width: 360, height: 780 });
     await openList(page);
+    await textAt100(page); // the iPhone SE project starts at 200 %
     const measure = () =>
       page.evaluate(() =>
         [...document.querySelectorAll("#tabbar button")].map((b) => {
@@ -369,8 +409,8 @@ for (const lang of ["fr", "en"]) {
 // The header row on small phones (PLAN §3.1 A, «Small Android 360×780: the layout is the same»): at 100 %
 // text the lockup, «App» and «ⓘ Info» share one row at 360 and 375 px in every language – the pills do not
 // drop under JAHGENDA and push the list 42 px down. The lockup may give way a little, not shrink to a dot.
-// Tagged @phone: also on the small Android and in WebKit.
-test.describe("the header row on a small phone", { tag: "@phone" }, () => {
+// On every project, the small Android and WebKit too.
+test.describe("the header row on a small phone", () => {
   for (const lang of ["de", "fr", "en"]) {
     test(`lockup, «App» and «ⓘ Info» share one row at 360 and 375 px (${lang})`, async ({ page }) => {
       await useFixture(page);
@@ -378,6 +418,7 @@ test.describe("the header row on a small phone", { tag: "@phone" }, () => {
       for (const width of [360, 375]) {
         await page.setViewportSize({ width, height: 780 });
         await openList(page);
+        await textAt100(page); // the iPhone SE project starts at 200 %; the row at 200 % is a11y.spec's
         // A desktop shows «App» once the browser offers install (a stand-in event); a phone always.
         await page.evaluate(() => {
           const e = new Event("beforeinstallprompt", { cancelable: true });

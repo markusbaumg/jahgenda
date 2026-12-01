@@ -2,8 +2,9 @@
 // line, the hidden status, the empty state and the filter state in the URL hash (PLAN §6) – old links
 // rewritten once. There is no button that copies or shares the hash (sharing is cut, 2026-11-30).
 // Date-sensitive: CI runs it again on two edge days (validate.yml, E2E_TODAY).
-const { test, expect } = require("@playwright/test");
 const {
+  test,
+  expect,
   TODAY,
   FIXTURE,
   iso,
@@ -521,9 +522,13 @@ test("a filter link arriving on the open page is applied, and the plain address 
 });
 
 // A10: at 360 px with every control set – in German, French and English – the line never overflows; the
-// values ellipsize inside their controls.
+// values ellipsize inside their controls, all on one line. At 200 % text (the iPhone SE project) the line
+// wraps instead, still without sideways scrolling.
 for (const lang of ["de", "fr", "en"]) {
-  test(`360 px, every control set (${lang}): no overflow, the values ellipsize`, async ({ page }) => {
+  test(`360 px, every control set (${lang}): no overflow, the values ellipsize`, async ({
+    page,
+    textScale,
+  }) => {
     await page.setViewportSize({ width: 360, height: 780 });
     await useFixture(page);
     await page.goto(`/?lang=${lang}#q=rocksteady&wann=weekend&wo=bern&art=soundsystem&stil=reggae`);
@@ -551,6 +556,7 @@ for (const lang of ["de", "fr", "en"]) {
       expect(c.right, c.id).toBeLessThanOrEqual(m.width);
       if (c.ellipsis) expect(c.ellipsis, c.id).toBe("ellipsis");
     }
+    if (textScale > 1) return;
     // One line: every control on the same row (their centres within a few px: «Suche» is 44 px, the rest 40).
     const mids = m.ctrls.map((c) => c.mid);
     expect(Math.max(...mids) - Math.min(...mids)).toBeLessThan(4);

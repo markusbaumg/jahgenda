@@ -27,7 +27,9 @@
    * - `kicker` goes above the title (the show sheet's date line), `overlay` inside the dialog but outside
    *   the panel (a toast: the page under a modal dialog is inert, a toast there would be out of reach).
    * - Large text (A6): at most the visible viewport minus the safe areas; the title row with ✕ and the
-   *   main buttons (`actions`) stay pinned, the content in between scrolls.
+   *   main buttons (`actions`) stay pinned, the content in between scrolls. While it scrolls, the content
+   *   is a tab stop of its own (`scrollable`), so the arrow keys reach what a keyboard cannot tab to – the
+   *   install sheet's steps are text only (WCAG 2.1.1, axe scrollable-region-focusable).
    *
    * The parent owns `open` and closes it in `onclose(reason)`: "close" (✕) · "escape" · "scrim" ·
    * "swipe" · "back". */
@@ -77,6 +79,31 @@
     if (open && !shown) show();
     else if (!open && shown) hide();
   });
+
+  // The content area is a tab stop exactly while it scrolls (see above): checked whenever it or what is in
+  // it changes size, and when its children come and go.
+  function scrollable(node) {
+    const check = () => {
+      if (node.scrollHeight > node.clientHeight + 1) node.tabIndex = 0;
+      else node.removeAttribute("tabindex");
+    };
+    const sizes = new ResizeObserver(check);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(node);
+      for (const child of node.children) sizes.observe(child);
+      check();
+    };
+    const children = new MutationObserver(watch);
+    children.observe(node, { childList: true });
+    watch();
+    return {
+      destroy() {
+        sizes.disconnect();
+        children.disconnect();
+      },
+    };
+  }
 
   async function show() {
     const given = openedBy();
@@ -217,7 +244,7 @@
         >
       </div>
     </div>
-    <div class="sheet-body">
+    <div class="sheet-body" use:scrollable>
       {@render children?.()}
     </div>
     {#if actions}

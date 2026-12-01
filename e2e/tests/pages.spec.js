@@ -1,8 +1,7 @@
 // Every page loads without an uncaught error or console error – index.html with the real data, and the
 // Mischpult (the owners' hidden console, mischpult.html: Status, Läufe, Aussortiert, Quellen & Venues,
 // Prompt & Regeln, Genres) with a fixed run log; log.html and review.html are redirects into it.
-const { test, expect } = require("@playwright/test");
-const { watchErrors, tab: appTab } = require("./helpers");
+const { test, expect, watchErrors, tab: appTab } = require("./helpers");
 
 const settle = (page) => page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
 

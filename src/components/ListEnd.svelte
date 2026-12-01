@@ -21,7 +21,8 @@
         class="linkish end-info"
         data-info="open"
         aria-haspopup="dialog"
-        onclick={() => info.show()}>{t("end.info")}<span aria-hidden="true">&nbsp;›</span></button
+        onclick={(e) => info.show(e.currentTarget)}
+        >{t("end.info")}<span aria-hidden="true">&nbsp;›</span></button
       >
     </p>
     <p class="updated" id="updated">{agenda.stamp.text}</p>

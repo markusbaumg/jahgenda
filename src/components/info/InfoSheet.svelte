@@ -21,7 +21,13 @@
   const installed = $derived(install.kind === "standalone");
 </script>
 
-<Sheet open={info.open} title={t("info.title")} name="info" onclose={() => info.close()}>
+<Sheet
+  open={info.open}
+  title={t("info.title")}
+  name="info"
+  onclose={() => info.close()}
+  opener={() => info.opener}
+>
   <div class="info">
     {#if installed}
       <p class="info-app done">
@@ -38,7 +44,7 @@
           data-info="install"
           aria-haspopup="dialog"
           aria-describedby="info-app-name"
-          onclick={() => install.show()}>{t("info.appHow")}</button
+          onclick={(e) => install.show(e.currentTarget)}>{t("info.appHow")}</button
         >
       </div>
     {/if}

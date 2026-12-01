@@ -1,9 +1,8 @@
 // Sold-out shows (#98): a show with `sold_out: true` says «Ausverkauft» / «Complet» / «Sold out» in its row,
 // in its show sheet and on its Mein-Plan card, and the Tickets button of the sheet and the card stays
 // reachable (waiting lists, resale) but is not the green main button an on-sale show's Tickets is (S8).
-// Tagged @phone: the small Android and the WebKit iPhone run it too.
-const { test, expect } = require("@playwright/test");
-const { useFixture, plusDays, show, axe, showSheet, seedPlan, tab } = require("./helpers");
+// Like every spec it runs on the small Android and the WebKit iPhones too.
+const { test, expect, useFixture, plusDays, show, axe, showSheet, seedPlan, tab } = require("./helpers");
 
 const SOLD_OUT = {
   ...show(plusDays(5), "Goodbye Tour", "Kaufleuten", ["reggae", "ska"]),
@@ -37,7 +36,7 @@ test.beforeEach(async ({ page }) => {
   await useFixture(page, { extra: [SOLD_OUT, ON_SALE] });
 });
 
-test("@phone a sold-out show says so in its row and sheet; its Tickets stay but are not the green main button", async ({
+test("a sold-out show says so in its row and sheet; its Tickets stay but are not the green main button", async ({
   page,
 }) => {
   await page.goto("/");
@@ -73,7 +72,7 @@ test("@phone a sold-out show says so in its row and sheet; its Tickets stay but 
   await axe(page, "the show sheet of a sold-out show");
 });
 
-test("@phone a sold-out show's Mein-Plan card says so; its Tickets stay but are not the green main button", async ({
+test("a sold-out show's Mein-Plan card says so; its Tickets stay but are not the green main button", async ({
   page,
 }) => {
   await seedPlan(page, { [SOLD_OUT.id]: "interested", [ON_SALE.id]: "interested" });
@@ -103,7 +102,7 @@ test("@phone a sold-out show's Mein-Plan card says so; its Tickets stay but are 
   await axe(page, "Mein Plan with a sold-out card");
 });
 
-test("@phone the list with a sold-out row passes axe", async ({ page }) => {
+test("the list with a sold-out row passes axe", async ({ page }) => {
   await page.goto("/");
   await expect(row(page, SOLD_OUT)).toHaveClass(/\bsold-out\b/);
   await axe(page, "the list with a sold-out row");
@@ -113,7 +112,7 @@ for (const [lang, word] of [
   ["fr", "Complet"],
   ["en", "Sold out"],
 ]) {
-  test(`@phone the sold-out word in ${lang.toUpperCase()}: «${word}»`, async ({ page }) => {
+  test(`the sold-out word in ${lang.toUpperCase()}: «${word}»`, async ({ page }) => {
     await seedPlan(page, { [SOLD_OUT.id]: "interested" });
     await page.goto(`/?lang=${lang}`);
     const sold = row(page, SOLD_OUT);

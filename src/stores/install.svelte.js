@@ -38,6 +38,7 @@ function createInstall() {
   let landedAt = 0; // when the visitor landed on a show link (#<short>)
   let pending = 0;
   let toastTimer = 0;
+  let opener = null;
   let started = false;
   let standaloneMq = null;
 
@@ -111,11 +112,17 @@ function createInstall() {
     get auto() {
       return open && byItself;
     },
-    /** Open the sheet on purpose (the «App» pill, the footer link). */
-    show() {
+    /** The control that opened the sheet on purpose, where the focus goes back to (null when it came on its
+     * own: then whatever had the focus before gets it back, A5). WebKit focuses no button on a click. */
+    get opener() {
+      return byItself ? null : opener;
+    },
+    /** Open the sheet on purpose (the «App» pill, the card in Info); `from` is the control tapped. */
+    show(from = null) {
       clearTimeout(pending);
       toast = false;
       byItself = false;
+      opener = from;
       open = true;
     },
     close,

@@ -107,6 +107,11 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
       waiting.push({ name, stack });
       return;
     }
+    // WebKit keeps the restoration mode per entry: one a fragment link wrote (a skip link, a #<short> link
+    // followed in the open tab) is «auto» again, and Back onto it would scroll to where it was left – away
+    // from the row a closing show sheet just brought into view. Manual on the entry under the overlay;
+    // the new one copies it.
+    if ("scrollRestoration" in h()) h().scrollRestoration = "manual";
     if (overlayEntry && !stack) h().replaceState(state({ overlay: name }), "");
     else h().pushState(state({ overlay: name }), "");
     overlayEntry = true;
