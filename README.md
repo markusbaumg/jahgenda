@@ -13,6 +13,8 @@ apex A/AAAA records → GitHub Pages, `www` CNAME → `markusbaumg.github.io`, v
 (github.com/settings/pages). The domain is set in the repo's Pages settings – no `CNAME` file, since `pages.yml`
 deploys through Actions. The old https://markusbaumg.github.io/jahgenda/ redirects to it. Page and feed links
 are relative or built from `location`, so the build does not care which host serves it.
+Mail: MX and SPF at Hostpoint point to ImprovMX (free plan), a catch-all with an `info` alias that forwards
+info@jahgenda.ch (the footer's address); a test mail from outside arrived on 2026-11-30, Hostpoint auto-renew is on.
 
 ## What it is
 
