@@ -301,9 +301,11 @@ test("Suche: the field opens in place, Enter closes the keyboard, «Abbrechen» 
   const open = page.locator("#search-open");
   await expect(open).toHaveAccessibleName("Suche");
   await search(page, "ska");
-  // Enter: the keyboard is down (nothing is focused in the field) and the line is back.
+  // Enter: the keyboard is down (nothing is focused in the field), the line is back and the focus is on
+  // «Suche» again – the new one, drawn with the term.
   await expect(page.locator("#q")).not.toBeFocused();
   await expect(page.locator(".fl-controls")).toBeVisible();
+  await expect(open).toBeFocused();
   await expect(open.locator(".fl-val")).toHaveText("«ska»");
   await expect(open).toHaveAccessibleName("Suche: «ska»");
   await expect(page).toHaveURL(/#q=ska$/);
@@ -313,6 +315,7 @@ test("Suche: the field opens in place, Enter closes the keyboard, «Abbrechen» 
   await expect(page.locator("#list")).not.toContainText("Skarra");
   await expect(resultLine(page)).toHaveText("2 Shows · «ska» · Zurücksetzen");
   await search(page, "skar");
+  await expect(open).toBeFocused();
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText("Skarra Mucci");
 

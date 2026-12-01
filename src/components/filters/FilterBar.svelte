@@ -2,8 +2,9 @@
   /* The calm filter line (PLAN §3.1 A/B, story S9): one sticky line «🔍 Suche · Wann ▾ · Wo ▾ · Was ▾»
    * under the header. Not on Mein Plan (it has no filters).
    * - «Suche» turns the line into a full-width field with «Abbrechen» (the tab bar steps aside while the
-   *   keyboard is up, tabbar.css). The search applies as you type; Enter closes the keyboard; «Abbrechen»
-   *   (and Escape) goes back to the search the field opened with. A set search shows as «ska» with ✕.
+   *   keyboard is up, tabbar.css). The search applies as you type; Enter closes the field and the keyboard
+   *   with the focus back on «Suche»; «Abbrechen» (and Escape) goes back to the search the field opened
+   *   with. A set search shows as «ska» with ✕.
    * - Wann · Wo · Was each open their sheet (WhenSheet / WhereSheet / WhatSheet.svelte). A set control turns
    *   gold and shows a short value that ellipsizes («Wochenende», never «Dieses Wochenende»); its name says
    *   both («Wann: Wochenende»), ▾ is not spoken (A10). While a filter is set, «Suche» is just the
@@ -33,10 +34,10 @@
 
   const q = $derived(f.q.trim());
 
-  function applySearch(value) {
+  function applySearch(value, after) {
     clearTimeout(searchTimer);
     if (value === f.q) return;
-    ui.applyFilter(() => (f.q = value));
+    ui.applyFilter(() => (f.q = value), after);
   }
   // Typing: debounced 120 ms so the list does not re-filter on every key.
   function onInput(e) {
@@ -65,13 +66,19 @@
     flushSync();
     if (focusButton) document.getElementById(ID.searchOpen)?.focus({ preventScroll: true });
   }
-  // Enter: the search is in and the keyboard goes down; the field closes with the focus.
+  // Enter: the field closes and the focus goes back to «Suche» – off the field, so the phone keyboard goes
+  // down – and the search is in. A new search draws «Suche» anew (the term, or none) once it is applied:
+  // the focus goes to the new one then, unless it went on meanwhile.
   function onSubmit(e) {
     e.preventDefault();
     if (!searching || !input) return;
-    applySearch(input.value);
-    input.blur();
-    closeSearch(false);
+    const value = input.value;
+    closeSearch(true);
+    applySearch(value, () => {
+      const active = document.activeElement;
+      if (!active || active === document.body)
+        document.getElementById(ID.searchOpen)?.focus({ preventScroll: true });
+    });
   }
   function cancelSearch() {
     clearTimeout(searchTimer);
