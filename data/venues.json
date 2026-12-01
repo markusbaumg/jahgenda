@@ -1398,9 +1398,9 @@
       "canton": "ZH",
       "lat": 47.3664,
       "lon": 8.5467,
-      "url": "https://palais-mascotte.ch/programm",
+      "url": "https://palais-mascotte.ch/",
       "scrape": false,
-      "hint": "Server-rendered list: 'FR 16.10.26 AB 22:00' followed by DJ names and 'Tickets'; a second block per month repeats entries with series name. Reggae relevance: low — electronic club nights since the relaunch; the old Mascotte concert programme is gone."
+      "hint": "Programme on the homepage (/programm is gone, 404), server-rendered list: 'FR 27.11.26 AB 22:00' followed by DJ names and 'Tickets'; a second block per month repeats entries with series name. Reggae relevance: low — electronic club nights since the relaunch; the old Mascotte concert programme is gone."
     },
     "Paléo Festival": {
       "city": "Nyon",
@@ -1506,9 +1506,9 @@
       "canton": "BS",
       "lat": 47.579,
       "lon": 7.5885,
-      "url": "https://www.quarterdeck.ch/events",
+      "url": "https://quarterdeck.ch/",
       "scrape": false,
-      "hint": "Wix site, /events is client-rendered with no titles in the HTML; use facebook.com/quarterdeckbasel or aggregators (allevents.in/basel/reggae, stadtkonzerte.ch). Reggae relevance: medium — harbour bar in Holzpark Klybeck with Basel reggae nights (Sugar Daddy, Likkletown), summer-heavy."
+      "hint": "The Wix site with /events is gone (404); since Nov 2026 quarterdeck.ch is a WordPress placeholder of the Verein Quarterdeck Kultur without a programme, linking only instagram.com/quarterdeck_basel/ (not readable without login) and a TWINT donation page; use aggregators (allevents.in/basel/reggae, stadtkonzerte.ch). Reggae relevance: medium — harbour bar in Holzpark Klybeck with Basel reggae nights (Sugar Daddy, Likkletown), summer-heavy."
     },
     "Queerfeministischer Raum": {
       "city": "Bern",
@@ -1668,9 +1668,9 @@
       "canton": "BS",
       "lat": 47.5603,
       "lon": 7.592,
-      "url": "https://www.schallundrauchbar.ch/index.php/musik-programm/oktober-2026-musik-kulturprogramm",
+      "url": "https://www.schallundrauchbar.ch/index.php/musik-programm",
       "scrape": true,
-      "hint": "Joomla, one server-rendered page per month (slug /index.php/musik-programm/<monat>-YYYY-musik-kulturprogramm) with lines 'DD.MM.YYYY | TITLE | GENRE/SERIES'. Reggae relevance: medium — 'Rum Turntable' nights with Boundless Vibes Hifi; otherwise jazz, live bands, DJs."
+      "hint": "Joomla; /index.php/musik-programm always shows the current month and links the next month's page (one server-rendered page per month, slug /index.php/musik-programm/<monat>-YYYY-musik-kulturprogramm; a past month's page is removed, 404) with lines 'DD.MM.YYYY | TITLE | GENRE/SERIES'. Reggae relevance: medium — 'Rum Turntable' nights with Boundless Vibes Hifi; otherwise jazz, live bands, DJs."
     },
     "Schützi": {
       "city": "Olten",
@@ -1822,9 +1822,9 @@
       "canton": "SH",
       "lat": 47.6945,
       "lon": 8.6364,
-      "url": "https://taptab.ch/programm",
+      "url": "https://taptab.ch/",
       "scrape": true,
-      "hint": "Server-rendered list on /programm: date 'Sa 17.10.2026' followed by title and short tags; same building as Kammgarn, aggregators sometimes list 'Kammgarn/haberhaus/taptab' together. Reggae relevance: medium — eclectic music room that has hosted sound-system and ska nights."
+      "hint": "Server-rendered list on the homepage (/programm is gone, 404): date 'Sa 05.12.2026' followed by title, subtitle and a tags line ('Afrobeats | Reggae | Dancehall | Latin'), event pages /YYYY-MM-DD-slug; same building as Kammgarn, aggregators sometimes list 'Kammgarn/haberhaus/taptab' together. Reggae relevance: medium — eclectic music room that has hosted sound-system and ska nights."
     },
     "Teatro Paravento": {
       "city": "Locarno",
