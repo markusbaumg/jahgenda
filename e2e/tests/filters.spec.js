@@ -229,13 +229,12 @@ test("Wo: Ganze Schweiz and all 7 regions with their towns, 0 dimmed; one tap fi
 });
 
 // Art takes several types at once (owner, 2026-12-01): a type chip goes in or out, «Alle» is every type and
-// so is none chosen; Stil is one at a time. Every chip counts its own shows under the other filters.
-test("Was: Art and Stil groups with counts; type chips toggle, «Alle» is every type, the gold button closes", async ({
-  page,
-}) => {
-  await useFixture(page, {
-    extra: [show(plusDays(5), "Dancehall Mood Party", "Kaufleuten", ["dancehall"], "23:00")],
-  });
+// so is none chosen; Stil is one at a time. Every chip counts its own shows under the other filters. Three
+// tests, not one: with the show cards (#129) each sheet change repaints a list of shadows, and on CI's Linux
+// WebKit the whole walk took longer than the 30 s a test has.
+const party = () => [show(plusDays(5), "Dancehall Mood Party", "Kaufleuten", ["dancehall"], "23:00")];
+test("Was: Art and Stil groups with counts; type chips toggle, the gold button closes", async ({ page }) => {
+  await useFixture(page, { extra: party() });
   await openList(page);
   const sheet = await openFilter(page, "what");
   await expect(sheet.locator(".sheet-title")).toHaveText("Was?");
@@ -295,7 +294,16 @@ test("Was: Art and Stil groups with counts; type chips toggle, «Alle» is every
   await expect(what).toHaveAccessibleName("Was: Soundsystem & DJ");
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText("Dub Station");
+});
 
+test("Was: the last type out is «Alle», from «Alle» a chip chooses that type alone, all four are «Alle»", async ({
+  page,
+}) => {
+  await useFixture(page, { extra: party() });
+  await rememberFilters(page, { v: 1, wo: "", art: ["soundsystem"], stil: "" }); // Soundsystem & DJ alone
+  await openList(page);
+  const what = page.locator("#toggle-what");
+  await expect(what.locator(".fl-val")).toHaveText("Soundsystem & DJ");
   // The last type out is «Alle»: every type, and the hash says art=all.
   const again = await openFilter(page, "what");
   await again.locator('[data-was="art"][data-value="soundsystem"]').click();
@@ -320,7 +328,13 @@ test("Was: Art and Stil groups with counts; type chips toggle, «Alle» is every
   await expect(page).toHaveURL(/#art=all$/);
   await again.locator(".was-show").click();
   await filterClosed(page, "what");
+});
 
+test("Was: a type and a style together, every type with a style, a style alone", async ({ page }) => {
+  await useFixture(page, { extra: party() });
+  await rememberFilters(page, ALL_TYPES);
+  await openList(page);
+  const what = page.locator("#toggle-what");
   await pickWas(page, { art: "party" });
   await expect(rows(page)).toHaveCount(1);
   await expect(rows(page).first()).toContainText("Dancehall Mood Party");

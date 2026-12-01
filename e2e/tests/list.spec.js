@@ -17,6 +17,8 @@ const {
   iso,
   tab,
   openInfo,
+  rememberFilters,
+  ALL_TYPES,
 } = require("./helpers");
 
 test("loads the real data and groups shows by month", async ({ page }) => {
@@ -185,10 +187,6 @@ test("the list end counts the shows and opens Info; Kontakt is a real mailto: li
   await expect(end.locator(".end-all")).toHaveText(
     `Das sind alle ${FIXTURE.byDefault} Shows dieser Auswahl.`,
   );
-  // Every type: nothing left out, all of them.
-  await pickWas(page, { art: "" });
-  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
-  await expect(end.locator("[data-hidden-types]")).toHaveCount(0);
   const link = end.getByRole("button", { name: "Über Jahgenda · Kontakt" });
   await link.scrollIntoViewIfNeeded();
   await link.click();
@@ -208,6 +206,16 @@ test("the list end counts the shows and opens Info; Kontakt is a real mailto: li
   await tab(page, "calendar").click();
   await expect(end.locator(".end-all")).toHaveCount(0);
   await expect(end.locator(".end-info")).toBeVisible();
+});
+
+// A visitor who chose every type: nothing is left out, so the count is all of them, plainly.
+test("the list end under every type: «Das sind alle N Shows.» and no offer", async ({ page }) => {
+  await useFixture(page);
+  await rememberFilters(page, ALL_TYPES);
+  await openList(page);
+  const end = page.locator("#foot");
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  await expect(end.locator("[data-hidden-types]")).toHaveCount(0);
 });
 
 test.describe("with fixture data", () => {
