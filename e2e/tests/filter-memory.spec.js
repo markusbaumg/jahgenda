@@ -27,6 +27,7 @@ const {
   pickWas,
   search,
   tab,
+  scrollToEnd,
 } = require("./helpers");
 
 const rows = (page) => page.locator("#list .show");
@@ -355,6 +356,8 @@ for (const [lang, words] of [
     await expect(what(page).locator(".fl-val")).toHaveText(words.was);
     const end = hidden(page, "#foot");
     await expect(end).toHaveText(words.line);
+    // Where a visitor meets it: at the end of the list, above the tab bar.
+    await scrollToEnd(page);
     await end.getByRole("button", { name: words.button }).click();
     await expect(rows(page)).toHaveCount(FIXTURE.upcoming);
     await expect(what(page).locator(".fl-val")).toHaveText(words.off);

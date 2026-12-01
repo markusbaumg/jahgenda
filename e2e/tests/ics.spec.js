@@ -106,7 +106,7 @@ test("on an iPhone the calendar action opens ics/<id>.ics and the page stays usa
   // Nothing navigated away: same address, the sheet still open and still answering taps.
   expect(page.url()).toBe(before);
   await expect(sheet).toBeVisible();
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault); // the list as it was
   const again = calendarFile(page, browserName);
   await cal.click();
   expect((await again).url).toBe(new URL(`ics/${id}.ics`, baseURL).href);
@@ -187,7 +187,7 @@ test("on an iPhone a per-show file that is gone leads straight back to the list"
   const gone = (route) => route.fulfill({ status: 404, contentType: "text/html", body: NOT_FOUND });
   await page.route(`**/ics/${row.id}.ics`, gone);
   await tapAndComeBack(page, row, baseURL);
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault); // the list as it was
   // Still usable: once the file is there again, the same button in the sheet, opened again, opens it.
   await page.unroute(`**/ics/${row.id}.ics`, gone);
   const opened = calendarFile(page, browserName);

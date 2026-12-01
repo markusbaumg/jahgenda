@@ -19,6 +19,8 @@ const {
   resultLine,
   pressTab,
   clippedAtRight,
+  iso,
+  plusDays,
 } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
@@ -396,8 +398,9 @@ test("what a screen reader gets: one day heading and its row; a card's buttons n
       - listitem:
         - button "Roots Night, 20:30, Dachstock, Bern"
   `);
-  // The second row: «Ska Fiesta» (the soundsystem night before it is not on the first visit's list).
-  const sheet = await openShow(page, 1);
+  // «Ska Fiesta», by its id: the soundsystem night this used to open is not on the first visit's list, and
+  // on a month's last days the next month's shows come between.
+  const sheet = await openShow(page, `${iso(plusDays(10))}-ska-fiesta-luzern`);
   await sheet.locator('[data-act="plan"]').click();
   await page.keyboard.press("Escape");
   await tab(page, "plan").click();
