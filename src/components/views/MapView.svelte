@@ -36,10 +36,20 @@
     Math.hypot(a.lat - b.lat, (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180)) * 111.2 < 0.12;
 
   // --- Leaflet on demand ------------------------------------------------------------------------
+  // The map's two hosts are contacted only from here, once the map is opened – never on a page load: the
+  // privacy page (datenschutz.html) says that a visitor who never opens the map contacts neither, so
+  // index.html has no preconnect. While Leaflet downloads, the handshake with the tile server runs alongside.
+  const TILES = "https://tile.openstreetmap.org";
   let leafletLoading = null;
   function loadLeaflet() {
     if (window.L) return Promise.resolve();
     if (leafletLoading) return leafletLoading;
+    if (!document.querySelector(`link[rel="preconnect"][href="${TILES}"]`)) {
+      const warm = document.createElement("link");
+      warm.rel = "preconnect";
+      warm.href = TILES;
+      document.head.appendChild(warm);
+    }
     leafletLoading = new Promise((resolve, reject) => {
       // Wait for the stylesheet as well, so the first pins are not unstyled.
       const cssReady = new Promise((done) => {
@@ -167,7 +177,7 @@
     // Until the first tiles are painted the frame is a plain dark square with pins floating on it: a
     // «Karte wird geladen …» corner note (CSS .map.tiles-pending, text from data-loading) says that the map is still on its way.
     mapEl.classList.add("tiles-pending");
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    L.tileLayer(`${TILES}/{z}/{x}/{y}.png`, {
       maxZoom: 19,
       className: "map-tiles",
       attribution: `&copy; ${t("map.osm", {

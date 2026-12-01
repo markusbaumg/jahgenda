@@ -1,8 +1,9 @@
-/* Vite build of the Jahgenda page (story #33) and of the Mischpult, the owners' console (story #55) – two
- * entries, index.html and mischpult.html. Static files live in public/ (img, fonts, the log/review
- * redirects to the Mischpult and the plain scripts); the styles in src/styles/index.css (cascade order) and next to the
- * components; the manifest and dist/sw.js come from vite-plugin-pwa; data/ stays at
- * the repo root as the scraper's contract and is copied into dist/data by the plugin below. */
+/* Vite build of the Jahgenda page (story #33), of the Mischpult, the owners' console (story #55), and of the
+ * privacy page (Datenschutz, 2026-12-01) – three entries, index.html, mischpult.html and datenschutz.html.
+ * Static files live in public/ (img, fonts, the log/review redirects to the Mischpult and the plain scripts);
+ * the styles in src/styles/index.css (cascade order) and next to the components; the manifest and dist/sw.js
+ * come from vite-plugin-pwa; data/ stays at the repo root as the scraper's contract and is copied into
+ * dist/data by the plugin below. */
 import fs from "node:fs";
 import path from "node:path";
 import { defineConfig } from "vite";
@@ -11,6 +12,7 @@ import { VitePWA } from "vite-plugin-pwa";
 import de from "./src/i18n/de.js";
 import fr from "./src/i18n/fr.js";
 import en from "./src/i18n/en.js";
+import { renderLangs, renderPolicy } from "./src/privacy/render.js";
 
 // Files beside the bundle that the build copies into dist/ (and the dev server serves from the root):
 // the data contract, the scraper's source list (mischpult.html reads scraper/sources.json for its Portale,
@@ -127,6 +129,27 @@ function jahgendaManifests() {
   };
 }
 
+// The privacy page (datenschutz.html): its text is src/privacy/texts.js, rendered into the page's two
+// placeholders here – in the build and on the dev server alike (a change of the text needs a restart of
+// `make dev`) –, so the page is plain HTML: readable without JS, precached below, offline too.
+const PRIVACY_SLOTS = { "<!-- jahgenda:langs -->": renderLangs, "<!-- jahgenda:policy -->": renderPolicy };
+function jahgendaPrivacy() {
+  return {
+    name: "jahgenda-privacy",
+    transformIndexHtml: {
+      order: "pre",
+      handler(html, ctx) {
+        if (path.basename(ctx.filename) !== "datenschutz.html") return html;
+        for (const [slot, render] of Object.entries(PRIVACY_SLOTS)) {
+          if (!html.includes(slot)) throw new Error(`datenschutz.html lacks ${slot}`);
+          html = html.replace(slot, render);
+        }
+        return html;
+      },
+    },
+  };
+}
+
 // The PWA (story #33 M7): vite-plugin-pwa writes manifest.webmanifest (and links it in index.html) and builds
 // src/sw.js into dist/sw.js with the precache list of the shell injected (strategy injectManifest – the
 // caching rules are our own: data network-first with a 4 s timeout, flags of the current shows, unpkg
@@ -163,6 +186,7 @@ const pwa = VitePWA({
   injectManifest: {
     globPatterns: [
       "index.html",
+      "datenschutz.html", // the privacy page: linked from the Info sheet, readable offline (its CSS: assets/)
       "*.js",
       "assets/**/*.{js,css}",
       "img/about.jpg",
@@ -178,13 +202,15 @@ const pwa = VitePWA({
 export default defineConfig({
   base: "./",
   publicDir: "public",
-  plugins: [svelte(), jahgendaStatic(), pwa, jahgendaManifests()],
+  plugins: [svelte(), jahgendaStatic(), jahgendaPrivacy(), pwa, jahgendaManifests()],
   build: {
     outDir: "dist",
     emptyOutDir: true,
-    // Two pages: the agenda and the hidden owners' console (its chunks are named mischpult-*, which the
-    // precache globs above leave out).
-    rollupOptions: { input: { index: "index.html", mischpult: "mischpult.html" } },
+    // Three pages: the agenda, the hidden owners' console (its chunks are named mischpult-*, which the
+    // precache globs above leave out) and the privacy page (no script; its stylesheet only).
+    rollupOptions: {
+      input: { index: "index.html", mischpult: "mischpult.html", datenschutz: "datenschutz.html" },
+    },
   },
   // 127.0.0.1, not "localhost" (which may bind IPv6 only): the e2e suite, smoke.sh and the screenshots all
   // talk to 127.0.0.1; *.localhost names still reach it (pwa.spec.js uses jah.localhost).

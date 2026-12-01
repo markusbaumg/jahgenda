@@ -258,6 +258,8 @@ export default {
     other: "That's all {n} shows in this selection.",
   },
   "end.info": "About · Contact",
+  "privacy.link": "Privacy",
+  "info.privacy": "No cookies, no tracking: Jahgenda collects nothing about you.",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "About Jahgenda",
   "about.photo": "Seraina and Kusi, photographed from above, each holding a cup",
