@@ -81,6 +81,20 @@ async function scrollToTop(page) {
   await expect(page.locator("#filters")).not.toHaveClass(/\bstuck\b/);
   await expect(logo(page)).toBeHidden();
 }
+// The line once it is still: two snapshots alike in a row. fit() (the «Suche» chip's width) answers a resize
+// or a tab in a frame of its own, after its ResizeObserver, so a snapshot just after one can come a frame
+// early (CI's WebKit: the search pill 129.6 px, then 71 px once fit() made it tight).
+async function steady(page) {
+  const same = (a, b) =>
+    JSON.stringify(a.chips) === JSON.stringify(b.chips) && a.mode === b.mode && a.visible === b.visible;
+  let prev = await line(page);
+  for (let i = 0; i < 20; i++) {
+    const next = await line(page);
+    if (same(prev, next)) return next;
+    prev = next;
+  }
+  throw new Error("the filter line never stood still");
+}
 // The line once the observers have spoken: shown exactly when there is room (an observer reports in a task
 // of its own, a frame or two after the scroll).
 async function settled(page, what = "") {
@@ -90,7 +104,7 @@ async function settled(page, what = "") {
       return s.visible === (s.mode !== "none");
     }, `${what}: shown exactly when it has room`)
     .toBe(true);
-  return line(page);
+  return steady(page);
 }
 // Tap (or click) the line where it is. Playwright's own click first scrolls the element «into view» – for
 // an element of the stuck bar that scrolls the page back to the bar's place in the flow, under the header.
@@ -110,7 +124,7 @@ function expectInLine(state, before, what) {
     const a = before.chips[i];
     expect(
       near(a.left, b.left) && near(a.right, b.right) && near(a.top, b.top),
-      `${what}: chip ${i} moved`,
+      `${what}: chip ${i} moved from ${JSON.stringify(a)} to ${JSON.stringify(b)}`,
     ).toBe(true);
   });
   expect(state.scrollWidth, `${what}: nothing past the screen`).toBeLessThanOrEqual(state.clientWidth);
@@ -148,14 +162,14 @@ test("hidden while the header's lockup is on screen; at the line's right end onc
   textScale,
 }) => {
   await lineWithRoom(page, textScale);
-  const top = await line(page);
+  const top = await steady(page);
   expect(top.visible).toBe(false);
   expect(top.inert).toBe(true);
   await expect(logo(page)).toBeHidden();
   await expect(page.getByRole("button", { name: NAMES.de })).toHaveCount(0);
   await scrollPastHeader(page);
   await expect(logo(page)).toBeVisible();
-  const down = await line(page);
+  const down = await steady(page);
   expect(down.mode).not.toBe("none");
   expect(down.inert).toBe(false);
   expectInLine(down, top, "scrolled");
@@ -204,7 +218,7 @@ test("the chips come first: mark and wordmark, the mark alone or nothing – nev
       const what = `${lang} #${hash} at ${width} px`;
       await page.setViewportSize({ width, height });
       await scrollToTop(page); // hidden at the top
-      const top = await line(page);
+      const top = await steady(page);
       await scrollPastHeader(page);
       const down = await settled(page, what);
       expectInLine(down, top, what);
@@ -301,7 +315,7 @@ test("Kalender has it once the header is gone; Karte (no header) and Mein Plan (
   await tab(page, "calendar").click();
   await expect(page.locator(".calendar")).toBeVisible();
   await expect(logo(page)).toBeHidden();
-  const top = await line(page);
+  const top = await steady(page);
   await scrollPastHeader(page);
   // No Wann there: at 200 % text the three controls fill the 375 px line, and the logo stays out.
   if (textScale === 1) await expect(logo(page)).toBeVisible();
@@ -316,7 +330,7 @@ test("Kalender has it once the header is gone; Karte (no header) and Mein Plan (
   await expect(logo(page)).toBeHidden();
   await tab(page, "list").click();
   await expect(logo(page)).toBeHidden();
-  const listTop = await line(page);
+  const listTop = await steady(page);
   await scrollPastHeader(page);
   await expect(logo(page)).toBeVisible();
   expectInLine(await settled(page, "Liste"), listTop, "Liste");
