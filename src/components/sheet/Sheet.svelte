@@ -9,22 +9,33 @@
    *
    * - Closes with ✕ (44 px), Escape, a tap on the scrim, a swipe down on the grabber or the title row, and
    *   Back: opening pushes one history entry of its own (src/stores/history.js), on top of whatever is
-   *   open under it (Meine Shows keeps its entry), and closing by hand takes it again. The entry is pushed
+   *   open under it (a sheet under it – Info under the install sheet – keeps its entry, so Back closes only
+   *   the top one), and closing by hand takes it again. The entry is pushed
    *   once the opening tap is over: that tap may also close a Wo / Wann panel (an outside click, handled
    *   on the document after the sheet opened), whose history.back() must take the panel's entry, not the
    *   sheet's.
    * - The scrim is the dialog itself: it swallows the whole tap – pointerdown and click stop there (the
    *   page's outside-click handlers never see them) and the sheet closes on the click, the tap's last
    *   event – so nothing under it is ever activated by the tap that closes the sheet.
-   * - The title gets the focus first and labels the dialog; on close the focus goes back to whatever had
-   *   it before (also after a sheet that opened on its own).
+   * - The title gets the focus first and labels the dialog; on close the focus goes back to what opened it:
+   *   the control `opener()` names (the show sheet: the row or card title that was tapped; the venue sheet:
+   *   the map pin – asked again on close when the one it named was redrawn meanwhile), else
+   *   whatever had the focus before (also after a sheet that opened on its own), else to what
+   *   `fallbackFocus()` names (the show sheet of a #<short> link: the show's row, scrolled into view).
+   *   WebKit (Safari, every iPhone browser) focuses no button on a click – the nearest focusable container
+   *   gets it, #views around the rows, or nothing does –, so #views and the body are never an opener.
+   * - `kicker` goes above the title (the show sheet's date line), `overlay` inside the dialog but outside
+   *   the panel (a toast: the page under a modal dialog is inert, a toast there would be out of reach).
    * - Large text (A6): at most the visible viewport minus the safe areas; the title row with ✕ and the
-   *   main buttons (`actions`) stay pinned, the content in between scrolls.
+   *   main buttons (`actions`) stay pinned, the content in between scrolls. While it scrolls, the content
+   *   is a tab stop of its own (`scrollable`), so the arrow keys reach what a keyboard cannot tab to – the
+   *   install sheet's steps are text only (WCAG 2.1.1, axe scrollable-region-focusable).
    *
    * The parent owns `open` and closes it in `onclose(reason)`: "close" (✕) · "escape" · "scrim" ·
    * "swipe" · "back". */
   import { tick } from "svelte";
   import { nav } from "../../stores/history.js";
+  import { ID } from "../../lib/dom.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   let {
@@ -35,6 +46,10 @@
     name = "sheet", // the history overlay name and a class: sheet-<name>
     children,
     actions, // the pinned button row at the bottom
+    kicker, // a line above the title (snippet)
+    overlay, // inside the dialog, outside the panel: a toast (snippet)
+    opener: openedBy = () => null, // the control that opened it, when the parent knows (see above)
+    fallbackFocus = () => null, // where the focus goes on close when nothing opened the sheet
   } = $props();
 
   const uid = `sheet-${++seq}`;
@@ -52,6 +67,7 @@
   const entry = `sheet:${uid}`;
   nav.registerOverlay(entry, {
     isOpen: () => shown,
+    keepOnOwnEntry: true, // Back onto this sheet's own entry closed a sheet above it, not this one
     close: () => {
       backClosed = true;
       onclose("back");
@@ -64,9 +80,40 @@
     else if (!open && shown) hide();
   });
 
+  // The content area is a tab stop exactly while it scrolls (see above): checked whenever it or what is in
+  // it changes size, and when its children come and go.
+  function scrollable(node) {
+    const check = () => {
+      if (node.scrollHeight > node.clientHeight + 1) node.tabIndex = 0;
+      else node.removeAttribute("tabindex");
+    };
+    const sizes = new ResizeObserver(check);
+    const watch = () => {
+      sizes.disconnect();
+      sizes.observe(node);
+      for (const child of node.children) sizes.observe(child);
+      check();
+    };
+    const children = new MutationObserver(watch);
+    children.observe(node, { childList: true });
+    watch();
+    return {
+      destroy() {
+        sizes.disconnect();
+        children.disconnect();
+      },
+    };
+  }
+
   async function show() {
+    const given = openedBy();
     const active = document.activeElement;
-    opener = active && active !== document.body ? active : null;
+    opener =
+      given && given.isConnected
+        ? given
+        : active && active !== document.body && active.id !== ID.views
+          ? active
+          : null;
     shown = true;
     backClosed = false;
     drag = 0;
@@ -92,9 +139,19 @@
       pushTimer = 0;
     } else if (!backClosed) nav.popOverlay(entry);
     backClosed = false;
-    const back = opener;
+    // Redrawn while the sheet was open (a map pin, after a plan made in a show sheet on top): ask again.
+    if (opener && !opener.isConnected) {
+      const again = openedBy();
+      if (again && again.isConnected) opener = again;
+    }
+    const fromOpener = Boolean(opener && opener.isConnected && typeof opener.focus === "function");
+    const back = fromOpener ? opener : fallbackFocus();
     opener = null;
-    if (back && back.isConnected && typeof back.focus === "function") back.focus({ preventScroll: true });
+    if (!back || typeof back.focus !== "function") return;
+    back.focus({ preventScroll: true });
+    // The fallback (a #<short> link's row) may be anywhere in the list: bring it into view, clear of the
+    // sticky bar and the tab bar. What opened the sheet was on screen already and stays where it is.
+    if (!fromOpener) back.scrollIntoView({ block: "center" });
   }
 
   // Escape: the dialog's own cancel – ours instead, so the parent decides (and the history entry goes).
@@ -102,9 +159,11 @@
     e.preventDefault();
     onclose("escape");
   }
-  // Closed by the browser anyway (an Escape it does not let us cancel): the parent hears it as Escape.
+  // Closed by the browser anyway (an Escape it does not let us cancel): the parent hears it as Escape. The
+  // close event comes a task later – after our own close() it may arrive when the sheet is open again
+  // (closed and reopened in a quick row), so only a dialog that is really closed counts.
   function onnativeclose() {
-    if (shown && open) onclose("escape");
+    if (shown && open && !dialog.open) onclose("escape");
   }
 
   // The scrim: a press that starts and ends on it closes the sheet – on the click, never on pointerdown,
@@ -173,7 +232,10 @@
       <span class="sheet-grabber" aria-hidden="true"></span>
       <div class="sheet-title-row">
         {#if icon}<img class="sheet-icon" src={icon} alt="" width="40" height="40" />{/if}
-        <h2 class="sheet-title" id="{uid}-title" tabindex="-1" bind:this={heading}>{title}</h2>
+        <div class="sheet-titles">
+          {@render kicker?.()}
+          <h2 class="sheet-title" id="{uid}-title" tabindex="-1" bind:this={heading}>{title}</h2>
+        </div>
         <button
           type="button"
           class="sheet-close"
@@ -182,7 +244,7 @@
         >
       </div>
     </div>
-    <div class="sheet-body">
+    <div class="sheet-body" use:scrollable>
       {@render children?.()}
     </div>
     {#if actions}
@@ -191,4 +253,5 @@
       </div>
     {/if}
   </div>
+  {@render overlay?.()}
 </dialog>

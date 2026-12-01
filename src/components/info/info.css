@@ -1,0 +1,136 @@
+/* The Info sheet's content (src/components/info/InfoSheet.svelte; the sheet itself is sheet.css): the install
+ * card, «Über Jahgenda» with the photo centred above the text (point 9, also in the 480 px desktop dialog),
+ * and the rows below it – feeds, contact, language, stamp. */
+.info {
+  color: var(--muted);
+}
+.info p {
+  margin: 0;
+}
+
+/* The install card, or «Du nutzt die App ✓». */
+.info-app {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-3);
+  margin: var(--s-1) 0 var(--s-5);
+  padding: var(--s-3);
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-3);
+}
+.info-app-icon {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+}
+.info-app-name {
+  flex: 1 1 8em;
+  font-weight: 700;
+  color: var(--text);
+}
+.info-app.done .info-app-name span {
+  color: var(--green-text);
+}
+.info-app .sheet-btn {
+  margin-left: auto;
+  border-color: var(--gold);
+}
+
+/* «Über Jahgenda»: section title on the tricolor rule, the photo in its rings, the text unchanged. */
+.info .about {
+  margin-bottom: var(--s-5);
+}
+.about-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-5);
+  margin-top: 18px;
+}
+.about-photo {
+  flex: 0 0 auto;
+  width: 168px;
+  height: 168px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gold);
+  box-shadow:
+    0 0 0 4px var(--surface),
+    0 0 0 6px var(--green),
+    0 0 0 8px var(--surface),
+    0 0 0 10px var(--red);
+}
+.about p {
+  margin: 0 0 12px;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+/* Headline and authors centred under the photo; the running text left-aligned (centred paragraphs with a
+ * ragged left edge are hard to read). */
+.about .about-head {
+  margin: 0 0 10px;
+  font-size: 1.45rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  text-align: center;
+  color: var(--text);
+}
+.about .about-head::after {
+  content: "";
+  display: block;
+  width: 44px;
+  height: 4px;
+  margin: 10px auto 0;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--red) 0 33%, var(--gold) 33% 66%, var(--green) 66%);
+}
+.about .authors {
+  margin-top: 4px;
+  font-size: 0.85rem;
+  text-align: center;
+}
+.about .authors strong {
+  color: var(--text);
+}
+
+/* The rows under «Über Jahgenda»: one line each, a hairline between them. */
+.info-row {
+  padding: var(--s-3) 0;
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-2);
+  line-height: 1.7;
+}
+/* The feed links and the mail address: a padded hit area (about 30 px tall at 100 % text, WCAG 2.5.8),
+ * taken back by the margin so nothing moves. Above and below it stays inside the line's leading – where
+ * the links wrap (200 % text, a narrow phone) a link's area never reaches over the letters of the link on
+ * the line above – and it lies over the « · » between the links (position), not under it. */
+.info-row a,
+.info-row .linkish {
+  position: relative;
+  display: inline-block;
+  padding: 0.22em 4px;
+  margin: -0.22em -4px;
+}
+.info-contact a {
+  font-weight: 700;
+}
+.info .info-lang {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--s-3);
+  padding-top: var(--s-1);
+  padding-bottom: var(--s-1);
+}
+/* The switch's 44 px targets stand in the row itself here (in the footer bar they reached into its gap). */
+.info .info-lang .lang-switch {
+  margin: 0 -10px 0 0;
+}
+.info-stamp {
+  color: var(--muted);
+}

@@ -1,12 +1,12 @@
 <script>
   /* No markup: the page's URL and history glue for the filters (story #33 M1, ported from app.js).
-   * - The filter state lives in the hash (#q=…&g=…&f=…&wo=…&wann=…&past=1&view=…), written with
+   * - The filter state lives in the hash (#q=…&wann=…&wo=…&art=…&stil=…&view=…, PLAN §6), written with
    *   replaceState on every change (a filter tap never adds a history entry), read once when the data is
-   *   in, applied again when such a hash arrives on the open page.
+   *   in – an old link (g=, canton lists, wann=7 …) rewritten once –, applied again when such a hash
+   *   arrives on the open page.
    * - Old list links (#m=…, #mine=…) go silent: stripped on load and when one arrives on the open page.
-   * - Back (closing a panel, returning from a view switch) and the scroll restoration are the history
-   *   store's (src/stores/history.js); the filter store plugs its panels and the view into it.
-   * - The rows' canton badge toggles the Wo filter. */
+   * - Back (closing a sheet) and the scroll restoration are the history store's (src/stores/history.js);
+   *   the filter store plugs the view into it. */
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui } from "../../stores/filters.svelte.js";
   import { dropListLink } from "../../lib/hash.js";
@@ -35,15 +35,6 @@
     void ui.stateParams();
     ui.syncFilterHash();
   });
-
-  function onClick(e) {
-    const list = document.getElementById("list");
-    if (!list || !list.contains(e.target)) return;
-    // Canton badge in a row: toggles that canton in the Wo filter.
-    const c = e.target.closest(".canton[data-canton]");
-    if (c) ui.applyFilter(() => ui.toggleCanton(c.dataset.canton));
-  }
 </script>
 
-<svelte:document onclick={onClick} />
 <svelte:window onhashchange={onHashChange} />

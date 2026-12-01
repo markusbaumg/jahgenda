@@ -5,7 +5,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
-  /* Keeps focused/anchored content clear of the sticky filter bar. */
+  /* Keeps focused/anchored content clear of the sticky filter bar and the day strip under it (32 px). */
   scroll-padding-top: calc(var(--bar-h, 64px) + 40px);
 }
 /* The hidden attribute wins over every display rule below (a panel row with display: flex once
@@ -62,15 +62,10 @@ body::after {
   outline: none;
   box-shadow: var(--ring);
 }
-.seg button:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--gold); /* the pill group clips the outer ring */
-}
 
 /* Tabular numerals wherever a date or time appears. */
-.date,
-.meta time,
-.cal-num,
-.popup-shows time {
+.row-meta time,
+.cal-num {
   font-variant-numeric: tabular-nums;
 }
 
@@ -104,6 +99,7 @@ body::after {
   background: var(--green);
 }
 
+/* The column: the whole screen on a phone, centred at 600 px on a desktop (the tab bar is as wide). */
 .wrap {
   max-width: var(--wrap);
   margin: 0 auto;
@@ -133,16 +129,17 @@ body::after {
 /* Every link gets the same gold ring as the buttons (not the browser's blue one). */
 a[href]:focus-visible,
 .leaflet-container a:focus-visible,
-#foot:focus-visible,
-.show:focus-visible {
+#foot:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
   border-radius: 4px;
 }
 /* The skip link lands on the whole agenda: no ring around 14 000 px of list (its top edge peeked out
- * under the bar as a stray gold bar); the next Tab is the first row. */
+ * under the bar as a stray gold bar); the next Tab is the first row. Neither the outline nor the box-shadow
+ * ring of :focus-visible above (WebKit focuses #views itself on a tap on a row). */
 #views:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 #q::placeholder {
   color: var(--muted); /* the browser grey was 3.8:1 */

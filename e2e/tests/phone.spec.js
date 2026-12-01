@@ -1,11 +1,34 @@
-// Phone layout: every row action sits inline on its own line (no «Mehr» sheet any more) – icon-only
-// 44 × 44 targets named by their aria-label, the star in the side column, the feedback word as a plate.
-const { test, expect } = require("@playwright/test");
-const { useFixture, openList } = require("./helpers");
+// Phone layout (S8): a row is one full-width tap target that opens the show sheet – nothing else to hit in
+// it, the crest included; the sheet's buttons are finger-sized; nothing widens the page, down to 320 px.
+const {
+  test,
+  expect,
+  plusDays,
+  show,
+  useFixture,
+  openList,
+  tab,
+  openShow,
+  openFilter,
+  search,
+} = require("./helpers");
 
+const LONG = {
+  ...show(
+    plusDays(2),
+    "Elijah Salomon (CH) & The Very Long Name Band – Essenz Tour with Special Guests from Kingston",
+    "Kaufleuten",
+    ["reggae"],
+  ),
+  tickets: "https://example.org/tickets/elijah",
+  acts: ["Akeem Garrison", "DJ Shorty", "Lagwada", "Iration Steppas Soundsystem"],
+};
+
+// Measured at rest: no entry animation under way (reduced motion) – a box read mid-slide is off.
 test.beforeEach(async ({ page, isMobile }) => {
   test.skip(!isMobile, "phone only");
-  await useFixture(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await useFixture(page, { extra: [LONG] });
   await openList(page);
 });
 
@@ -17,101 +40,89 @@ const size = async (locator) => {
   return [b.width, b.height];
 };
 
-test("every row action is reachable inline: icon-only 44 px targets with names", async ({ page }) => {
-  const row = page.locator("#list .show").first();
-  await expect(row.locator(".act.more")).toHaveCount(0); // nothing collapses into a sheet
-  await expect(page.locator(".sheet[open]")).toHaveCount(0); // the (closed) install sheet is in the page
-
-  // Kalender (.ics) · Google · Infos (the show has a URL); Teilen and Link are cut (2026-11-30).
-  const actions = row.locator(".actions .act");
-  await expect(actions).toHaveCount(3);
-  const names = await actions.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
-  // Each name carries the show's title (a screen reader's lists of links and buttons tell rows apart).
-  for (const re of [
-    /^Roots Night in Kalender speichern/,
-    /^Roots Night in Google Kalender/,
-    /^Infos zu Roots Night beim Veranstalter/,
-  ])
-    expect(
-      names.some((n) => re.test(n)),
-      String(re),
-    ).toBe(true);
-  await expect(row.locator('.actions a[href*="calendar.google.com"]')).toBeVisible();
-  await expect(row.locator('.actions a[href*="example.org/event"]')).toHaveAttribute("target", "_blank");
-
-  // Icon-only, but never smaller than a fingertip; the label lives in the name (and from 768 px on screen).
-  for (const act of await actions.all()) {
-    await expect(act).toBeVisible();
-    await expect(act.locator(".lbl")).toBeHidden();
-    const [w, h] = await size(act);
-    expect(w, await act.getAttribute("aria-label")).toBeGreaterThanOrEqual(TAP);
-    expect(h, await act.getAttribute("aria-label")).toBeGreaterThanOrEqual(TAP);
-  }
-  const star = row.locator(".side .act.star");
-  await expect(star).toBeVisible();
-  const [sw, sh] = await size(star);
-  expect(sw).toBeGreaterThanOrEqual(TAP);
-  expect(sh).toBeGreaterThanOrEqual(TAP);
-  const [cw, ch] = await size(row.locator(".side .canton"));
-  expect(cw).toBeGreaterThanOrEqual(TAP);
-  expect(ch).toBeGreaterThanOrEqual(TAP);
-  // The star and the external «Infos» link share the side column: at least 8 px of dead space between
-  // their hit boxes, so a low tap on the star never opens the organiser's page. Measured once the rows'
-  // staggered enter animation (a scale) is over – a box read mid-way is a few percent short.
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished.catch(() => {}))));
-  const starBox = await star.boundingBox();
-  const infos = await row.locator('.actions a[href*="example.org/event"]').boundingBox();
-  expect(infos.y - (starBox.y + starBox.height)).toBeGreaterThanOrEqual(8);
-  // Nothing in the row widens the layout viewport (the 320 px phones shrink the targets instead).
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
-});
-
-test("the star marks the row; the state toggle and the ★ count mirror it; a second tap un-marks with Rückgängig", async ({
+test("a row is one full-width target of at least 64 px; a tap anywhere on it – the crest too – opens its sheet", async ({
   page,
 }) => {
-  const row = page.locator("#list .show").first();
-  const star = row.locator(".act.star");
-  const count = page.locator("#toggle-mine b");
+  const width = page.viewportSize().width;
+  for (const row of await page.locator("#list .show button.row").all()) {
+    const [w, h] = await size(row);
+    expect(w).toBeGreaterThanOrEqual(width - 1); // edge to edge
+    expect(h).toBeGreaterThanOrEqual(64 - 0.05);
+  }
+  await expect(page.locator("#list .show .act, #list .show .actions")).toHaveCount(0);
+  const first = page.locator("#list .show").first();
+  await first.locator("img.crest").tap();
+  await expect(page.locator("dialog.sheet-show")).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+});
 
-  await star.click();
-  await expect(row).toHaveClass(/interested/);
-  await expect(star).toHaveAttribute("aria-pressed", "true");
-  await expect(star.locator(".fb")).toHaveText("Gemerkt"); // the feedback word next to the icon
-  await expect(count).toHaveText("1");
-  const seg = row.locator(".mark-seg");
-  await expect(seg).toBeVisible();
-  await expect(seg.locator('[data-state="interested"]')).toHaveAttribute("aria-pressed", "true");
+test("the sheet's buttons are finger-sized: Tickets full width, the plan and calendar buttons side by side (one under the other at 200 % text)", async ({
+  page,
+  textScale,
+}) => {
+  const sheet = await openShow(page, LONG.id);
+  const tickets = sheet.locator('a[data-act="tickets"]');
+  const plan = sheet.locator('[data-act="plan"]');
+  const cal = sheet.locator('[data-act="cal"]');
+  for (const b of [
+    tickets,
+    plan,
+    cal,
+    sheet.locator('[data-act="organiser"]'),
+    sheet.locator('[data-act="share"]'),
+  ]) {
+    const [, h] = await size(b);
+    expect(h).toBeGreaterThanOrEqual(TAP);
+  }
+  const t = await tickets.boundingBox();
+  const p = await plan.boundingBox();
+  const c = await cal.boundingBox();
+  if (textScale === 1) {
+    expect(Math.abs(p.y - c.y)).toBeLessThan(1); // one line
+    expect(t.width).toBeGreaterThan(p.width + c.width);
+  } else {
+    // Large text (the iPhone SE project): each takes the whole line, the calendar under the plan button.
+    expect(c.y).toBeGreaterThanOrEqual(p.y + p.height - 1);
+    for (const b of [p, c]) expect(Math.abs(b.width - t.width)).toBeLessThan(1);
+  }
+  const [cw] = await size(sheet.locator(".sheet-close"));
+  expect(cw).toBeGreaterThanOrEqual(TAP);
+});
 
-  await seg.locator('[data-state="going"]').click();
-  await expect(row).toHaveClass(/going/);
-  await expect(seg.locator('[data-state="going"]')).toHaveAttribute("aria-pressed", "true");
-  await expect(star.locator(".lbl")).toHaveText("Gemerkt: Ich gehe");
-
-  // The star never cycles: the second tap removes the mark, and the toast offers Rückgängig for 4 s.
-  await star.click();
-  await expect(row).not.toHaveClass(/interested|going/);
-  await expect(count).toHaveText("0");
-  const undo = page.locator("#undo");
-  await expect(undo).toBeVisible();
-  await expect(undo).toContainText("entfernt");
-  await expect(star.locator(".fb")).toHaveText("Entfernt"); // the star says what happened, too
-  // One line, the title ellipsised, never the verb; the clock stops while Rückgängig has the focus.
-  const box = await undo.boundingBox();
-  expect(box.height).toBeLessThan(60);
-  await undo.locator("button").focus();
-  await page.waitForTimeout(4500);
-  await expect(undo).toBeVisible();
-  await undo.locator("button").click();
-  await expect(row).toHaveClass(/going/);
-  await expect(count).toHaveText("1");
-  await expect(undo).toBeHidden();
+test("at 320 px: a long title takes two lines at most, the acts one; nothing reaches past the edge", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const row = page.locator(`#list .show[data-id="${LONG.id}"]`);
+  const title = row.locator(".row-title");
+  const lines = await title.evaluate((e) =>
+    Math.round(e.getBoundingClientRect().height / parseFloat(getComputedStyle(e).lineHeight)),
+  );
+  expect(lines).toBeLessThanOrEqual(2);
+  const acts = row.locator(".row-acts");
+  const [ah, lh] = await acts.evaluate((e) => [
+    e.getBoundingClientRect().height,
+    parseFloat(getComputedStyle(e).lineHeight),
+  ]);
+  expect(ah).toBeLessThanOrEqual(lh + 1);
+  // The chevron stays clear of the text.
+  const chev = await row.locator(".row-chev").boundingBox();
+  const meta = await row.locator(".row-meta").boundingBox();
+  expect(meta.x + meta.width).toBeLessThanOrEqual(chev.x + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 });
 
 // The hit span of a control: the vertical run of points at its centre that elementFromPoint hands to it
-// (the drawn box may stay 32–36 px; the invisible extension has to make up the rest).
+// (the drawn box may stay 32–36 px; the invisible extension has to make up the rest). A control out of
+// sight (a sheet's lower options at 200 % text) is first scrolled to the middle of its scroller.
 const hitSpan = (locator) =>
   locator.evaluate((el) => {
-    const r = el.getBoundingClientRect();
+    let r = el.getBoundingClientRect();
+    const mid = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    if (!(mid && (mid === el || el.contains(mid)))) {
+      el.scrollIntoView({ block: "center", behavior: "instant" });
+      r = el.getBoundingClientRect();
+    }
     const x = r.left + r.width / 2;
     let top = null;
     let bottom = null;
@@ -127,62 +138,43 @@ const hitSpan = (locator) =>
 // A sub-pixel box (339.6 px) loses up to half a pixel at each edge in elementFromPoint: 43 is a full 44.
 const HIT = 43;
 
-test("chips, panel ×, view switch and calendar «Heute» have a 44 px hit span on touch", async ({ page }) => {
-  expect(await hitSpan(page.locator("#genres .chip").nth(1))).toBeGreaterThanOrEqual(HIT);
-  // The row's scroll arrow is a 28 px disc over the last chip: on touch its hit box is 44 × 44.
-  const arrow = page.locator(".scroll-btn.right");
-  await expect(arrow).toBeVisible();
-  expect(await hitSpan(arrow)).toBeGreaterThanOrEqual(HIT);
-  expect(
-    await arrow.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const y = r.top + r.height / 2;
-      let w = 0;
-      for (let x = r.left - 12; x <= r.right + 12; x += 0.5)
-        if (document.elementFromPoint(x, y) === el) w += 0.5;
-      return w;
-    }),
-  ).toBeGreaterThanOrEqual(HIT);
-  for (const btn of await page.locator("#view-switch button").all())
-    expect(await hitSpan(btn)).toBeGreaterThanOrEqual(HIT);
-  await page.click("#toggle-where");
-  const cantons = page.locator("#canton-chips .chip[data-canton]");
-  expect(await hitSpan(cantons.first())).toBeGreaterThanOrEqual(HIT);
-  // Two chips in consecutive rows: their hit areas touch (44 px pitch) but never overlap.
-  const rows = await cantons.evaluateAll((els) => [
-    ...new Set(els.map((e) => e.getBoundingClientRect().top)),
-  ]);
-  expect(rows.length).toBeGreaterThan(1);
-  expect(rows[1] - rows[0]).toBeGreaterThanOrEqual(TAP);
-  expect(await hitSpan(page.locator("#where-panel .panel-close"))).toBeGreaterThanOrEqual(HIT);
-  await page.keyboard.press("Escape");
-  await page.click("#toggle-when");
-  expect(await hitSpan(page.locator('#when-panel [data-quick="today"]'))).toBeGreaterThanOrEqual(HIT);
-  await page.keyboard.press("Escape");
-  await page.locator('#view-switch [data-view="calendar"]').click();
-  expect(await hitSpan(page.locator(".cal-today"))).toBeGreaterThanOrEqual(HIT);
-});
-
-test("the .ics action in the row starts a download and says «Gespeichert»", async ({ page }) => {
-  const cal = page.locator('#list .show .actions [data-act="cal"]').first();
-  const download = page.waitForEvent("download");
-  await cal.click();
-  expect((await download).suggestedFilename()).toMatch(/\.ics$/);
-  await expect(cal.locator(".fb")).toHaveText("Gespeichert");
-});
-
-test("at 320 px the Meine-Shows head keeps its title readable: the ✕ drops the word «Zurück»", async ({
+test("the filter line, its sheets, the tabs and the calendar's › and days have a 44 px hit span on touch", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 568 });
-  await page.locator("#list .show .act.star").first().click();
-  await page.click("#toggle-mine");
-  await expect(page.locator("#list-head")).toBeVisible();
-  const title = page.locator("#list-title .t");
-  await expect(title).toHaveText("Meine Shows");
-  expect(await title.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true); // no ellipsis
-  const close = page.locator("#list-close");
-  await expect(close).toHaveAttribute("aria-label", "Zurück zur Agenda");
-  expect((await close.boundingBox()).width).toBeGreaterThanOrEqual(TAP);
-  await expect(close.locator("span")).toBeHidden();
+  // The line (S9): «Suche · Wann · Wo · Was», 40 px pills with a 44 px hit area.
+  for (const id of ["#search-open", "#toggle-when", "#toggle-where", "#toggle-what"])
+    expect(await hitSpan(page.locator(id)), id).toBeGreaterThanOrEqual(HIT);
+  for (const btn of await page.locator("#tabbar button").all())
+    expect(await hitSpan(btn)).toBeGreaterThanOrEqual(HIT);
+  // The sheets: options, month chips, ✕.
+  let sheet = await openFilter(page, "when");
+  expect(await hitSpan(sheet.locator('[data-wann="today"]'))).toBeGreaterThanOrEqual(HIT);
+  expect(await hitSpan(sheet.locator(".month-chips .chip").first())).toBeGreaterThanOrEqual(HIT);
+  expect(await hitSpan(sheet.locator(".sheet-close"))).toBeGreaterThanOrEqual(HIT);
+  await page.keyboard.press("Escape");
+  sheet = await openFilter(page, "where");
+  expect(await hitSpan(sheet.locator('[data-wo="tessin"]'))).toBeGreaterThanOrEqual(HIT);
+  await page.keyboard.press("Escape");
+  sheet = await openFilter(page, "what");
+  const chips = sheet.locator(".was-chips .chip");
+  expect(await hitSpan(chips.first())).toBeGreaterThanOrEqual(HIT);
+  // Two chips in consecutive rows: their hit areas touch (44 px pitch) but never overlap.
+  const rows = await sheet
+    .locator('[data-was="art"]')
+    .evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+  if (rows.length > 1) expect(rows[1] - rows[0]).toBeGreaterThanOrEqual(TAP);
+  expect(await hitSpan(sheet.locator(".was-show"))).toBeGreaterThanOrEqual(HIT);
+  await page.keyboard.press("Escape");
+  // A set search: «ska» and its ✕.
+  await search(page, "ska");
+  expect(await hitSpan(page.locator(".fl-clear"))).toBeGreaterThanOrEqual(HIT);
+  // The calendar without the search, so it opens on today's month (it opens on the next show it lists).
+  await page.locator(".fl-clear").click();
+  await expect(page.locator("#search-open")).toBeVisible();
+  await tab(page, "calendar").click();
+  expect(await hitSpan(page.locator('#calendar [data-cal="1"]'))).toBeGreaterThanOrEqual(HIT);
+  // Today in the grid's last rows (a month's end) sits under the tab bar at 390×664: measured in the open.
+  const today = page.locator("#calendar .cal-month:not([inert]) .cal-cell.today");
+  await today.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  expect(await hitSpan(today)).toBeGreaterThanOrEqual(HIT);
 });

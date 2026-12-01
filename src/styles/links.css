@@ -1,6 +1,7 @@
 /* Link colours, in one place and on purpose after the component files: «a, a:visited» and «a:hover» have
- * the specificity of «.foot a» or «.about a» and must win over them (gold on hover, no underline,
- * visited links keep the site's green). Before moving this file up, check those pairs. */
+ * the specificity of «.foot a» (the Mischpult's bar) or «.about a» (the Info sheet) and must win over them
+ * (gold on hover, no underline, visited links keep the site's green). Before moving this file up, check
+ * those pairs. */
 /* Links: no underlines anywhere; colour change on hover instead. */
 a {
   text-decoration: none;
@@ -17,11 +18,6 @@ a:visited {
   color: var(--green-text);
   text-decoration: none;
 }
-/* The wordmark link in the sticky bar keeps the brand colours (cream «Jah», gold «genda»), visited or not. */
-.mini-brand,
-.mini-brand:visited {
-  color: var(--text);
-}
 .about .authors .heart {
   color: var(--red-text);
 }
@@ -30,23 +26,10 @@ a:visited {
     color: var(--gold);
   }
 }
-.title a,
-.venue-link,
 .foot-links a,
 .about .authors a {
   color: inherit;
 }
 .foot-links a {
   color: var(--muted);
-}
-
-/* Row actions all share one colour (muted → gold on hover); no accent singles one out */
-.actions .act,
-.actions .act:visited {
-  color: var(--muted);
-}
-@media (hover: hover) {
-  .actions .act:hover {
-    color: var(--gold-text);
-  }
 }

@@ -1,9 +1,20 @@
-// The install sheet (PLAN §5.6, story S1): on a phone it opens on its own once, on the first visit, after
-// the first ★ – with the steps of that browser – and the «App» pill opens it any time; never in the
-// installed app, never on its own on a desktop. Tagged @phone: it also runs on «Android 360» and
-// «iPhone WebKit». The user agent is set per block, so every block means the same on every project.
-const { test, expect } = require("@playwright/test");
-const { useFixture, openList } = require("./helpers");
+// The install sheet (PLAN §5.6, stories S1, S8): on a phone it opens on its own once, on the first visit,
+// at the first «＋ In meinen Plan» or when the first show sheet closes – never over the show sheet: a plan
+// made there brings it once that sheet is closed – with the steps of that browser, and the «App» pill opens
+// it any time; never in the installed app, never on its own on a desktop. Like every spec it runs on all five
+// projects (WebKit too); the user agent is set per block, so every block means the same on every project.
+const {
+  test,
+  expect,
+  useFixture,
+  openList,
+  tab,
+  openInfo,
+  openShow,
+  openFilter,
+  textAt100,
+  asInstalledApp,
+} = require("./helpers");
 
 const UA = {
   ios18:
@@ -38,14 +49,17 @@ async function onScreen(page, locator) {
       box.y + box.height <= height + 0.5,
   );
 }
-// No timer opens the sheet: a moment longer than its delay after the ★ (800 ms) shows nothing came.
+// No timer opens the sheet: a moment longer than its delay after the plan (800 ms) shows nothing came.
 const quietMoment = (page) => page.waitForTimeout(1500);
 
-// Mark the n-th row (on a desktop layout the row actions show on hover).
-async function star(page, isMobile, n = 0) {
-  const row = page.locator("#list .show").nth(n);
-  if (!isMobile) await row.hover();
-  await row.locator(".act.star").click();
+// Plan the n-th row's show: its sheet, «＋ In meinen Plan», ✕ – the moment the install sheet may come.
+async function planShow(page, n = 0) {
+  const show = await openShow(page, n);
+  const plan = show.locator('[data-act="plan"]');
+  await plan.click();
+  await expect(plan).toHaveAttribute("aria-pressed", "true");
+  await show.locator(".sheet-close").click();
+  await expect(show).toBeHidden();
 }
 
 // What Chrome / Edge fire when the page can be installed: a stand-in whose prompt() counts its calls.
@@ -62,10 +76,10 @@ async function offerInstall(page, outcome = "accepted") {
   }, outcome);
 }
 
-test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
+test.describe("iPhone Safari, iOS 18", () => {
   test.use({ userAgent: UA.ios18 });
 
-  test("comes once on the first visit after the first ★; «Später» gives the toast; the pill reopens it", async ({
+  test("comes once on the first visit after the first plan; «Später» gives the toast; the pill reopens it", async ({
     page,
     isMobile,
   }) => {
@@ -75,7 +89,7 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
     await quietMoment(page);
     await expect(sheet(page)).toBeHidden(); // nothing on load: no visit count, no timer
 
-    await star(page, isMobile);
+    await planShow(page);
     await expect(sheet(page)).toBeVisible();
     await expect(sheet(page).locator(".sheet-title")).toHaveText("Jahgenda als App aufs iPhone");
     await expect(sheet(page).locator(".install-steps")).toHaveAttribute("role", "list");
@@ -98,7 +112,7 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
     await expect(sheet(page)).toBeHidden();
     await expect(page.locator(".install-toast")).toHaveText("Jederzeit wieder: oben auf «App» tippen.");
     // Not twice in one visit.
-    await star(page, isMobile, 1);
+    await planShow(page, 1);
     await quietMoment(page);
     await expect(sheet(page)).toBeHidden();
     // The pill brings it back any time.
@@ -123,12 +137,12 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
     const day = 86_400_000;
     const now = await page.evaluate(() => Date.now()); // the page's clock (helpers.js sets it to a fixed day)
     await visit({ auto: 1, last: now - day, done: false }); // the next day: no
-    await star(page, isMobile, 0);
+    await planShow(page, 0);
     await quietMoment(page);
     await expect(sheet(page)).toBeHidden();
 
     await visit({ auto: 1, last: now - 4 * day, done: false }); // 4 days later: once more
-    await star(page, isMobile, 1);
+    await planShow(page, 1);
     await expect(sheet(page)).toBeVisible();
     await sheet(page).getByRole("button", { name: "Verstanden" }).click();
     await expect(sheet(page)).toBeHidden();
@@ -154,7 +168,7 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
       ),
     );
     expect(old).toEqual([null, null, null, null]);
-    await star(page, isMobile);
+    await planShow(page);
     await expect(sheet(page)).toBeVisible();
   });
 
@@ -164,6 +178,8 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
   }) => {
     await useFixture(page, { install: true });
     await openList(page);
+    // At the default text size: at 200 % (the iPhone SE project) the sheet covers all but a strip above it.
+    await textAt100(page);
     await pill(page).click();
     await expect(sheet(page)).toBeVisible();
     // Under the scrim: the lockup, a link to the start page.
@@ -185,35 +201,54 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
     expect(await page.evaluate(() => [window.__stay, window.__through])).toEqual([1, 0]);
   });
 
-  test("after it opened on its own, the focus goes back to the ★ that had it", async ({ page }) => {
+  test("after it opened on its own, the focus goes back to the row that had it", async ({ page }) => {
     await useFixture(page, { install: true });
     await openList(page);
-    const star = page.locator("#list .show").first().locator(".act.star");
-    await star.focus();
-    await page.keyboard.press("Enter");
+    const row = page.locator("#list .show").first().locator("button.row");
+    await row.focus();
+    await page.keyboard.press("Enter"); // the show sheet
+    await expect(page.locator("dialog.sheet-show")).toBeVisible();
+    await page.keyboard.press("Escape"); // closed: the first show sheet closed brings the install sheet
+    await expect(page.locator("dialog.sheet-show")).toBeHidden();
     await expect(sheet(page)).toBeVisible();
     await expect(sheet(page).locator(".sheet-title")).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(sheet(page)).toBeHidden();
-    await expect(star).toBeFocused();
+    await expect(row).toBeFocused();
     await expect(page.locator(".install-toast")).toBeVisible(); // Escape counts as «Später»
   });
 
-  test("the footer link reads «App installieren · info@jahgenda.ch», in French too", async ({ page }) => {
+  // The footer link «App installieren» moved into the Info sheet (S7): a card «Jahgenda als App» with
+  // «So geht's», which opens the install sheet on top of Info.
+  test("the Info sheet's card: «Jahgenda als App · So geht's», in French too", async ({
+    page,
+    browserName,
+  }) => {
     await useFixture(page, { install: true });
     await openList(page);
-    const links = page.locator("#foot .foot-links:not(.foot-sub)");
-    await expect(links).toHaveText("App installieren · info@jahgenda.ch");
+    const info = await openInfo(page);
+    const card = info.locator(".info-app");
+    await expect(card).toContainText("Jahgenda als App");
+    await card.getByRole("button", { name: "So geht's" }).click();
+    await expect(sheet(page)).toBeVisible();
+    await expect(sheet(page).locator(".sheet-title")).toBeFocused();
+    await sheet(page).locator(".sheet-close").click();
+    await expect(sheet(page)).toBeHidden();
+    await expect(info).toBeVisible(); // only the top sheet closed
+    // The focus goes back to what had it: the button (WebKit focuses no button on a tap).
+    if (browserName !== "webkit") await expect(card.getByRole("button", { name: "So geht's" })).toBeFocused();
     await page.goto("/?lang=fr");
     await expect(page.locator("#list .show").first()).toBeVisible();
-    await expect(links).toHaveText("Installer l'app · info@jahgenda.ch");
+    await openInfo(page);
+    await expect(card).toContainText("Jahgenda en app");
+    await expect(card.getByRole("button", { name: "Comment faire" })).toBeVisible();
   });
 });
 
-// Back closes the sheet and stays on the page – also when the tap that opened it closed a Wo / Wann panel
-// on its way (the panel's entry goes first, then the sheet pushes its own), and over Meine Shows (the
-// sheet stacks: the list keeps its entry).
-test.describe("Back", { tag: "@phone" }, () => {
+// Back closes the sheet and stays on the page – also right after a Wo choice closed its sheet (that sheet's
+// back() goes first, then the install sheet pushes its own), over the Info sheet (the sheets stack: Back
+// closes only the top one) and on Mein Plan (a tab: no entry of its own).
+test.describe("Back", () => {
   test.use({ userAgent: UA.ios18 });
   test.beforeEach(async ({ page }) => {
     await useFixture(page, { install: true });
@@ -222,46 +257,56 @@ test.describe("Back", { tag: "@phone" }, () => {
   });
   const onSite = (page) => expect(page).toHaveURL(/127\.0\.0\.1:\d+\//);
   const entry = (page) => page.evaluate(() => (history.state && history.state.overlay) || "");
-  // The sheet's own entry is written once the opening tap (and a panel's back()) is over.
+  // The sheet's own entry is written once the opening tap (and a closing sheet's back()) is over.
   const sheetEntry = (page) => expect.poll(() => entry(page)).toMatch(/^sheet:/);
 
-  test("with Wo open, the «App» pill: the panel closes, Back closes the sheet", async ({ page }) => {
-    await page.click("#toggle-where");
-    await expect(page.locator("#where-panel")).toBeVisible();
+  test("a Wo choice, then at once the «App» pill: Back closes the install sheet", async ({ page }) => {
+    const where = await openFilter(page, "where");
+    // The tap closes the Wo sheet (its back() is on its way) and the pill is tapped straight after.
+    await where.locator('[data-wo="bern"]').click();
     await pill(page).click();
     await expect(sheet(page)).toBeVisible();
-    await expect(page.locator("#where-panel")).toBeHidden();
+    await expect(where).toBeHidden();
     await sheetEntry(page);
+    await expect(page).toHaveURL(/#wo=bern$/);
     await page.goBack();
     await expect(sheet(page)).toBeHidden();
     await onSite(page);
     await expect(page.locator("#list .show").first()).toBeVisible();
+    await expect(page).toHaveURL(/#wo=bern$/);
     await page.goBack(); // nothing left behind: the next Back leaves
     await expect(page).toHaveURL("about:blank");
   });
 
-  test("with Wann open, the footer link: Back closes the sheet", async ({ page }) => {
-    await page.click("#toggle-when");
-    await expect(page.locator("#when-panel")).toBeVisible();
-    await page.locator(".foot-install").click();
-    await expect(sheet(page)).toBeVisible();
-    await expect(page.locator("#when-panel")).toBeHidden();
+  test("Wann, then Info and its «So geht's»: Back closes one sheet at a time", async ({ page }) => {
+    await openFilter(page, "when");
+    await page.goBack();
+    await expect(page.locator("dialog.sheet-when")).toBeHidden();
+    const info = await openInfo(page);
     await sheetEntry(page);
+    const infoEntry = await entry(page);
+    await info.getByRole("button", { name: "So geht's" }).click();
+    await expect(sheet(page)).toBeVisible();
+    // The install sheet's own entry, on top of Info's.
+    await expect.poll(() => entry(page)).toMatch(/^sheet:/);
+    await expect.poll(() => entry(page)).not.toBe(infoEntry);
     await page.goBack();
     await expect(sheet(page)).toBeHidden();
+    await expect(info).toBeVisible();
+    await page.goBack();
+    await expect(info).toBeHidden();
     await onSite(page);
+    await page.goBack(); // nothing left behind: the next Back leaves
+    await expect(page).toHaveURL("about:blank");
   });
 
-  test("over Meine Shows: Back or ✕ closes only the sheet, the list keeps its entry", async ({
-    page,
-    isMobile,
-  }) => {
-    await star(page, isMobile);
-    await expect(sheet(page)).toBeVisible(); // on its own after the first ★
+  test("on Mein Plan: Back or ✕ closes only the sheet, the tab stays", async ({ page, isMobile }) => {
+    await planShow(page);
+    await expect(sheet(page)).toBeVisible(); // on its own after the first plan
     await sheet(page).locator(".sheet-close").click();
     await expect(sheet(page)).toBeHidden();
-    await page.click("#toggle-mine");
-    const list = page.locator("#list-title");
+    await tab(page, "plan").click();
+    const list = page.locator("#plan-title");
     await expect(list).toBeVisible();
     await pill(page).click();
     await sheetEntry(page);
@@ -272,14 +317,15 @@ test.describe("Back", { tag: "@phone" }, () => {
     await sheetEntry(page);
     await sheet(page).locator(".sheet-close").click();
     await expect(sheet(page)).toBeHidden();
-    await expect.poll(() => entry(page)).toBe("mine");
-    await page.goBack(); // the list's own entry: Back closes the list and stays on the page
-    await expect(list).toBeHidden();
-    await onSite(page);
+    await expect.poll(() => entry(page)).toBe("");
+    await expect(list).toBeVisible();
+    await expect(tab(page, "plan")).toHaveAttribute("aria-current", "page");
+    await page.goBack(); // the tab has no entry of its own: Back leaves
+    await expect(page).toHaveURL("about:blank");
   });
 });
 
-test.describe("iPhone Safari, iOS 26", { tag: "@phone" }, () => {
+test.describe("iPhone Safari, iOS 26", () => {
   test.use({ userAgent: UA.ios26 });
 
   test("the ••• steps, the rescue line right under step ①, «Als Web-App öffnen»", async ({ page }) => {
@@ -323,13 +369,16 @@ test.describe("iPhone Safari, iOS 26", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("in-app browsers", { tag: "@phone" }, () => {
+test.describe("in-app browsers", () => {
   test.describe("Instagram on iPhone", () => {
     test.use({ userAgent: UA.instagram });
-    test("«In Safari öffnen» with «Link kopieren», on its own after the ★", async ({ page, isMobile }) => {
+    test("«In Safari öffnen» with «Link kopieren», on its own after the first plan", async ({
+      page,
+      isMobile,
+    }) => {
       await useFixture(page, { install: true });
       await openList(page);
-      await star(page, isMobile);
+      await planShow(page);
       await expect(sheet(page)).toBeVisible();
       await expect(sheet(page).locator(".sheet-title")).toHaveText("Jahgenda als App aufs iPhone");
       await expect(sheet(page)).toContainText("Hier drin geht das nicht.");
@@ -345,7 +394,7 @@ test.describe("in-app browsers", { tag: "@phone" }, () => {
     test("«⋮ → In Chrome öffnen» with «Link kopieren»", async ({ page, isMobile }) => {
       await useFixture(page, { install: true });
       await openList(page);
-      await star(page, isMobile);
+      await planShow(page);
       await expect(sheet(page)).toBeVisible();
       await expect(sheet(page).locator(".sheet-title")).toHaveText("Jahgenda als App");
       await expect(sheet(page)).toContainText("«In Chrome öffnen»");
@@ -356,7 +405,7 @@ test.describe("in-app browsers", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("Chrome on iPhone", { tag: "@phone" }, () => {
+test.describe("Chrome on iPhone", () => {
   test.use({ userAgent: UA.crios });
   test("the address-bar steps, Safari recommended", async ({ page }) => {
     await useFixture(page, { install: true });
@@ -369,40 +418,29 @@ test.describe("Chrome on iPhone", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("the installed app", { tag: "@phone" }, () => {
+test.describe("the installed app", () => {
   test.use({ userAgent: UA.ios26 });
-  test("standalone (navigator.standalone, display-mode): no pill, no footer link, no sheet", async ({
+  test("standalone (navigator.standalone, display-mode): no pill, no sheet; Info says «Du nutzt die App ✓»", async ({
     page,
     isMobile,
   }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "standalone", { get: () => true, configurable: true });
-      const mm = window.matchMedia.bind(window);
-      window.matchMedia = (q) =>
-        /display-mode:\s*standalone/.test(q)
-          ? {
-              matches: true,
-              media: q,
-              onchange: null,
-              addEventListener() {},
-              removeEventListener() {},
-              addListener() {},
-              removeListener() {},
-              dispatchEvent: () => false,
-            }
-          : mm(q);
-    });
+    await asInstalledApp(page);
     await useFixture(page, { install: true });
     await openList(page);
     await expect(pill(page)).toHaveCount(0);
-    await expect(page.locator(".foot-install")).toHaveCount(0);
-    await star(page, isMobile);
+    await expect(page.locator("header .info-pill")).toBeVisible(); // Info is reachable in the app too
+    // The installed app opens on Liste.
+    await expect(tab(page, "list")).toHaveAttribute("aria-current", "page");
+    await planShow(page);
     await quietMoment(page);
     await expect(sheet(page)).toBeHidden();
+    const info = await openInfo(page);
+    await expect(info.locator(".info-app.done")).toHaveText(/^\s*Du nutzt die App\s*✓$/);
+    await expect(info.locator('[data-info="install"]')).toHaveCount(0);
   });
 });
 
-test.describe("Android Chrome", { tag: "@phone" }, () => {
+test.describe("Android Chrome", () => {
   test.use({ userAgent: UA.android });
   test("with the browser's prompt: «Installieren» calls prompt(), and it is done", async ({ page }) => {
     await useFixture(page, { install: true });
@@ -416,28 +454,28 @@ test.describe("Android Chrome", { tag: "@phone" }, () => {
     expect(await saved(page)).toMatchObject({ done: true });
   });
 
-  test("without the prompt: the menu path, on its own after the ★", async ({ page, isMobile }) => {
+  test("without the prompt: the menu path, on its own after the first plan", async ({ page, isMobile }) => {
     await useFixture(page, { install: true });
     await openList(page);
-    await star(page, isMobile);
+    await planShow(page);
     await expect(sheet(page)).toBeVisible();
     await expect(sheet(page)).toContainText("«App installieren» oder «Zum Startbildschirm hinzufügen»");
     await expect(sheet(page).getByRole("img", { name: "Drei-Punkte-Menü" })).toBeVisible();
   });
 });
 
-test.describe("desktop", { tag: "@phone" }, () => {
+test.describe("desktop", () => {
   test.use({ userAgent: UA.desktop });
   test("never on its own; the pill only once the browser offers install", async ({ page, isMobile }) => {
     await useFixture(page, { install: true });
     await openList(page);
     await expect(pill(page)).toHaveCount(0);
-    await star(page, isMobile);
+    await planShow(page);
     await quietMoment(page);
     await expect(sheet(page)).toBeHidden();
     await offerInstall(page);
     await expect(pill(page)).toBeVisible();
-    await star(page, isMobile, 1);
+    await planShow(page, 1);
     await quietMoment(page);
     await expect(sheet(page)).toBeHidden();
     await pill(page).click();

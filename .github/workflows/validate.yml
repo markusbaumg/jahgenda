@@ -53,7 +53,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package-lock.json') }}
-      # WebKit for the «iPhone WebKit» project (the specs tagged @phone).
+      # WebKit for the «iPhone WebKit» and «iPhone SE WebKit» projects (every spec runs on all five).
       - run: npx playwright install --with-deps chromium webkit
         working-directory: e2e
       - run: npx playwright test
@@ -68,7 +68,7 @@ jobs:
         run: |
           for day in 2026-10-31 2026-11-29; do
             echo "::group::E2E_TODAY=$day"
-            E2E_TODAY=$day npx playwright test tests/a11y.spec.js tests/views.spec.js tests/when.spec.js tests/rows.spec.js tests/festival.spec.js
+            E2E_TODAY=$day npx playwright test tests/a11y.spec.js tests/views.spec.js tests/filters.spec.js tests/rows.spec.js tests/festival.spec.js
             echo "::endgroup::"
           done
       - name: Upload report and traces

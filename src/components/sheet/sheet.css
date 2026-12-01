@@ -76,20 +76,25 @@
   margin-top: 4px;
   border-radius: 9px;
 }
-.sheet-title {
+.sheet-titles {
   flex: 1;
   min-width: 0;
-  margin: 0;
   padding-top: 10px;
+}
+.sheet-title {
+  margin: 0;
   font-size: var(--fs-5);
   font-weight: 800;
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-/* The title takes the first focus so a screen reader starts there; it is no control, so no ring. */
+/* The title takes the first focus so a screen reader starts there; it is no control, so no ring – neither
+ * the outline nor the global ring, a box-shadow (base.css), which WebKit would draw on every sheet: a focus
+ * set from script after a tap counts as :focus-visible there. */
 .sheet-title:focus,
 .sheet-title:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 /* ✕: a 44 px target in the corner. */
 .sheet-close {
@@ -118,6 +123,16 @@
   padding-right: max(var(--s-4), env(safe-area-inset-right, 0px));
   font-size: var(--fs-3);
   line-height: var(--lh-body);
+}
+/* A sheet without a button row (show, Info, Wann, Wo, venue): its content ends above the home indicator of
+ * an installed iPhone app, not under it (the button row carries the inset otherwise). */
+.sheet-body:last-child {
+  padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+}
+/* A scrolling content area is a tab stop (Sheet.svelte, scrollable): its ring sits inside the panel. */
+.sheet-body:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
 }
 .sheet-actions {
   flex: none;
@@ -158,6 +173,190 @@
     border-color: var(--gold);
   }
 }
+/* The show sheet (ShowSheet.svelte, PLAN §3.1 B, story S8): the date line over a 22 px title, venue and town
+ * with the crest, the acts, the genres; the green Tickets button (dark text, A13), «＋ In meinen Plan» and
+ * «In meinen Kalender» side by side, then the text rows «Infos beim Veranstalter ↗» and «Teilen», and the
+ * footnote. */
+.sheet-show .sheet-title {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+.show-when {
+  margin: 0 0 4px;
+  font-size: var(--fs-2);
+  font-weight: 750;
+  letter-spacing: var(--track-caps);
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.show-when .now {
+  display: inline-block;
+  margin-right: 0.6em;
+  padding: 2px 6px 1px;
+  border-radius: var(--r-1);
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.04em;
+  color: var(--on-red);
+  background: var(--red);
+}
+.show-when .now.live {
+  color: var(--on-gold);
+  background: var(--gold);
+}
+.show-venue {
+  margin: 0;
+  font-size: var(--fs-5);
+  color: var(--muted);
+}
+.show-acts {
+  margin: 0;
+  margin-top: var(--s-3);
+  font-size: var(--fs-4);
+  overflow-wrap: anywhere;
+}
+.show-genres {
+  margin: 0;
+  margin-top: 4px;
+  font-size: var(--fs-2);
+  color: var(--muted);
+}
+.show-sold-out {
+  margin: 0;
+  margin-top: var(--s-2);
+  font-weight: 700;
+  color: var(--red-text);
+}
+.show-buttons {
+  display: grid;
+  gap: 10px;
+  margin-top: var(--s-4);
+}
+/* Two side by side; at large text each takes the whole line. */
+.show-pair,
+.card-buttons {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.5rem), 1fr));
+  gap: 10px;
+}
+.show-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 50px;
+  margin: 0;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: var(--fs-4);
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  color: var(--text);
+  background: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r-3);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--t-1) var(--ease-skank),
+    border-color var(--t-2) var(--ease-tape);
+}
+a.show-btn:is(:link, :visited, :hover) {
+  color: var(--text);
+}
+/* Tickets (or Infos without tickets): the one green button, dark text on the green fill (4.6:1, A13). */
+.show-btn.go,
+a.show-btn.go:is(:link, :visited, :hover) {
+  color: #14110e;
+  background: var(--green);
+  border-color: var(--green);
+  font-weight: 700;
+}
+/* Sold out (#98): still reachable (waiting lists, resale), without the green of a call to action. */
+.show-btn.go.sold-out,
+a.show-btn.go.sold-out:is(:link, :visited, :hover) {
+  color: var(--text);
+  background: none;
+  border-color: var(--line);
+}
+.show-btn.plan.on {
+  color: var(--gold-text);
+  background: var(--gold-tint);
+  border-color: var(--gold);
+}
+.show-btn:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) {
+  .show-btn:hover {
+    border-color: var(--gold);
+  }
+  .show-btn.go:not(.sold-out):hover {
+    filter: brightness(1.08);
+  }
+}
+@media (forced-colors: active) {
+  .show-btn.plan.on {
+    border: 3px solid;
+  }
+}
+.show-links {
+  list-style: none;
+  margin: var(--s-3) 0 0;
+  padding: 0;
+}
+.show-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  min-height: 50px;
+  margin: 0;
+  padding: 4px 0;
+  font: inherit;
+  font-size: var(--fs-4);
+  text-align: left;
+  text-decoration: none;
+  color: var(--text);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid var(--line-soft);
+  border-radius: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+a.show-link:is(:link, :visited, :hover) {
+  color: var(--text);
+}
+.show-link .go {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  font-size: 1.15rem;
+  line-height: 20px;
+  text-align: center;
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .show-link:hover .go {
+    color: var(--gold-text);
+  }
+}
+.show-note {
+  margin: 0;
+  margin-top: var(--s-3);
+  font-size: 0.84375rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
 /* From 768 px: a centred dialog, not a bottom sheet. */
 @media (min-width: 768px) {
   .sheet[open] {

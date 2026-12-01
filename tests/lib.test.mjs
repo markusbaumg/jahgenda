@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import * as lib from "../src/lib/index.js";
 import { dropListLink } from "../src/lib/hash.js";
-import { isSoldOut } from "../src/lib/show.js";
+import { isSoldOut, showType, actsPreview } from "../src/lib/show.js";
 
 const require = createRequire(import.meta.url);
 const shows = require("../data/shows.json").shows;
@@ -80,7 +80,7 @@ test("icsFor: one timed show, CRLF, Zurich time with TZID and VTIMEZONE, three h
   assert.ok(!lines.some((l) => l.startsWith("STATUS:")));
 });
 
-test("icsFor: late show ends at 04:00 the next day, all-day show has no DTEND, status is passed through", () => {
+test("icsFor: late show ends at 04:00 the next day, all-day show has no DTEND, never a STATUS", () => {
   const late = lib.icsFor(show({ time: "23:00" }), { url: PAGE, now: NOW });
   assert.ok(
     late.includes("DTSTART;TZID=Europe/Zurich:20261016T230000\r\nDTEND;TZID=Europe/Zurich:20261017T040000"),
@@ -88,8 +88,9 @@ test("icsFor: late show ends at 04:00 the next day, all-day show has no DTEND, s
   const allDay = lib.icsFor(show({ time: "" }), { url: PAGE, now: NOW });
   assert.ok(allDay.includes("DTSTART;VALUE=DATE:20261016"));
   assert.ok(!allDay.includes("DTEND"));
-  const going = lib.icsFor(show(), { url: PAGE, now: NOW, status: "CONFIRMED" });
-  assert.ok(going.includes("\r\nSTATUS:CONFIRMED\r\n"));
+  // Mein Plan has one state (S8): the TENTATIVE / CONFIRMED of «Interessiert» / «Ich gehe» are gone.
+  const asked = lib.icsFor(show(), { url: PAGE, now: NOW, status: "CONFIRMED" });
+  assert.ok(!asked.includes("STATUS:"));
 });
 
 // The event's span as its VEVENT and the Google link give it: "START/END" (Zurich wall clock), or the
@@ -143,13 +144,13 @@ test("icsFor: RFC 5545 escaping of ; , \\ and newlines; a bare CR never survives
   assert.ok(!/\r(?!\n)/.test(ics), "no lone CR anywhere");
 });
 
-test("icsWrap + vevent: a list export with one VEVENT per show", () => {
+test("icsWrap + vevent: one VEVENT per show, no STATUS", () => {
   const events = [show(), show({ id: "2026-10-17-x-bern", date: "2026-10-17", time: "" })].flatMap((s) =>
-    lib.vevent(s, { url: PAGE, now: NOW, status: "TENTATIVE" }),
+    lib.vevent(s, { url: PAGE, now: NOW }),
   );
   const ics = lib.icsWrap(events);
   assert.equal((ics.match(/BEGIN:VEVENT/g) || []).length, 2);
-  assert.equal((ics.match(/STATUS:TENTATIVE/g) || []).length, 2);
+  assert.ok(!ics.includes("STATUS:"));
 });
 
 test("gcalUrl: timed and all-day dates, Zurich timezone, trimmed details, encoded text", () => {
@@ -220,6 +221,13 @@ test("iosDevice: iPhone, iPad and an iPad asking for desktop pages – never a M
   assert.equal(lib.iosDevice({ userAgent: ua.android, maxTouchPoints: 5 }), false);
   assert.equal(lib.iosDevice({ userAgent: ua.windows, maxTouchPoints: 0 }), false);
   assert.equal(lib.iosDevice(undefined), false);
+  // «In meinen Kalender» (S8): every Apple device gets the .ics, a Mac too; the rest gets Google Calendar.
+  assert.equal(lib.appleDevice({ userAgent: ua.iphone, maxTouchPoints: 5 }), true);
+  assert.equal(lib.appleDevice({ userAgent: ua.crios, maxTouchPoints: 5 }), true);
+  assert.equal(lib.appleDevice({ userAgent: ua.mac, maxTouchPoints: 0 }), true, "a Mac");
+  assert.equal(lib.appleDevice({ userAgent: ua.android, maxTouchPoints: 5 }), false);
+  assert.equal(lib.appleDevice({ userAgent: ua.windows, maxTouchPoints: 0 }), false);
+  assert.equal(lib.appleDevice(undefined), false);
 });
 
 test("parseHash: a show, a view, combinations, bad escapes; an old list link m= recognised and dropped", () => {
@@ -322,4 +330,40 @@ test("isSoldOut: only `sold_out: true` (#98; the validator allows no other value
     assert.equal(isSoldOut(show({ sold_out: v })), false);
   assert.equal(isSoldOut(show()), false);
   assert.equal(isSoldOut(null), false);
+});
+
+test("showType: the tag only when not a concert – the data's type, else the title rules (S8, S9)", () => {
+  assert.equal(showType(show()), "");
+  assert.equal(showType(show({ title: "K.O.S Crew Dancehall Mood" })), "party", "read from the title (S9)");
+  assert.equal(showType(show({ title: "Famos175 + Bloody Soundsystem" })), "soundsystem");
+  assert.equal(
+    showType({ ...show({ title: "Bloody Soundsystem" }), _type: "concert" }),
+    "",
+    "the stored _type wins",
+  );
+  assert.equal(showType(show({ type: "concert" })), "");
+  assert.equal(showType(show({ type: "soundsystem" })), "soundsystem");
+  assert.equal(showType(show({ type: "party" })), "party");
+  assert.equal(showType(show({ type: "rave" })), "", "an unknown type falls back to the rules: a concert");
+  assert.equal(showType(show({ end_date: "2026-10-18" })), "festival");
+  assert.equal(showType(show({ end_date: "2026-10-16" })), "", "an end_date on the same day is no range");
+  assert.equal(showType({ ...show(), _end: new Date(2026, 9, 18) }), "festival");
+  assert.equal(showType(null), "");
+});
+
+test("actsPreview: the acts not in the title, the first two and how many more", () => {
+  const acts = (title, list) => actsPreview(show({ title, acts: list }));
+  assert.deepEqual(acts("The Slackers (US)", ["The Slackers"]), { acts: [], more: 0 });
+  assert.deepEqual(
+    acts("Famos175 + Bloody Soundsystem", ["Famos175", "Bloody Soundsystem", "Ruffy", "Speedee"]),
+    {
+      acts: ["Ruffy", "Speedee"],
+      more: 0,
+    },
+  );
+  assert.deepEqual(acts("Reeds", ["Dub Inc", "Alborosie", "Iration", "Mellow Mood"]), {
+    acts: ["Dub Inc", "Alborosie"],
+    more: 2,
+  });
+  assert.deepEqual(actsPreview(show({ acts: undefined })), { acts: [], more: 0 });
 });

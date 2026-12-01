@@ -1,9 +1,12 @@
-/* PWA (src/components/pwa/): the update toast (UpdateToast.svelte), the install sheet's content and its
- * «Jederzeit wieder» toast (InstallSheet.svelte; the sheet itself is src/components/sheet/sheet.css). */
+/* The toasts and the install sheet's content: the update toast (UpdateToast.svelte), the install sheet's
+ * «Jederzeit wieder» toast (InstallSheet.svelte; the sheet itself is src/components/sheet/sheet.css), the
+ * note toast (Toast.svelte: «In deinem Plan ✓ …», «Link kopiert») and the undo toast after «Entfernen»
+ * (UndoToast.svelte). Every toast docks above the tab bar (--dock: its height plus the home indicator,
+ * tokens.css) and enters from +24 px with the skank ease. */
 .toast {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--dock));
   transform: translateX(-50%);
   z-index: 21;
   display: flex;
@@ -34,10 +37,61 @@
   padding: 5px 12px;
   cursor: pointer;
 }
+.toast {
+  animation: toast-in var(--t-3) var(--ease-skank);
+}
+@keyframes toast-in {
+  from {
+    transform: translate(-50%, 24px);
+    opacity: 0;
+  }
+}
+/* A note may wrap (large text, a link) instead of running off the screen. Inside the show sheet (a modal:
+ * the page under it is inert) it sits at the top, over the scrim, so it never covers the sheet's buttons. */
+.note-toast {
+  border-radius: var(--r-3);
+}
+.note-toast.in-sheet {
+  top: calc(12px + var(--safe-top));
+  bottom: auto;
+}
+/* Copying failed: the show's link as text the visitor can select in one go. */
+.toast a.toast-link:is(:link, :visited, :hover) {
+  color: var(--bg);
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+}
+/* Undo «‹Titel› entfernt · Rückgängig» (8 s): one line, also at 320 px – a long title is the part that gets
+ * the ellipsis, the verb and the button always survive. */
+.toast.undo {
+  flex-wrap: nowrap;
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  box-shadow: var(--sh-2);
+}
+.toast.undo span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  max-width: calc(100vw - 180px); /* what is left beside the button */
+  white-space: nowrap;
+}
+.toast.undo .t {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+.toast.undo button {
+  min-height: 32px;
+}
 /* «Jederzeit wieder: oben auf «App» tippen.» – may wrap at large text instead of running off the screen. */
 .install-toast {
   /* --toast-h: a visible update toast (UpdateToast.svelte) keeps the bottom edge; this one docks above. */
-  bottom: calc(16px + env(safe-area-inset-bottom, 0px) + var(--toast-h, 0px));
+  bottom: calc(12px + var(--dock) + var(--toast-h, 0px));
   border-radius: var(--r-3);
 }
 

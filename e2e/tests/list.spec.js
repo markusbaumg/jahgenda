@@ -1,18 +1,22 @@
-// The list: loads with month headings (real data), search and genre chips filter (fixture); the data stamp
-// in plain words, «Dieses Wochenende» and the centred About photo (plan S2).
-const { test, expect } = require("@playwright/test");
+// The list: loads with month headings (real data), the search filters it (fixture; the filter line and its
+// sheets are filters.spec.js); the data stamp
+// in plain words, «Dieses Wochenende» and the centred About photo (plan S2); the list end (S7).
 const {
+  test,
+  expect,
   FIXTURE,
   TODAY,
   NOW,
   useFixture,
   openList,
   results,
-  chipCount,
-  pill,
-  clickChip,
+  search,
+  pickWas,
   show,
   plusDays,
+  iso,
+  tab,
+  openInfo,
 } = require("./helpers");
 
 test("loads the real data and groups shows by month", async ({ page }) => {
@@ -23,7 +27,7 @@ test("loads the real data and groups shows by month", async ({ page }) => {
   const headings = page.locator("#list h2.month");
   expect(await headings.count()).toBeGreaterThan(0);
   await expect(headings.first()).toHaveText(/\d{4}$/); // "Oktober 2026"
-  await expect(results(page)).toHaveText(/^\d+ Shows? · /);
+  await expect(results(page)).toHaveText(/^\d+ Shows?$/);
   // The real data may be fresh or a few days old: either way the stamp is plain words.
   await expect(page.locator("#updated")).toHaveText(
     /^(Aktualisiert (heute um \d{2}:\d{2}|gestern|vorgestern|vor \d Tagen)|Zuletzt aktualisiert am .+)$/,
@@ -34,58 +38,66 @@ test.describe("the data stamp (plan S2)", () => {
   // Days before the page's clock (helpers.js sets it to noon of a fixed «today»).
   const ago = (days) => new Date(NOW.getTime() - days * 86_400_000);
 
-  test("fresh data: one plain stamp line in the footer bar, nothing above the list", async ({ page }) => {
+  test("fresh data: one plain stamp line at the list end and in Info, nothing above the list", async ({
+    page,
+  }) => {
     await useFixture(page);
     await openList(page);
     await expect(page.locator("#updated")).toHaveText(/^Aktualisiert heute um \d{2}:\d{2}$/);
     await expect(page.locator("#stamp-note")).toHaveCount(0);
-    // The count + month span, Roadmap and GitHub left the footer bar; feed, mail and languages stay.
-    const bar = page.locator(".foot-bar");
-    await expect(bar.locator("#results-text")).toHaveCount(0);
-    await expect(bar.getByRole("link", { name: /Roadmap|GitHub/ })).toHaveCount(0);
-    await expect(bar.getByRole("link", { name: "info@jahgenda.ch" })).toBeVisible();
+    // The Info sheet carries the feeds, the mail address and the languages – no Roadmap or GitHub.
+    const info = await openInfo(page);
+    await expect(info.locator(".info-stamp")).toHaveText(
+      (await page.locator("#updated").textContent()) || "",
+    );
+    await expect(info.getByRole("link", { name: /Roadmap|GitHub/ })).toHaveCount(0);
+    await expect(info.getByRole("link", { name: "info@jahgenda.ch" })).toBeAttached();
     // The language buttons are 44 px targets.
-    for (const b of await bar.locator(".lang-switch button").all()) {
+    for (const b of await info.locator(".lang-switch button").all()) {
       const box = await b.boundingBox();
       expect(box.width).toBeGreaterThanOrEqual(44);
       expect(box.height).toBeGreaterThanOrEqual(44);
     }
   });
 
-  // On phones DE · FR · EN can wrap under the footer links; their 44 px targets once reached up over the
-  // letters of «Kalender abonnieren», and a tap there switched the language. The feed links (S1) and the
-  // «App installieren» / «Adresse kopieren» buttons count as footer links too.
-  test("the language targets never cover the footer links", async ({ page, hasTouch }) => {
+  // DE · FR · EN sit in their own row of the Info sheet now; their 44 px targets once reached up over the
+  // letters of «Kalender abonnieren» in the footer bar, and a tap there switched the language. The feed
+  // links and «Adresse kopieren» count as links too.
+  test("the language targets never cover the links of the Info sheet", async ({ page, hasTouch }) => {
     await useFixture(page);
     await openList(page);
-    await page.locator(".foot-bar").scrollIntoViewIfNeeded();
+    const info = await openInfo(page);
+    await info.locator(".info-lang").scrollIntoViewIfNeeded();
     const report = await page.evaluate(() => {
       const meet = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const buttons = [...document.querySelectorAll(".lang-switch button")].map((b) =>
+      const buttons = [...document.querySelectorAll(".info .lang-switch button")].map((b) =>
         b.getBoundingClientRect(),
       );
       const out = [];
-      for (const a of document.querySelectorAll(".foot-links a, .foot-links .linkish")) {
+      for (const a of document.querySelectorAll(".info .info-row a, .info .info-row .linkish")) {
+        a.scrollIntoView({ block: "center", behavior: "instant" });
         const box = a.getBoundingClientRect();
         if (buttons.some((b) => meet(box, b)))
           out.push(`${a.textContent}: target overlaps a language button`);
         // Along the bottom edge of its letters, every point belongs to the link.
         const range = document.createRange();
         range.selectNodeContents(a);
-        const text = range.getBoundingClientRect();
-        for (let x = text.left + 1; x < text.right - 1; x += 4) {
-          const hit = document.elementFromPoint(x, text.bottom - 1);
-          if (hit?.closest("a, button") !== a)
-            out.push(`${a.textContent} at x ${Math.round(x)}: ${hit?.className}`);
+        for (const text of range.getClientRects()) {
+          for (let x = text.left + 1; x < text.right - 1; x += 4) {
+            const hit = document.elementFromPoint(x, text.bottom - 1);
+            if (hit?.closest("a, button") !== a)
+              out.push(`${a.textContent} at x ${Math.round(x)}: ${hit?.className}`);
+          }
         }
       }
       return out;
     });
     expect(report).toEqual([]);
     if (!hasTouch) return;
-    // A real tap on the lower edge of the letters of the link line next to the switch reaches the link
-    // (kept from opening the mail app).
-    const link = page.locator(".foot-bar").getByRole("link", { name: "info@jahgenda.ch" });
+    // A real tap on the lower edge of the letters of the mail address reaches the link (kept from opening
+    // the mail app), never a language button.
+    const link = info.getByRole("link", { name: "info@jahgenda.ch" });
+    await link.scrollIntoViewIfNeeded();
     await link.evaluate((a) =>
       a.addEventListener("click", (e) => {
         e.preventDefault();
@@ -110,7 +122,9 @@ test.describe("the data stamp (plan S2)", () => {
     await expect(page.locator("#stamp-note")).toHaveCount(0);
   });
 
-  test("older than three days: the stale line above the first month and in the footer", async ({ page }) => {
+  test("older than three days: the stale line above the first month and at the list end", async ({
+    page,
+  }) => {
     await useFixture(page, { updated: ago(5) });
     await openList(page);
     const note = page.locator("#stamp-note");
@@ -124,28 +138,66 @@ test.describe("the data stamp (plan S2)", () => {
   });
 });
 
-test("the coming weekend's rule reads «Dieses Wochenende»", async ({ page }) => {
-  // A show on the Sunday of the coming (or running) weekend, so the rule has a day to stand before.
+test("the coming weekend's days say «Dieses Wochenende» in their strip", async ({ page }) => {
+  // A show on the Sunday of the coming (or running) weekend, so the strip has a day to stand on.
   const sunday = plusDays((7 - TODAY.getDay()) % 7);
   await useFixture(page, { extra: [show(sunday, "Sunday Dub", "Dachstock", ["dub"])] });
   await openList(page);
-  await expect(page.locator("#list .rule-weekend")).toHaveText("Dieses Wochenende");
+  const day = page.locator(`#list .day[data-date="${iso(sunday)}"]`);
+  await expect(day.locator(".day-strip .strip-weekend")).toHaveText("Dieses Wochenende");
+  await expect(day.getByRole("heading", { level: 3 })).toHaveAccessibleName(/ – Dieses Wochenende$/);
+  await expect(page.locator("#list .rule-weekend")).toHaveCount(0);
 });
 
-// The photo of «Über Jahgenda» sits in the middle on phones (point 9): a later desktop rule used to push it
-// to the left edge.
+// The photo of «Über Jahgenda» sits in the middle on phones (point 9), in the Info sheet now.
 for (const width of [390, 360]) {
   test(`the About photo is centred under its heading at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
     await useFixture(page);
     await openList(page);
-    const photo = page.locator(".about-photo");
+    const info = await openInfo(page);
+    const photo = info.locator(".about-photo");
     await photo.scrollIntoViewIfNeeded();
     const p = await photo.boundingBox();
-    const h = await page.locator("#about-title").boundingBox();
+    const h = await info.locator("#about-title").boundingBox();
     expect(Math.abs(p.x + p.width / 2 - (h.x + h.width / 2))).toBeLessThanOrEqual(2);
   });
 }
+
+// The list end (PLAN §3.1 A, S7): «Das sind alle 6 Shows.», one link to the Info sheet, the stamp.
+test("the list end counts the shows and opens Info; Kontakt is a real mailto: link", async ({ page }) => {
+  await useFixture(page);
+  await openList(page);
+  const end = page.locator("#foot");
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  // A filter: the count is the shown list's.
+  await pickWas(page, { stil: "ska" });
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.ska} Shows.`);
+  await pickWas(page, { stil: "" }); // off again
+  await search(page, "Dub Station");
+  await expect(end.locator(".end-all")).toHaveText("Das ist die einzige Show.");
+  await page.getByRole("button", { name: "Suche löschen" }).click();
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  const link = end.getByRole("button", { name: "Über Jahgenda · Kontakt" });
+  await link.scrollIntoViewIfNeeded();
+  await link.click();
+  const info = page.locator("dialog.sheet-info");
+  await expect(info).toBeVisible();
+  await expect(info.getByRole("heading", { name: "Jahgenda", level: 2 })).toBeFocused();
+  await expect(info.locator(".info-contact")).toHaveText(/^Show fehlt oder falsch\? info@jahgenda\.ch$/);
+  await expect(info.getByRole("link", { name: "info@jahgenda.ch" })).toHaveAttribute(
+    "href",
+    "mailto:info@jahgenda.ch",
+  );
+  // ✕ closes it, the focus goes back to the link at the list end.
+  await info.locator(".sheet-close").click();
+  await expect(info).toBeHidden();
+  await expect(link).toBeFocused();
+  // Under the calendar there is no list to count.
+  await tab(page, "calendar").click();
+  await expect(end.locator(".end-all")).toHaveCount(0);
+  await expect(end.locator(".end-info")).toBeVisible();
+});
 
 test.describe("with fixture data", () => {
   test.beforeEach(async ({ page }) => {
@@ -156,6 +208,9 @@ test.describe("with fixture data", () => {
   test("a reload and Back from another page land where the visitor was, not at the end", async ({ page }) => {
     // The browser's own restoration lands in the skeleton page and scroll anchoring then drags the visitor to
     // the footer as the list is inserted; the page remembers the offset itself (history.state).
+    // A short window, so the fixture list scrolls well past 400 px on every test day (the calm filter line of
+    // S9 made the page shorter: on Sun 2026-11-29 a 1280×800 desktop could scroll only 358 px).
+    await page.setViewportSize({ width: page.viewportSize().width, height: 560 });
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.waitForTimeout(600); // the offset is written once the scrolling stops
     await page.reload();
@@ -174,19 +229,19 @@ test.describe("with fixture data", () => {
   test("search filters by title, venue and town", async ({ page }) => {
     const rows = page.locator("#list .show");
     await expect(rows).toHaveCount(FIXTURE.upcoming);
-    await expect(results(page)).toHaveText(new RegExp(`^${FIXTURE.upcoming} Shows · `));
+    await expect(results(page)).toHaveText(`${FIXTURE.upcoming} Shows`);
 
-    await page.fill("#q", "Dub Station");
+    await search(page, "Dub Station");
     await expect(rows).toHaveCount(1);
-    await expect(results(page)).toHaveText(/^1 Show für diese Auswahl/);
-    await expect(pill(page, "q")).toHaveText(/«Dub Station»/); // the search as a removable pill
+    await expect(results(page)).toHaveText("1 Show · «Dub Station»");
+    await expect(page.locator("#search-open")).toHaveAccessibleName("Suche: «Dub Station»");
 
-    await page.fill("#q", "luzern");
-    await expect(rows).toHaveCount(FIXTURE.perCanton.LU);
+    await search(page, "luzern");
+    await expect(rows).toHaveCount(FIXTURE.perRegion.zentral);
 
-    // Accents and umlauts do not matter, nor the order of the words; a canton's code or French name
-    // and the spoken short names of the big towns work too.
-    const zh = FIXTURE.perCanton.ZH;
+    // Accents and umlauts do not matter, nor the order of the words; a canton's code or French name,
+    // the spoken short names of the big towns and the venue work too; a style word is whole.
+    const zh = FIXTURE.perRegion.zuerich;
     const cases = [
       ["zurich", zh],
       ["zuerich", zh],
@@ -194,39 +249,23 @@ test.describe("with fixture data", () => {
       ["ZH", zh],
       ["Zurich reggae", 1],
       ["station dub", 1],
-      ["lozärn", FIXTURE.perCanton.LU],
-      ["l’", 0],
+      ["lozärn", FIXTURE.perRegion.zentral],
+      ["dachstock", 2],
+      ["rocksteady", 1],
+      ["rock", 1],
     ];
     for (const [q, n] of cases) {
-      await page.fill("#q", q);
+      await search(page, q);
       await expect(rows, q).toHaveCount(n);
     }
 
-    await page.fill("#q", "xyzzy");
-    await expect(page.locator("#status .big")).toHaveText("Nichts zu «xyzzy»"); // names the cause
-    // The empty state offers to remove the search with what that yields (the only filter: no «Alles zurücksetzen»).
-    const fix = page.locator('#status .fix[data-remove="q"]');
-    await expect(fix).toHaveText(new RegExp(`«xyzzy» entfernen → ${FIXTURE.upcoming} Shows`));
-    await fix.click();
+    await search(page, "xyzzy");
+    await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «xyzzy»"); // names the cause
+    // A search alone: the one button clears it.
+    const clear = page.locator("#status #reset");
+    await expect(clear).toHaveText("Suche löschen");
+    await clear.click();
     await expect(rows).toHaveCount(FIXTURE.upcoming);
-    await expect(page.locator("#q")).toHaveValue("");
-  });
-
-  test("genre chips filter and show counts", async ({ page }) => {
-    const chips = page.locator("#genres .chip");
-    await expect(chips.first()).toHaveText("Alle");
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
-    const ska = page.locator('#genres .chip[data-genre="ska"]');
-    await expect(ska.locator("small")).toHaveText(chipCount(FIXTURE.ska));
-
-    await clickChip(page, '#genres .chip[data-genre="ska"]');
-    await expect(ska).toHaveAttribute("aria-pressed", "true");
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#list .show")).toHaveCount(FIXTURE.ska);
-    await expect(results(page)).toHaveText(new RegExp(`^${FIXTURE.ska} Shows für diese Auswahl`));
-
-    await clickChip(page, '#genres .chip[data-genre="ska"]'); // same chip again = off
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+    await expect(page.locator("#search-open .fl-word")).toHaveText("Suche");
   });
 });

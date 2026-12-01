@@ -108,10 +108,9 @@ const nextDayStamp = (s) => {
 const description = (show, url) =>
   [...(show.end_date ? lineupLines(show) : []), safeUrl(show.url) || "", url].filter(Boolean).join("\n");
 
-// One VEVENT (as lines) for a show. opts: { url: the show's page on Jahgenda, now: Date for
-// DTSTAMP, status: "CONFIRMED" | "TENTATIVE" | undefined }.
+// One VEVENT (as lines) for a show. opts: { url: the show's page on Jahgenda, now: Date for DTSTAMP }.
 export function vevent(show, opts) {
-  const { url = "", now = new Date(), status } = opts || {};
+  const { url = "", now = new Date() } = opts || {};
   let when;
   if (show.end_date) {
     // A festival is one all-day event over the whole range; its door time is not a start time.
@@ -131,7 +130,6 @@ export function vevent(show, opts) {
     `LOCATION:${icsEscape(`${show.venue}, ${show.city}`)}`,
     `DESCRIPTION:${icsEscape(description(show, url))}`,
     `URL:${url}`,
-    ...(status ? [`STATUS:${status}`] : []),
     "END:VEVENT",
   ];
 }
@@ -160,16 +158,19 @@ export const feedUrl = (region, page) =>
 export const webcalUrl = (region, page) => feedUrl(region, page).replace(/^https?:/, "webcal:");
 
 // One show's own .ics file, also next to the page: ics/<id>.ics, written for every show at deploy by
-// scripts/make_ics.py. «In Kalender» opens it on an iPhone or iPad (src/lib/actions.js saveIcs).
+// scripts/make_ics.py. «In meinen Kalender» opens it on an iPhone or iPad (src/lib/actions.js saveIcs).
 export const icsFileUrl = (id, page) => new URL(`ics/${encodeURIComponent(id)}.ics`, page).href;
 
 // An iPhone, iPad or iPod – also an iPad that asks for desktop pages and says «Macintosh» (only it has a
-// touch screen). There a blob download is unreliable in the installed app, so «In Kalender» opens the
-// show's real file instead; a Mac downloads the blob fine. nav: navigator ({ userAgent, maxTouchPoints }).
+// touch screen). There a blob download is unreliable in the installed app, so «In meinen Kalender» opens
+// the show's real file instead; a Mac downloads the blob fine. nav: navigator ({ userAgent, maxTouchPoints }).
 export const iosDevice = (nav) => {
   const ua = String((nav && nav.userAgent) || "");
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && Number(nav.maxTouchPoints) > 1);
 };
+// An Apple device – iPhone, iPad or Mac: «In meinen Kalender» gives it the .ics (its own calendar opens it);
+// everything else gets Google Calendar (src/lib/actions.js).
+export const appleDevice = (nav) => iosDevice(nav) || /Macintosh/.test(String((nav && nav.userAgent) || ""));
 
 // "Add to Google Calendar" link (works in the Google Calendar app and on the web). opts: { url }.
 export function gcalUrl(show, opts) {

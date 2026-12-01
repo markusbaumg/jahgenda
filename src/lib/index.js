@@ -17,4 +17,5 @@ export {
   webcalUrl,
   icsFileUrl,
   iosDevice,
+  appleDevice,
 } from "./calendar.js";

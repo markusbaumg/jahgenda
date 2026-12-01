@@ -1,9 +1,8 @@
 // Distance and train are cut completely (redesign S4): even with the position already granted the page
-// never touches navigator.geolocation – not on load, not in the Wo panel, not in the calendar or on the
+// never touches navigator.geolocation – not on load, not in the Wo sheet, not in the calendar or on the
 // map – and shows no distance, no «Distanz & Zug anzeigen», no SBB and no «you are here». An old link
 // with the distance radius (#r=25) still opens, without it.
-const { test, expect } = require("@playwright/test");
-const { useFixture, openList, pill } = require("./helpers");
+const { test, expect, useFixture, openList, tab, openFilter, filterClosed } = require("./helpers");
 
 // The worst case for a silent auto-locate: the browser already allows the position.
 test.use({ geolocation: { latitude: 46.9481, longitude: 7.4474 }, permissions: ["geolocation"] });
@@ -48,37 +47,35 @@ test("with the position granted, navigator.geolocation is never called", async (
     await expect(page.locator(`#list .show ${sel}`), sel).toHaveCount(0);
   await expect(page.locator("#list")).not.toContainText(/Distanz|SBB|≈ \d/);
 
-  // The Wo panel: the cantons only – no «Mein Standort», no radius, no status line.
-  await page.click("#toggle-where");
-  await expect(page.locator("#where-panel")).toBeVisible();
+  // The Wo sheet: the regions only – no «Mein Standort», no radius, no «Am nächsten bei dir».
+  const where = await openFilter(page, "where");
   for (const sel of ["#locate", "#where-radius", "#geo-status"])
     await expect(page.locator(sel), sel).toHaveCount(0);
-  await expect(page.locator('#canton-chips .chip[data-canton="BE"]')).toBeVisible();
-  await expect(page.locator("#where-panel")).not.toContainText(/Standort|Umkreis|Distanz/);
-  await page.locator("#where-panel .panel-close").click();
-  await expect(page.locator("#where-panel")).toBeHidden();
+  await expect(where.locator('[data-wo="bern"]')).toBeVisible();
+  await expect(where).not.toContainText(/Standort|Umkreis|Distanz|nächsten/);
+  await where.locator(".sheet-close").click();
+  await filterClosed(page, "where");
 
-  // The calendar and the map: no position either, and no «you are here» pin or legend entry.
-  await page.locator('#view-switch [data-view="calendar"]').click();
+  // The calendar and the map: no position either, and no «you are here» pin.
+  await tab(page, "calendar").click();
   await expect(page.locator("#calendar")).toBeVisible();
-  await page.locator('#view-switch [data-view="map"]').click();
+  await tab(page, "map").click();
   await expect(page.locator("#map-view")).toBeVisible();
   // Leaflet comes from the net: wait for the map, or for its offline note when the net is not there.
   await expect(page.locator("#map.leaflet-container, #map .map-note.offline").first()).toBeVisible({
     timeout: 20_000,
   });
   await expect(page.locator("#map .you-icon")).toHaveCount(0);
-  await expect(page.locator("#map-rest .pin-mini.you")).toHaveCount(0);
   expect(await geoCalls(page)).toEqual([]);
 });
 
 test("an old link with the distance radius (#r=25) is dropped silently", async ({ page }) => {
   await page.goto("/#wo=BE&r=25");
   await expect(page.locator("#list .show").first()).toBeVisible();
-  await expect(page.locator("#list .show")).toHaveCount(2); // the canton still applies
-  await expect(page.locator("#toggle-where b")).toHaveText("BE");
-  await expect(pill(page, "radius")).toHaveCount(0);
-  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#wo=BE");
+  await expect(page.locator("#list .show")).toHaveCount(2); // the canton still applies, as its region
+  await expect(page.locator("#toggle-where .fl-val")).toHaveText("Bern & Solothurn");
+  await expect(page.locator("#results")).not.toContainText(/km|Umkreis/);
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#wo=bern");
   await expect(page.locator(".link-note")).toBeHidden(); // no «Show nicht mehr in der Agenda»
   expect(await geoCalls(page)).toEqual([]);
 });

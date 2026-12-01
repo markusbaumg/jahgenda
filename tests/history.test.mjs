@@ -1,6 +1,7 @@
-// The Back-button contract of src/stores/history.js (story #33, M6), run against a fake window: overlays
-// push one entry each, ×/Esc pops it again (one Back then leaves), Back closes what is open, Meine Shows
-// survives a Back onto its own entry, the view travels on the entries, and the scroll offset is restored.
+// The Back-button contract of src/stores/history.js (story #33, M6; PLAN S7), run against a fake window:
+// overlays push one entry each, ×/Esc pops it again (one Back then leaves), Back closes what is open, a sheet
+// survives a Back onto its own entry (one stacked on it closes), a tab switch never pushes, the tab travels
+// on the entries, there are no jumps between tabs (S10), and the scroll offset is restored.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createNav } from "../src/stores/history.js";
@@ -113,7 +114,7 @@ test("Back while closing from history never pops twice", () => {
     close: () => {
       open = false;
       assert.equal(nav.fromHistory, true);
-      nav.popOverlay(); // what setPanel(null) does – must be a no-op here
+      nav.popOverlay(); // what a close by ✕ does – must be a no-op here
     },
   });
   nav.pushOverlay("where");
@@ -123,42 +124,58 @@ test("Back while closing from history never pops twice", () => {
   assert.equal(open, false);
 });
 
-test("Meine Shows stays open on its own entry and closes on the one before", () => {
+test("a tab switch rewrites the current entry and never pushes one", () => {
   const win = fakeWindow();
   let view = "list";
   const nav = createNav(win);
   nav.setView(() => view);
   nav.start();
-  let mine = true;
-  const views = [];
-  nav.registerOverlay("mine", { isOpen: () => mine, close: () => (mine = false), keepOnOwnEntry: true });
-  nav.on("view", (v) => {
-    views.push(v);
-    view = v;
-  });
-  nav.pushOverlay("mine");
   view = "calendar";
-  nav.pushView("#view=calendar");
-  win.history.back(); // back onto the ★ entry (view list): the list stays
-  assert.equal(mine, true);
-  assert.deepEqual(views, ["list"]);
-  win.history.back(); // back before the ★: the list closes
-  assert.equal(mine, false);
+  nav.replaceView("#view=calendar");
+  view = "plan";
+  nav.replaceView("#view=plan");
+  assert.equal(win.entries.length, 1); // Back still leaves at once: the installed app has no Back button
+  assert.deepEqual(win.history.state, { jah: 1, view: "plan" });
+  assert.equal(win.entries[0].url, "#view=plan");
+  nav.replaceView(); // no address: the one in the bar stays (a show link)
+  assert.equal(win.entries[0].url, "#view=plan");
+  assert.equal(nav.pushView, undefined); // the view switch's own entry is gone (PLAN S7)
 });
 
-test("a calendar pill jump is an entry of its own; Back returns to the calendar", () => {
-  const win = fakeWindow();
-  let view = "calendar";
+// There are no jumps between tabs (S10): a calendar day's rows, a map pin's venue sheet and the show sheet
+// open where they are. «Auf der Karte zeigen» closes the show sheet and switches the tab once the sheet's
+// back() has landed, so the tab is written into the entry under the sheet, not into the sheet's own.
+test("no jumps; whenSettled runs once our own back() has landed, at once when none is on its way", () => {
+  const win = fakeWindow({ asyncBack: true });
+  let view = "list";
   const nav = createNav(win);
   nav.setView(() => view);
   nav.start();
-  const views = [];
-  nav.on("view", (v) => views.push(v));
-  nav.pushJump("#k3f9zq");
-  assert.deepEqual(win.history.state, { jah: 1, view: "list" });
-  assert.equal(win.entries[1].url, "#k3f9zq");
-  win.history.back();
-  assert.deepEqual(views, ["calendar"]);
+  assert.equal(nav.pushJump, undefined);
+  const ran = [];
+  nav.whenSettled(() => ran.push("at once"));
+  assert.deepEqual(ran, ["at once"]);
+  let sheet = true;
+  nav.registerOverlay("sheet:show", {
+    isOpen: () => sheet,
+    close: () => (sheet = false),
+    keepOnOwnEntry: true,
+  });
+  nav.pushOverlay("sheet:show", { stack: true });
+  assert.equal(win.index, 1);
+  sheet = false; // ✕ in the sheet …
+  nav.popOverlay("sheet:show");
+  nav.whenSettled(() => {
+    view = "map"; // … then the tab switch
+    nav.replaceView("#view=map");
+  });
+  assert.deepEqual(ran, ["at once"]); // the back() is still on its way: nothing ran
+  assert.equal(win.entries[1].state.overlay, "sheet:show");
+  win.land();
+  assert.equal(win.index, 0);
+  assert.deepEqual(win.history.state, { jah: 1, view: "map" }); // the entry under the sheet has the tab
+  assert.equal(win.entries[0].url, "#view=map");
+  assert.equal(win.entries[1].state.view, "list"); // the sheet's own entry (now forward) was left alone
 });
 
 test("an entry the page did not write goes to the foreign hook; true stops before settle", () => {
@@ -196,31 +213,39 @@ test("the scroll offset travels in the entry and is restored once, not under a s
   assert.equal(nav2.restoreScroll({}), false); // once
 });
 
-test("a sheet stacks on Meine Shows: Back closes only the sheet, × leaves the list its own entry", () => {
+test("a sheet stacks on a sheet: Back closes only the top one, × leaves the one under it its own entry", () => {
   const win = fakeWindow();
   const nav = createNav(win);
   nav.start();
-  let mine = true;
-  let sheet = false;
-  nav.registerOverlay("mine", { isOpen: () => mine, close: () => (mine = false), keepOnOwnEntry: true });
-  nav.registerOverlay("sheet:a", { isOpen: () => sheet, close: () => (sheet = false) });
-  nav.pushOverlay("mine");
+  let info = true; // the Info sheet …
+  let sheet = false; // … and the install sheet its «So geht's» opens on top
+  nav.registerOverlay("sheet:info", {
+    isOpen: () => info,
+    close: () => (info = false),
+    keepOnOwnEntry: true,
+  });
+  nav.registerOverlay("sheet:a", { isOpen: () => sheet, close: () => (sheet = false), keepOnOwnEntry: true });
+  nav.pushOverlay("sheet:info", { stack: true });
   sheet = true;
   nav.pushOverlay("sheet:a", { stack: true });
   assert.equal(win.entries.length, 3);
-  win.history.back(); // Back: the sheet goes, the list stays on its own entry
+  win.history.back(); // Back: the top sheet goes, Info stays on its own entry
   assert.equal(sheet, false);
-  assert.equal(mine, true);
+  assert.equal(info, true);
   assert.equal(win.index, 1);
   sheet = true;
   nav.pushOverlay("sheet:a", { stack: true });
   sheet = false;
-  nav.popOverlay("sheet:a"); // ×: back onto the list's entry, which is still an overlay entry
+  nav.popOverlay("sheet:a"); // ×: back onto Info's entry, which is still an overlay entry
   assert.equal(win.index, 1);
-  assert.equal(mine, true);
-  mine = false;
-  nav.popOverlay(); // the list's «Zurück» takes its entry too: one Back now leaves
+  assert.equal(info, true);
+  info = false;
+  nav.popOverlay("sheet:info"); // Info's ✕ takes its entry too: one Back now leaves
   assert.equal(win.index, 0);
+  win.history.pushState({ jah: 1, view: "list", overlay: "sheet:info" }, "");
+  info = true;
+  win.history.back(); // Back from a single sheet: it closes
+  assert.equal(info, false);
 });
 
 test("a push while our own back() is on its way waits until it has landed", () => {
@@ -262,4 +287,30 @@ test("a held-back push is dropped when its sheet closes before the back() lands"
   win.land();
   assert.equal(win.index, 0);
   assert.equal(win.entries.length, 2); // the panel's entry, now forward – nothing new pushed
+});
+
+test("whenSettled waits for our own back() to land, and runs at once when none is on its way", () => {
+  const win = fakeWindow({ asyncBack: true });
+  let view = "list";
+  const nav = createNav(win);
+  nav.setView(() => view);
+  nav.start();
+  const ran = [];
+  nav.whenSettled(() => ran.push("now"));
+  assert.deepEqual(ran, ["now"]);
+  // «Bestimmter Tag?» in the Wann sheet (S9): the sheet closes (its entry goes back), then the tab switch
+  // must rewrite the entry under it – not the sheet's own, which the back() is still leaving.
+  nav.pushOverlay("sheet:when", { stack: true });
+  nav.popOverlay("sheet:when");
+  nav.whenSettled(() => {
+    view = "calendar";
+    nav.replaceView("#view=calendar");
+    ran.push("tab");
+  });
+  assert.deepEqual(ran, ["now"]); // still on the sheet's entry
+  win.land();
+  assert.deepEqual(ran, ["now", "tab"]);
+  assert.equal(win.index, 0);
+  assert.deepEqual(win.history.state, { jah: 1, view: "calendar" });
+  assert.equal(win.entries[0].url, "#view=calendar");
 });

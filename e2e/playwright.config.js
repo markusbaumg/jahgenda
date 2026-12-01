@@ -1,10 +1,11 @@
 // Playwright configuration for the Jahgenda end-to-end tests (`make e2e` or `npx playwright test`).
 // `vite preview` serves the production build (dist/ of the repo root, built by `make build` /
 // `npm run build` first) on port 4173 – the same files GitHub Pages serves.
-// Projects: a 1280×800 desktop Chrome and an iPhone 13 (emulated in Chromium) run every spec; the specs
-// tagged @phone (the install sheet so far) also run on a small Android phone (Chromium 360×780, touch) and
-// on the iPhone 13 in WebKit – S11 widens those two to every spec. The live smoke after a deploy has its own
-// config (playwright.live.config.js).
+// Projects (the full phone matrix, S11): every spec runs on all five – a 1280×800 desktop Chrome, an
+// iPhone 13 (emulated in Chromium), a small Android phone (Chromium 360×780, touch), the iPhone 13 in WebKit
+// and an iPhone SE in WebKit (375×667) at 200 % text (A18: the largest text a visitor sets, from the first
+// paint on; `textScale` in helpers.js). The live smoke after a deploy has its own config
+// (playwright.live.config.js).
 // @ts-check
 const { defineConfig, devices } = require("@playwright/test");
 
@@ -42,13 +43,15 @@ module.exports = defineConfig({
     },
     {
       name: "Android 360",
-      grep: /@phone/,
       use: { ...devices["Pixel 7"], viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true },
     },
     {
       name: "iPhone WebKit",
-      grep: /@phone/,
       use: { ...devices["iPhone 13"] },
+    },
+    {
+      name: "iPhone SE WebKit",
+      use: { ...devices["iPhone SE (3rd gen)"], textScale: 2 },
     },
   ],
   webServer: {

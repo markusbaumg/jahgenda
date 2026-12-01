@@ -1,22 +1,38 @@
 <script>
-  /* The empty state of a filtered view (§3.8), inside #status: names the cause («Kein Dub im Tessin»),
-   * offers to remove each filter with what that yields – the removal with the most shows first – and,
-   * with a quick pick, points to the next show. «Alles zurücksetzen» from two filters on; it puts the
-   * focus back on the search. Ported from the empty branch of app.js renderInner(). */
+  /* The empty state of a filtered view (PLAN §2.2, story S9, A12), inside #status: «Nichts gefunden für
+   * «xyzzy» · Heute · Tessin», one button – «Filter zurücksetzen», or «Suche löschen» when only a search is
+   * set – and «Nächste Show: …», the next show inside the active Wo, Was and search (only Wann is left
+   * out), which opens its sheet. The reset puts the focus on «Wann» (A10), «Suche löschen» on «Suche». */
   import { agenda } from "../../stores/agenda.svelte.js";
-  import { ui, nShows } from "../../stores/filters.svelte.js";
+  import { ui } from "../../stores/filters.svelte.js";
+  import { showSheet } from "../../stores/showsheet.svelte.js";
+  import { wannRange } from "../../lib/state-hash.js";
   import { dayShort } from "../../lib/dates.js";
+  import { ID } from "../../lib/dom.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
-  const headline = $derived(ui.emptyHeadline());
-  const dims = $derived([...ui.dims].sort((a, b) => b.count - a.count)); // the richest removal first
-  const next = $derived(
-    ui.quickActive() ? agenda.shows.find((x) => !x._past && agenda.matchesFilters(x)) : null,
+  const f = agenda.filters;
+  const q = $derived(f.q.trim());
+  const what = $derived(
+    [q ? t("q.quoted", { q }) : "", ui.wann.spoken, ui.wo, ui.was].filter(Boolean).join(" · "),
   );
+  // agenda.wann: the Wann in force ("" on Kalender, which ignores a Liste Wann).
+  const onlySearch = $derived(Boolean(q) && !agenda.wann && !f.wo && !f.art && !f.stil);
+  // The next show under every filter but Wann: from the start of the Wann range on, else the first one.
+  const next = $derived.by(() => {
+    const from = (wannRange(agenda.wann, agenda.today) || [agenda.today])[0];
+    const match = agenda.shows.filter((s) => !s._past && agenda.matchesFilters(s));
+    return match.find((s) => (s._end || s._day) >= from) || match[0] || null;
+  });
 
   function reset() {
-    ui.resetFilters();
-    document.getElementById("q").focus();
+    // «Suche» is drawn anew once the search is gone: the focus goes there when the new line is in.
+    if (onlySearch)
+      ui.applyFilter(
+        () => (f.q = ""),
+        () => document.getElementById(ID.searchOpen)?.focus({ preventScroll: true }),
+      );
+    else ui.resetFilters();
   }
 </script>
 
@@ -37,30 +53,18 @@
     /><path d="M4 56h56" /></svg
   >
 </p>
-<p class="big">{headline}</p>
-<p>{t("empty.none")}</p>
+<p class="big">{what ? t("empty.for", { what }) : t("empty.nothing")}</p>
+<button type="button" class="primary" id="reset" onclick={reset}
+  >{onlySearch ? t("empty.clearSearch") : t("empty.reset")}</button
+>
 {#if next}
-  <p>
-    {t("empty.next")} <a href="#{next._short}" title={t("empty.nextTitle")}><strong>{next.title}</strong></a>,
-    {t("empty.dayIn", { day: dayShort(next), city: next.city })}
+  <p class="empty-next">
+    {t("empty.next")}
+    <button
+      type="button"
+      class="linkish"
+      data-id={next.id}
+      onclick={(e) => showSheet.openShow(next, e.currentTarget)}><strong>{next.title}</strong></button
+    >, {t("empty.dayIn", { day: dayShort(next), city: next.city })}
   </p>
-{/if}
-{#if dims.length}
-  <div class="fixes">
-    {#each dims as d (d.kind + ":" + (d.value || ""))}<button
-        type="button"
-        class="chip fix"
-        class:none={!d.count}
-        data-remove={d.kind}
-        data-value={d.value || undefined}
-        title={t("pills.removeTitle", { label: d.label })}
-        onclick={() => ui.removeFilter(d.kind, d.value)}
-        >{t("empty.remove", { label: d.label })} <b>→ {nShows(d.count)}</b></button
-      >{/each}
-  </div>
-{/if}
-{#if dims.length >= 2}
-  <button type="button" class="linkish reset" id="reset" title={t("pills.resetTitle")} onclick={reset}
-    >{t("pills.reset")}</button
-  >
 {/if}
