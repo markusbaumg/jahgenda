@@ -161,6 +161,10 @@ export default {
   "map.osmTitle": "OpenStreetMap-Lizenz öffnen",
   "map.osm": "{osm}-Mitwirkende",
   "map.pinTitle": "{names}, {city}: {count} anzeigen",
+  // «‹ Zurück» on the tab a sheet led to (StepBack.svelte): after «Auf der Karte zeigen» (toShow), after
+  // the Wann sheet's «Bestimmter Tag?» (back).
+  "step.toShow": "Zurück zur Show",
+  "step.back": "Zurück",
 
   // --- The sheet, install, subscribe, toasts ------------------------------------------------------
   "sheet.close": "Schliessen",

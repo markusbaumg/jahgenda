@@ -81,13 +81,13 @@ src/components/mine/                   The undo toast after «Entfernen» (UndoT
 src/stores/showsheet.svelte.js         The show sheet's state: which show is open; closing it is an install trigger.
 src/components/sheet/ShowSheet.svelte  The show sheet: date line, title, venue, acts / line-up, Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», «Teilen», footnote.
 src/stores/toast.svelte.js             The note toast's text (at least 6 s, paused while hovered or focused).
-src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), <html data-tab>, Kalender's shows (no Wann), the venue sheet, «Auf der Karte zeigen».
+src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), <html data-tab>, Kalender's shows (no Wann), the venue sheet, «Auf der Karte zeigen» and the other steps from a sheet to a tab (stepTo, Back comes back).
 src/stores/info.svelte.js              Whether the Info sheet is open («ⓘ Info», the list end).
-src/components/views/                  Calendar (the date picker: scroll-snap months, a day or the month's rows), MapView (full height, Leaflet on demand, pins, clusters).
+src/components/views/                  Calendar (the date picker: scroll-snap months, a day or the month's rows), MapView (full height, Leaflet on demand, pins, clusters), StepBack («‹ Zurück» after a sheet led there).
 src/components/sheet/                  The one sheet (Sheet.svelte + sheet.css): modal <dialog>, bottom sheet / centred dialog, ✕ · Esc · scrim · swipe · Back.
 src/components/sheet/VenueSheet.svelte A map pin's venue sheet: the venue (or the venues of one house) with its rows; a row opens the show sheet on top.
 src/stores/install.svelte.js           Install: when the sheet opens on its own (first plan, first show sheet closed; once per visit, again after 3 days), jahStore «install».
-src/stores/history.js                  Back button (sheets; never tabs or filters) and scroll restoration.
+src/stores/history.js                  Back button (sheets and the steps a sheet leads to another tab; never tabs or filters) and scroll restoration.
 src/stores/live.svelte.js              Live region: the copy buttons' feedback words (#feedback); the filter status is the result line's.
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
 src/lib/hash.js / text.js              … split by topic: hashes and the hash parser, text/date helpers.
@@ -231,7 +231,13 @@ open only – offline «Die Karte braucht Internet. Die Liste geht auch offline.
 to the filtered pins (max zoom 12) and shows one striped pin per venue (gold centre = festival, star = in Mein
 Plan); a pin opens the venue sheet with that venue's rows, a row the show sheet on top. «Auf der Karte
 zeigen» in a show sheet opens Karte on that venue, with its pin even when the filters leave the show out (a
-Kalender row under a Liste Wann, a Mein Plan card). Nothing jumps between tabs.
+Kalender row under a Liste Wann, a Mein Plan card). Nothing jumps between tabs. A sheet that leads to another
+tab – «Auf der Karte zeigen» to Karte, the Wann sheet's «Bestimmter Tag?» to Kalender – is a step, not a tab
+switch: Back (Android Back, the iPhone's edge swipe) or the «‹ Zurück zur Show» / «‹ Zurück» pill on that tab
+(the installed app's only way back) comes back to where the visitor was – the tab under the sheet, the same row
+at the same height, the calendar's month and day, that sheet open again –, the next Back closes the sheet and
+the one after leaves (`src/stores/history.js`, `views.stepTo`). A tab tap on the way is the visitor's own
+move: the pill goes.
 
 **Motion and performance** (`design/ui-revamp.md` §4): every duration is a token (`--t-1` … `--t-4`,
 `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top

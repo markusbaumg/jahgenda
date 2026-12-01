@@ -36,6 +36,7 @@
   // M4: the calendar and the map; S7: the tabs (src/stores/views.svelte.js); S10: a map pin's venue sheet.
   import Calendar from "./components/views/Calendar.svelte";
   import MapView from "./components/views/MapView.svelte";
+  import StepBack from "./components/views/StepBack.svelte";
   import VenueSheet from "./components/sheet/VenueSheet.svelte";
   import { views } from "./stores/views.svelte.js";
   // M6: the Back button and scroll restoration, live regions.
@@ -109,6 +110,8 @@
     tabindex="-1"
     hidden={agenda.loadState === "error" || (agenda.loadState === "ready" && !hasRows && !onPlan)}
   >
+    <!-- «‹ Zurück» on a tab a sheet led to («Auf der Karte zeigen», «Bestimmter Tag?»). -->
+    <StepBack />
     <!-- Only the active view keeps its rows: the calendar's rows reuse the row ids, and #id links must find
          the list row. -->
     <div id="list" hidden={views.current !== "list"}>

@@ -19,11 +19,22 @@
  *   nav.on("ownBack", () => …)                       after our own history.back() (popOverlay): a filter
  *                                                    picked while a Wann / Wo / Was sheet was open lived
  *                                                    on the entry just left – syncFilterHash()
+ *   nav.on("reopen", (reopen) => …)                  Back onto the entry a step left (below): open that
+ *                                                    sheet again
  * and call nav.pushOverlay(name) when an overlay opens, nav.popOverlay() when it closes by ×/Esc/outside
  * click and nav.replaceView(url) for a tab switch (the current entry rewritten, never a new one). There are no
  * jumps between tabs (S10): a calendar day's rows, a map pin's venue sheet and the show sheet all open where
  * they are. nav.whenSettled(fn) runs fn once our own history.back() has landed (at once when none is on its
  * way): a tab switch right after a sheet closed must rewrite the entry under the sheet, not the sheet's own.
+ *
+ * A sheet that leads to another tab – «Auf der Karte zeigen» (show sheet → Karte), «Bestimmter Tag?» (Wann →
+ * Kalender) – is a step, not a tab switch: nav.step(reopen, view, go). The sheet closes first (its entry goes);
+ * the entry under it then keeps `reopen` (plain data: which sheet, the show, where the rows were) and the scroll
+ * offset, and the tab gets an entry of its own on top, marked { step } – the tab bar's own switches still add
+ * none. Back from there (or nav.stepBack(), the app's «‹ Zurück») lands on the marked entry: its tab, its
+ * offset, and the "reopen" hooks open the sheet again, which pushes its entry anew – so the next Back closes
+ * it and the one after leaves, as before the step. The mark goes once it is used. (Without it Back on Karte
+ * left the site: on an iPhone there was no way back to the show.)
  *
  * An overlay without `stack` takes over the entry of an overlay that is open already (one entry for both).
  * A sheet stacks instead – nav.pushOverlay(name, { stack: true }), nav.popOverlay(name) – so Back closes
@@ -40,7 +51,7 @@
  * Plain JS (no runes): the window is injectable, so tests/history.test.mjs runs it in node. */
 
 export function createNav(win = typeof window === "undefined" ? null : window) {
-  const hooks = { view: [], foreign: [], settle: [], ownBack: [] };
+  const hooks = { view: [], foreign: [], settle: [], ownBack: [], reopen: [] };
   const overlays = new Map(); // name → { isOpen, close, keepOnOwnEntry }
   let viewOf = () => "list";
   let overlayEntry = false; // the current entry is one we pushed for an overlay
@@ -48,12 +59,14 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
   let waiting = []; // { name, stack }: pushes held back until our own back() has landed
   let settled = []; // functions waiting for our own back() to land (whenSettled)
   let fromHistory = false; // closing because the visitor went back, not by ×/Esc/outside click
+  let landing = null; // the state of the entry a Back of the visitor's is landing on, while it lands
   let savedScrollY = 0;
   let started = false;
   let scrollMemo = 0;
 
   const h = () => win.history;
   const state = (extra) => ({ jah: 1, view: viewOf(), ...extra });
+  const stepOf = (st) => (st && st.jah && st.step) || ""; // the sheet a step entry came from
 
   function rememberScroll() {
     const st = h().state;
@@ -82,6 +95,15 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
       return;
     }
     const st = e.state && e.state.jah ? e.state : null;
+    landing = st;
+    try {
+      land(st);
+    } finally {
+      landing = null;
+    }
+  }
+  // A Back (or Forward) of the visitor's onto entry `st` (null: one the page did not write).
+  function land(st) {
     fromHistory = true;
     let keep = false;
     try {
@@ -96,10 +118,24 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
     }
     overlayEntry = keep;
     if (st && st.view) for (const fn of hooks.view) fn(st.view);
+    if (st && st.reopen) reopen(st);
     // An entry without our state is a navigation the page did not make: a state hash is applied there; a
     // show or list link is left for the hashchange that follows instead of being written over.
     if (!st && hooks.foreign.some((fn) => fn() === true)) return;
     for (const fn of hooks.settle) fn();
+  }
+
+  // Back onto the entry a step left (nav.step): the mark goes – a Back onto this entry from the sheet's new
+  // entry only closes the sheet –, the offset comes back (the hooks may refine it), the sheet opens again.
+  function reopen(st) {
+    const cur = h().state;
+    if (cur && cur.reopen) {
+      const rest = { ...cur };
+      delete rest.reopen;
+      h().replaceState(rest, "");
+    }
+    if (Number.isFinite(st.sy)) win.scrollTo(0, st.sy);
+    for (const fn of hooks.reopen) fn(st.reopen);
   }
 
   function pushOverlay(name, { stack = false } = {}) {
@@ -124,6 +160,11 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
       const o = overlays.get(name);
       if (!o || o.isOpen()) pushOverlay(name, { stack });
     }
+  }
+
+  function whenSettled(fn) {
+    if (pendingBack > 0) settled.push(fn);
+    else fn();
   }
 
   return {
@@ -180,13 +221,40 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
       h().back();
     },
     /** Run `fn` once our own history.back() has landed – at once when none is on its way. */
-    whenSettled(fn) {
-      if (pendingBack > 0) settled.push(fn);
-      else fn();
+    whenSettled,
+    /** A sheet that leads to tab `view` (see above): once its own entry is gone, the entry under it keeps
+     * `reopen` and the scroll offset, the tab gets an entry of its own on top, and `go()` switches to it. */
+    step(reopen, view, go) {
+      whenSettled(() => {
+        const st = h().state;
+        // Manual on the entry Back comes back to: the page puts the rows back itself (see pushOverlay).
+        if ("scrollRestoration" in h()) h().scrollRestoration = "manual";
+        h().replaceState({ ...(st && st.jah ? st : state()), reopen, sy: Math.round(win.scrollY) }, "");
+        h().pushState({ jah: 1, view, step: reopen.sheet }, "");
+        overlayEntry = false;
+        go();
+      });
     },
-    /** A tab switch: the current entry rewritten with the new tab (url undefined = keep the address). */
+    /** The entry on screen is the one a step led to: the sheet it came from ("show", "when"), else "". */
+    get stepSheet() {
+      return stepOf(h().state);
+    },
+    /** True while a Back lands on the entry a step left (its tab comes back as it was left). */
+    get returning() {
+      return Boolean(landing && landing.reopen);
+    },
+    /** The app's own way back from a step (its «‹ Zurück»): Back, as the browser's. */
+    stepBack() {
+      whenSettled(() => {
+        if (stepOf(h().state)) h().back();
+      });
+    },
+    /** A tab switch: the current entry rewritten with the new tab (url undefined = keep the address). A step's
+     * mark stays while the tab does (Back rewrites the entry it lands on); another tab is the visitor's own. */
     replaceView(url) {
-      h().replaceState(state(), "", url);
+      const st = h().state;
+      const keep = st && st.jah && st.step && st.view === viewOf() ? { step: st.step } : {};
+      h().replaceState(state(keep), "", url);
     },
     /** After the first render: back to the rows the visitor was looking at – unless a show or list link
      * takes over. Returns true when it scrolled (the scroll is the page's, not the visitor's). */

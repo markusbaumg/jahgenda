@@ -119,6 +119,10 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   language switch (DE · FR · EN, #48) lives in the footer, discreet — browser language picks on the first visit, the
   choice is remembered; #55 turns Mischpult into the one owners' console (Status · Läufe · Aussortiert · Quellen ·
   Prompt · Genres), log.html/review.html become redirects.
+- **Back after a sheet's tab link (2026-12-01, Kusi on his iPhone: «after Auf der Karte zeigen I cannot go back»):**
+  a sheet that leads to another tab («Auf der Karte zeigen» → Karte, Wann «Bestimmter Tag?» → Kalender) is a step,
+  not a tab switch: Back / the «‹ Zurück» pill on that tab brings that sheet back over the tab, row and calendar day it
+  came from; the next Back closes it, the one after leaves. Tab-bar taps still never add a Back entry.
 - **Mischpult (owners' console, story #55):** `mischpult.html` is the second Vite entry (`src/mischpult/`) and the
   one tool for the owners: tabs Status (heartbeat + watchdog verdict), Läufe (the run log), Aussortiert (dropped
   candidates, deduped across runs, «Gehört rein»), Quellen & Venues, Prompt & Regeln, Genres — each by

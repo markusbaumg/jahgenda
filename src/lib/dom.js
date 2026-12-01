@@ -17,6 +17,7 @@ export const ID = {
   planTitle: "plan-title", // PlanTab.svelte – the heading «Mein Plan» (focus after the last card went)
   undo: "undo", // UndoToast.svelte
   tabbar: "tabbar", // TabBar.svelte – fixed at the bottom
+  stepBack: "step-back", // StepBack.svelte – «‹ Zurück» on a tab a sheet led to (the focus after the step)
 };
 
 export const CLASS = {
