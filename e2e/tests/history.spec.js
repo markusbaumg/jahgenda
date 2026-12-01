@@ -28,14 +28,16 @@ test("Back closes the Wo panel instead of leaving the page", async ({ page }) =>
   await expect(page).toHaveURL("about:blank");
 });
 
-test("a calendar pill opens the show sheet over the calendar; Back closes it and the calendar stays", async ({
+// There are no jumps between tabs (S10): a row under the calendar opens the show sheet where it is, over the
+// calendar, and Back closes only that sheet – the calendar keeps its month and the picked day.
+test("a row under the calendar opens the show sheet over it; Back closes the sheet, the picked day stays", async ({
   page,
-  isMobile,
 }) => {
-  test.skip(isMobile, "the phone grid shows dots and lists the day below");
   await tab(page, "calendar").click();
-  await expect(page.locator("#calendar")).toBeVisible();
-  await page.locator("#calendar .cal-cell.today .pill").click();
+  const today = page.locator("#calendar .cal-cell.today");
+  await today.click();
+  await expect(today).toHaveAttribute("aria-pressed", "true");
+  await page.locator("#calendar .cal-day .show .row").first().click();
   await expect(showSheet(page)).toBeVisible();
   await expect(showSheet(page)).toHaveAccessibleName("Roots Night");
   await expect
@@ -45,8 +47,49 @@ test("a calendar pill opens the show sheet over the calendar; Back closes it and
   await expect(showSheet(page)).toBeHidden();
   await expect(page.locator("#calendar")).toBeVisible();
   await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
+  await expect(today).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("#calendar .cal-day .show .row").first()).toBeFocused();
   await expect(page).toHaveURL(/#view=calendar$/); // the tab travels in the hash, like the filters
   // Neither the tab nor the sheet left an entry behind: one more Back leaves.
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
+});
+
+// On Karte a pin's venue sheet and a show sheet on top of it are two sheets: Back closes the top one, then
+// the other; the map stays, and the next Back leaves. (Leaflet comes from the net.)
+test("Karte: Back closes the show sheet, then the venue sheet; the map stays", async ({ page }) => {
+  await page.evaluate(() => location.replace("#q=Dachstock&view=map")); // in place of the list's entry
+  await page.reload();
+  await expect(page.locator("#map.leaflet-container")).toBeVisible({ timeout: 20_000 });
+  await page.locator("#map .pin-icon").click();
+  const venue = page.locator("dialog.sheet-venue");
+  await expect(venue).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (history.state && history.state.overlay) || ""))
+    .toMatch(/^sheet:/);
+  const own = await page.evaluate(() => history.state.overlay);
+  await venue.locator(".show .row").first().click();
+  await expect(showSheet(page)).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (history.state && history.state.overlay) || "")).not.toBe(own);
+  await page.goBack();
+  await expect(showSheet(page)).toBeHidden();
+  await expect(venue).toBeVisible();
+  await page.goBack();
+  await expect(venue).toBeHidden();
+  await expect(page.locator("#map-view")).toBeVisible();
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await onSite(page);
+  await page.goBack();
+  await expect(page).toHaveURL("about:blank");
+});
+
+// «Auf der Karte zeigen» closes the show sheet (its entry goes) and switches the tab (which adds none).
+test("«Auf der Karte zeigen» leaves no Back step behind", async ({ page }) => {
+  const sheet = await openShow(page, 0);
+  await sheet.locator('[data-act="map"]').click();
+  await expect(sheet).toBeHidden();
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/#view=map$/);
   await page.goBack();
   await expect(page).toHaveURL("about:blank");
 });

@@ -68,7 +68,7 @@ src/components/Toast.svelte            The note toast («In deinem Plan ✓ …�
 src/components/Status.svelte           Loading skeleton, error state with retry, empty states.
 src/components/ListEnd.svelte          The list end: «Das sind alle {n} Shows.», «Über Jahgenda · Kontakt ›» (opens the Info sheet), the stamp line.
 src/components/info/InfoSheet.svelte   The Info sheet: install card or «Du nutzt die App ✓», «Über Jahgenda», feed links, contact mail, language switch, stamp.
-src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (Info sheet and Kalender; one canton's feed there).
+src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (the Info sheet).
 src/components/festival/               The festival line-up in the show sheet (by day, «Tag offen», «Line-up folgt») and the card styles.
 src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list, the stamp; the quiet reload after 1 h.
 src/stores/filters.svelte.js           Filter UI state: open panel, the tab (#view=), Wann range, active-filter pills, the URL hash.
@@ -81,12 +81,13 @@ src/components/mine/                   The undo toast after «Entfernen» (UndoT
 src/stores/showsheet.svelte.js         The show sheet's state: which show is open; closing it is an install trigger.
 src/components/sheet/ShowSheet.svelte  The show sheet: date line, title, venue, acts / line-up, Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», «Teilen», footnote.
 src/stores/toast.svelte.js             The note toast's text (at least 6 s, paused while hovered or focused).
-src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), calendar month/day; a calendar pill or map popup opens the show sheet.
+src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), <html data-tab>, Kalender's shows (no Wann), the venue sheet, «Auf der Karte zeigen».
 src/stores/info.svelte.js              Whether the Info sheet is open («ⓘ Info», the list end).
-src/components/views/                  Calendar (month grid, day list), MapView (Leaflet on demand, pins, clusters).
+src/components/views/                  Calendar (the date picker: scroll-snap months, a day or the month's rows), MapView (full height, Leaflet on demand, pins, clusters).
 src/components/sheet/                  The one sheet (Sheet.svelte + sheet.css): modal <dialog>, bottom sheet / centred dialog, ✕ · Esc · scrim · swipe · Back.
+src/components/sheet/VenueSheet.svelte A map pin's venue sheet: the venue (or the venues of one house) with its rows; a row opens the show sheet on top.
 src/stores/install.svelte.js           Install: when the sheet opens on its own (first plan, first show sheet closed; once per visit, again after 3 days), jahStore «install».
-src/stores/history.js                  Back button (sheets, panels, calendar/map jumps; never tabs or filters) and scroll restoration.
+src/stores/history.js                  Back button (sheets, panels; never tabs or filters) and scroll restoration.
 src/stores/live.svelte.js              Live regions: the results line (#results-live) and the copy buttons' feedback words (#feedback).
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
 src/lib/hash.js / text.js              … split by topic: hashes and the hash parser, text/date helpers.
@@ -209,13 +210,18 @@ The filtered shows are available as the tabs **Liste**, **Karte** and **Kalender
 tab bar at the bottom, always on screen; the app always opens on Liste, a tab is only kept in the hash
 `#view=map|calendar|plan` and never adds a Back entry; tapping the active tab scrolls to the top). About,
 the calendar feeds, the contact address and the language switch sit in the Info sheet («ⓘ Info» in the header,
-«Über Jahgenda · Kontakt ›» at the list end). The calendar is a month grid (Mo–So, ‹ ›
-and "Heute", the month in the display face on the tricolor rule, today with a gold ring) with one pill per
-show (genre colour, «★» and green for «Ich gehe»); on the phone it becomes a compact grid with dots and the
-list of the tapped day below. The map (rounded frame) loads Leaflet 1.9.4 and OpenStreetMap tiles on first
-open only – offline it says «Karte braucht Netz» and points to the list – shows one striped pin per venue
-(popup with the shows there; gold centre = festival, star = «Ich gehe») and shows without coordinates
-below under "Ohne Standort". A tap on a show in the calendar or the map jumps to its row in the list.
+«Über Jahgenda · Kontakt ›» at the list end). **Kalender** is a date picker (PLAN §5.5, story S10): a Mo–So
+grid of 44 px days per month – a gold dot on a day with shows, Sa / So in red, a ring on today, past days muted
+and not focusable – with the months side by side in a horizontal scroll-snap track (the swipe is the
+browser's own; ‹ › and ←/→ too). It opens on the month of the next show; Search, Wo and Was apply, Wann does
+not (a Wann set on Liste is ignored there and still set back on Liste). Under the grid: the stale / offline
+line, then the month's rows, or a tapped day's («Sa 12. Dez. · 5 Shows · ✕ Ganzer Monat»); an empty month
+says so and offers the next show. **Karte** has no header: the map fills the room between the filter line
+and the tab bar, so the page never scrolls under it. It loads Leaflet 1.9.4 and OpenStreetMap tiles on first
+open only – offline «Die Karte braucht Internet. Die Liste geht auch offline.» with [Zur Liste] –, is fitted
+to the filtered pins (max zoom 12) and shows one striped pin per venue (gold centre = festival, star = in Mein
+Plan); a pin opens the venue sheet with that venue's rows, a row the show sheet on top. «Auf der Karte
+zeigen» in a show sheet opens Karte on that venue. Nothing jumps between tabs.
 
 **Motion and performance** (`design/ui-revamp.md` §4): every duration is a token (`--t-1` … `--t-4`,
 `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top

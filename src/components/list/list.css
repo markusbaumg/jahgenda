@@ -1,7 +1,7 @@
 /* The list (ShowList, DayGroup, Row – PLAN §3.1 A, story S8): the month divider, the sticky day strips,
  * rows as plain text with one tap target, the past-shows foot. The festival card is festival.css, the
- * show sheet sheet.css. DayGroup also draws the calendar's day and the map's «Ohne Standort» list: there
- * the rows sit in the column (--row-x 12 px); in the list they bleed to the screen edge like the mock. */
+ * show sheet sheet.css. DayGroup also draws the rows under the calendar and in a map pin's venue sheet:
+ * there the rows sit in the column (--row-x 12 px); in the list they bleed to the screen edge like the mock. */
 
 /* Stale or offline data (src/lib/stamp.js, A15): one muted line above the first month – «Zuletzt
  * aktualisiert am 26. Nov. – …» or «Offline – Stand vom Do 26. Nov.». */
@@ -303,7 +303,7 @@
 .list-foot .arrow {
   color: var(--muted);
 }
-/* A tap on a row of a hidden view (the calendar's day list) must never widen the layout viewport. */
+/* A tap on a row of a hidden view (the rows under the calendar) must never widen the layout viewport. */
 .cal-day {
   overflow-x: clip;
 }

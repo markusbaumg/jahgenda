@@ -1,8 +1,7 @@
 /* History and scroll restoration (story #33, M6; was the «History» section of app.js).
  *
- * The Back button (or swipe) closes an open sheet or Wo/Wann panel and returns from a calendar/map → list
- * jump, instead of leaving the site – the reflex on phones. Overlays push one entry each; tabs and filters
- * never do (PLAN §5.5: they live in the hash, written with replaceState – the installed iPhone app has no
+ * The Back button (or swipe) closes an open sheet or Wo/Wann panel instead of leaving the site – the
+ * reflex on phones. Overlays push one entry each; tabs and filters never do (PLAN §5.5: they live in the hash, written with replaceState – the installed iPhone app has no
  * Back button, and a tab must never need one).
  *
  * Every entry the page writes carries { jah: 1, view, overlay?, sy? }. The areas plug in:
@@ -12,8 +11,7 @@
  *   nav.registerOverlay("sheet:…", { isOpen, close, keepOnOwnEntry: true })
  *                                                    a sheet: stays open when the entry landed on is its
  *                                                    own (a sheet opened over it was the one to close)
- *   nav.on("view", (view) => …)                      an entry of ours with another tab (the one under a
- *                                                    calendar / map jump): switch to it
+ *   nav.on("view", (view) => …)                      an entry of ours with another tab: switch to it
  *   nav.on("foreign", () => stop?)                   an entry the page did not write (a URL typed, a link
  *                                                    tapped in this tab): apply a state hash; return true
  *                                                    when a show or list link is left to the hashchange
@@ -22,8 +20,10 @@
  *                                                    picked while the panel was open lived on the entry
  *                                                    just left – syncFilterHash()
  * and call nav.pushOverlay(name) when an overlay opens, nav.popOverlay() when it closes by ×/Esc/outside
- * click, nav.replaceView(url) for a tab switch (the current entry rewritten, never a new one) and
- * nav.pushJump(url) for a calendar pill or map popup that jumps to a row in the list.
+ * click and nav.replaceView(url) for a tab switch (the current entry rewritten, never a new one). There are no
+ * jumps between tabs (S10): a calendar day's rows, a map pin's venue sheet and the show sheet all open where
+ * they are. nav.whenSettled(fn) runs fn once our own history.back() has landed (at once when none is on its
+ * way): a tab switch right after a sheet closed must rewrite the entry under the sheet, not the sheet's own.
  *
  * A panel takes over the entry of an overlay that is open already (one entry for both). A sheet stacks
  * instead – nav.pushOverlay(name, { stack: true }), nav.popOverlay(name) – so Back closes only the top
@@ -47,6 +47,7 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
   let overlayEntry = false; // the current entry is one we pushed for an overlay
   let pendingBack = 0; // history.back() calls of our own: their popstate must not close what opened since
   let waiting = []; // { name, stack }: pushes held back until our own back() has landed
+  let settled = []; // functions waiting for our own back() to land (whenSettled)
   let fromHistory = false; // closing because the visitor went back, not by ×/Esc/outside click
   let savedScrollY = 0;
   let started = false;
@@ -73,7 +74,12 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
       const under = e.state && e.state.jah && e.state.overlay && overlays.get(e.state.overlay);
       overlayEntry = Boolean(under && under.isOpen());
       for (const fn of hooks.ownBack) fn();
-      if (!pendingBack) flushWaiting();
+      if (!pendingBack) {
+        flushWaiting();
+        const due = settled;
+        settled = [];
+        for (const fn of due) fn();
+      }
       return;
     }
     const st = e.state && e.state.jah ? e.state : null;
@@ -169,13 +175,14 @@ export function createNav(win = typeof window === "undefined" ? null : window) {
       pendingBack++;
       h().back();
     },
+    /** Run `fn` once our own history.back() has landed – at once when none is on its way. */
+    whenSettled(fn) {
+      if (pendingBack > 0) settled.push(fn);
+      else fn();
+    },
     /** A tab switch: the current entry rewritten with the new tab (url undefined = keep the address). */
     replaceView(url) {
       h().replaceState(state(), "", url);
-    },
-    /** A calendar pill or map popup jumps to a row in the list: Back returns to the calendar or the map. */
-    pushJump(url) {
-      h().pushState(state({ view: "list" }), "", url);
     },
     /** After the first render: back to the rows the visitor was looking at – unless a show or list link
      * takes over. Returns true when it scrolled (the scroll is the page's, not the visitor's). */

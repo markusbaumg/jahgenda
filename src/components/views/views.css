@@ -1,20 +1,29 @@
-/* Kalender and Karte (src/components/views/): the calendar grid, the map frame, Leaflet's controls and popups,
- * the pins, clusters and legends. Rules that mix these with other parts of the page (touch hit areas, forced
- * colours) live in src/styles/motion.css. Imported in its place by src/styles/index.css. */
-/* Kalender: month grid, Monday first */
-.calendar {
-  margin-top: 18px;
+/* Kalender and Karte (src/components/views/, PLAN §5.5, story S10): the date picker, the full-height map,
+ * Leaflet's controls, the pins and clusters, and the venue sheet's rows. Rules that mix these with other parts
+ * of the page (touch feedback, forced colours) live in src/styles/motion.css. Imported in its place by
+ * src/styles/index.css. The tab on screen is <html data-tab="…"> (src/stores/views.svelte.js). */
+
+/* --- Kalender: a date picker that filters the rows below it ------------------------------------------- */
+/* No Wann here: the grid is the «when» (a Wann set on Liste is ignored on this tab, views.calShows). */
+[data-tab="calendar"] #toggle-when {
+  display: none;
 }
+.calendar {
+  margin-top: var(--s-4);
+}
+/* ‹ DEZEMBER 2026 › on the tricolour rule. */
 .cal-head {
   display: flex;
   align-items: center;
-  gap: 6px;
-  margin-bottom: var(--s-3);
+  justify-content: space-between;
+  gap: var(--s-2);
   padding-bottom: var(--s-1);
 }
 .cal-title {
-  margin: 0 4px;
+  flex: 1 1 auto;
   min-width: 0;
+  margin: 0;
+  text-align: center;
   font-family: var(--font-display);
   font-size: var(--fs-d1);
   font-weight: 400;
@@ -24,225 +33,229 @@
   text-transform: uppercase;
   color: var(--gold-text);
 }
+.cal-title:focus {
+  outline: none;
+}
 .cal-nav {
-  width: 32px;
-  height: 32px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0 0 2px;
   border-radius: 50%;
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text);
-  font-size: 1.3rem;
+  font: inherit;
+  font-size: 1.5rem;
   line-height: 1;
-  padding: 0 0 2px;
   cursor: pointer;
 }
+.cal-nav[disabled] {
+  opacity: 0.35;
+  cursor: default;
+}
 @media (hover: hover) {
-  .cal-nav:hover {
+  .cal-nav:not([disabled]):hover {
     color: var(--gold);
     border-color: var(--gold);
   }
 }
-.cal-today {
-  margin-left: auto;
-  font-size: 0.85rem;
+/* Touch screens: a press gives short feedback instead (no hover state can stick after a tap). */
+@media (hover: none) {
+  .cal-nav:not([disabled]):active {
+    border-color: var(--gold);
+  }
 }
-.cal-grid {
+/* MO DI MI DO FR SA SO, Sa / So in red. */
+.cal-dows,
+.cal-month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 1px;
-  background: var(--line-soft);
-  border: 1px solid var(--line);
-  border-radius: var(--r-2);
-  overflow: hidden;
+  gap: 2px;
+}
+.cal-dows {
+  margin: var(--s-3) 0 var(--s-1);
 }
 .cal-dow {
-  background: var(--bg);
-  padding: 6px 4px;
   text-align: center;
-  font-size: 0.7rem;
+  font-size: var(--fs-0);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
-.cal-dow:nth-child(n + 5) {
+.cal-dow.we {
   color: var(--red-text);
 }
+/* The months side by side, one per screen width: the swipe is native scroll-snap (momentum on the iPhone,
+ * a trackpad swipe on a desktop); a swipe never runs on into the page or the browser's back gesture. */
+.cal-track {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.cal-track::-webkit-scrollbar {
+  display: none;
+}
+.cal-month {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* A day: 44 px at least, its number, one gold dot when it has shows; a ring on today, gold fill when picked. */
 .cal-cell {
+  position: relative;
   display: flex;
   flex-direction: column;
+  align-items: center;
+  justify-content: center;
   gap: 3px;
   min-width: 0;
-  min-height: 92px;
-  padding: 4px;
-  background: var(--surface);
-}
-.cal-cell.other {
-  background: var(--bg);
-}
-.cal-cell.other .cal-num {
-  opacity: 0.6; /* 0.35 fell to 2:1 */
-}
-.cal-num {
-  align-self: flex-start;
-  width: 26px;
-  height: 26px;
-  padding: 0;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 4px 0;
   font: inherit;
-  font-size: 0.85rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
   color: var(--text);
   background: none;
   border: 0;
-  border-radius: 50%;
+  border-radius: var(--r-2);
+}
+button.cal-cell {
   cursor: pointer;
 }
-.cal-cell.past .cal-num {
-  color: var(--muted);
+.cal-num {
+  font-size: var(--fs-4);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
-.cal-cell.weekend:not(.past) .cal-num {
+.cal-cell.weekend {
   color: var(--red-text);
 }
-.cal-cell.today {
-  box-shadow: inset 0 0 0 2px var(--gold); /* the gold ring marks today */
-}
-.cal-cell.today .cal-num {
-  color: var(--gold-text);
-}
-/* «Ich gehe» (§3.11): the pill carries a star and the green role; a dot gets a cream ring. */
-.cal-pills .pill.going {
-  --pill: var(--green-text);
-}
-.cal-dots i.going {
-  box-shadow: 0 0 0 1.5px var(--text);
-}
-.cal-dots {
-  display: none;
-}
-.cal-pills {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-.pill {
-  display: block;
-  width: 100%;
-  font: inherit;
-  font-size: var(--fs-0);
-  font-weight: 700;
-  text-align: left;
-  color: var(--text);
-  background: rgba(255, 255, 255, 0.07);
-  background: color-mix(in srgb, var(--pill) 22%, transparent);
-  border: 0;
-  border-left: 3px solid var(--pill);
-  border-radius: 3px;
-  padding: 2px 5px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-@media (hover: hover) {
-  .pill:hover {
-    background: rgba(255, 255, 255, 0.14);
-    background: color-mix(in srgb, var(--pill) 42%, transparent);
-  }
-}
-.cal-cell.past .pill {
-  opacity: 0.5;
-}
-.cal-day {
-  display: none;
-}
-.cal-empty {
-  margin: 12px 0 0;
+/* Past days and the neighbouring months' days: muted (still 4.5:1 – no opacity on top), not focusable (no
+ * button). */
+.cal-cell.past,
+.cal-cell.other {
   color: var(--muted);
 }
-.cal-legend {
-  font-size: var(--fs-1);
+.cal-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--gold);
 }
-@media (max-width: 600px) {
-  /* Compact calendar: one square per day with dots, the selected day's shows below.
-     The whole cell is the tap target (Calendar.svelte), not only the number. */
-  .cal-cell {
-    aspect-ratio: 1;
-    min-height: 0;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: 2px;
-    cursor: pointer;
-  }
-  .cal-cell .cal-num {
-    align-self: center;
-    width: 32px;
-    height: 32px;
-  }
-  /* Head row: ‹ Monat › Heute on one line, "Abonnieren" wraps underneath (right-aligned) on narrow phones. */
-  .cal-head {
-    flex-wrap: wrap;
-  }
-  .cal-nav {
-    flex: none;
-    width: var(--tap); /* a finger-sized target on the phone (§5) */
-    height: var(--tap);
-  }
-  .cal-title {
-    white-space: nowrap;
-  }
-  .cal-today {
-    padding: 10px 8px;
-  }
-  .cal-pills {
-    display: none;
-  }
-  .cal-dots {
-    display: flex;
-    gap: 2px;
-    height: 6px;
-  }
-  .cal-dots i {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-  }
-  .cal-cell.selected {
+/* A day without a dot keeps its number on the same line as its neighbours. */
+.cal-cell:not(.has) .cal-num {
+  margin-bottom: 9px;
+}
+.cal-cell.today {
+  box-shadow: inset 0 0 0 2px var(--gold);
+}
+.cal-cell[aria-pressed="true"] {
+  color: var(--on-gold);
+  background: var(--gold);
+}
+.cal-cell[aria-pressed="true"] .cal-dot {
+  background: var(--on-gold);
+}
+.cal-cell[aria-pressed="true"].today {
+  box-shadow:
+    inset 0 0 0 2px var(--gold),
+    inset 0 0 0 4px var(--on-gold);
+}
+@media (hover: hover) {
+  button.cal-cell:not([aria-pressed="true"]):hover {
     background: var(--surface-2);
-    box-shadow: inset 0 0 0 2px var(--text);
   }
-  .cal-cell.selected.today {
-    box-shadow:
-      inset 0 0 0 2px var(--text),
-      inset 0 0 0 4px var(--gold);
+}
+/* The rows under the grid: the stale / offline line, the scope line, the day groups. A tap on a row must
+ * never widen the layout viewport (list.css .cal-day). */
+.calendar .stamp-note {
+  margin: var(--s-4) 0 0;
+  font-size: var(--fs-2);
+  line-height: 1.4;
+  color: var(--muted);
+}
+.cal-scope {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--s-2);
+  min-height: var(--tap);
+  margin: var(--s-3) 0 0;
+  font-size: var(--fs-3);
+  font-weight: 700;
+  color: var(--text);
+}
+.cal-whole,
+.cal-next-show {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  margin: 0;
+  padding: 0 4px;
+  font: inherit;
+  font-weight: 700;
+  color: var(--gold-text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .cal-whole:hover,
+  .cal-next-show:hover {
+    text-decoration: underline;
   }
-  .cal-day {
-    display: block;
-  }
+}
+/* The same anatomy as on Liste: the rows reach the screen edge. */
+.cal-day .day {
+  --row-x: var(--gutter);
+  margin: 0 calc(-1 * var(--gutter));
 }
 
-/* Karte: Leaflet in the site's colours; the tiles are dimmed with a filter. */
-.map-view {
-  margin-top: 18px;
+/* --- Karte: the map from the filter line down to the tab bar ------------------------------------------ */
+/* No header, no list end on this tab (PLAN §3.1 I): the page is exactly one screen high and never scrolls
+ * under the map, so a one-finger drag can't trap you. The filter line sits at the top (its own padding
+ * covers an installed app's status bar), the tab bar at the bottom is always the way out. */
+[data-tab="map"] .head,
+[data-tab="map"] .stripe,
+[data-tab="map"] #foot {
+  display: none;
+}
+[data-tab="map"] main.wrap {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - var(--dock));
+  min-height: calc(100dvh - var(--dock));
+}
+[data-tab="map"] #views:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.map-view:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 .map {
-  /* Never taller than what fits under the bar (dvh: the real viewport on iOS, vh as the fallback). */
-  height: min(70vh, calc(100vh - var(--bar-h, 64px) - 24px - var(--dock)));
-  height: min(70vh, calc(100dvh - var(--bar-h, 64px) - 24px - var(--dock))); /* above the tab bar */
-  min-height: 320px;
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 240px; /* a phone held sideways: the page may scroll a little rather than lose the map */
+  margin-bottom: var(--s-2);
   border: 1px solid var(--line);
   border-radius: var(--r-3);
   overflow: hidden;
-  background: var(--surface);
+  background: #0d0b09;
   z-index: 0; /* keep Leaflet's panes below the sticky filter bar */
-}
-/* Low landscape phones: a smaller floor, so the map still fits under the bar (vanilla order: after .map). */
-@media (max-height: 500px) {
-  .map {
-    min-height: 240px;
-  }
 }
 .map:not(.leaflet-container) {
   display: grid;
@@ -254,18 +267,21 @@
   color: var(--muted);
   text-align: center;
 }
-/* Offline: «Karte braucht Netz» in the frame, with the way to the list (no Leaflet is fetched). */
-.map-note.offline strong {
-  display: block;
-  margin-bottom: var(--s-1);
+/* Offline: «Die Karte braucht Internet. Die Liste geht auch offline.» and [Zur Liste]. */
+.map-note.offline p {
+  margin: 0 0 var(--s-4);
   color: var(--text);
 }
 .map-tiles {
   filter: brightness(0.75) contrast(1.1) saturate(0.8);
 }
+/* Dark map from the free OSM tiles: invert + desaturate (no third-party tile service, no API key). */
+.map .leaflet-tile-pane {
+  filter: invert(100%) hue-rotate(180deg) brightness(0.78) contrast(0.92) saturate(0.3);
+}
 .map-view .leaflet-container {
   font: inherit;
-  background: var(--surface);
+  background: #0d0b09;
 }
 .map-view .leaflet-container .leaflet-control-attribution {
   background: rgba(20, 17, 14, 0.85);
@@ -288,60 +304,27 @@
 .map-view .leaflet-container .leaflet-bar a.leaflet-disabled {
   color: var(--line);
 }
-.map-view .leaflet-popup-content-wrapper,
-.map-view .leaflet-popup-tip {
-  background: var(--surface);
-  color: var(--text);
-  box-shadow: 0 3px 14px rgba(0, 0, 0, 0.6);
-}
-.map-view .leaflet-popup-content {
-  margin: 10px 14px;
-  font-size: 0.9rem;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-.map-view .leaflet-popup-content-wrapper {
-  max-width: calc(100vw - 80px);
-}
-.map-view .leaflet-container a.leaflet-popup-close-button {
-  color: var(--muted);
-}
-/* The × is a thumb-sized target hanging over the wrapper's corner; the venue line keeps clear of it. */
-.map-view .leaflet-container a.leaflet-popup-close-button {
-  top: -2px;
-  right: -2px;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  font-size: 26px;
-  line-height: 40px;
-  text-align: center;
-}
-.map-view .leaflet-popup-content > strong:first-child {
-  display: inline-block;
-  max-width: calc(100% - 26px);
-}
-/* Several venues in one house share a pin: the popup lists them one after the other. */
-.map-view .popup-venue {
-  margin: 8px 0 0;
-}
-/* Touch screens: finger-sized zoom buttons, and a map that fits a phone held sideways. */
+/* Touch screens: finger-sized zoom buttons. */
 @media (hover: none) {
   .map-view .leaflet-touch .leaflet-bar a {
     width: 44px;
     height: 44px;
     line-height: 44px;
   }
-  /* The shows in a popup are rows a thumb can tell apart (44 px, a hairline between them). */
-  .map-view .leaflet-container .popup-shows li + li {
-    border-top: 1px solid var(--line-soft);
-  }
-  .map-view .leaflet-container .popup-shows a {
-    display: block;
-    min-height: 44px;
-    padding: 11px 0;
-    box-sizing: border-box;
-  }
+}
+/* While the first tiles are on their way the frame says so (the pins float on a plain square until then). */
+.map.tiles-pending::after {
+  content: attr(data-loading); /* t("map.loading"), in the page language */
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  z-index: 500;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 17, 14, 0.8);
+  color: var(--muted);
+  font-size: var(--fs-1);
+  pointer-events: none;
 }
 /* Several pins on one spot (the start view of a portrait phone): one cluster badge, a tap zooms in. */
 .cluster-icon {
@@ -369,73 +352,17 @@
   font-weight: 800;
   line-height: 1;
 }
-.cluster-icon:focus-visible {
+.cluster-icon:focus-visible,
+.pin-icon:focus-visible {
   outline: 2px solid var(--gold);
   outline-offset: 2px;
   border-radius: 50%;
-}
-/* While the first tiles are on their way the frame says so (the pins float on a plain square until then). */
-.map.tiles-pending::after {
-  content: attr(data-loading); /* t("map.loading"), in the page language */
-  position: absolute;
-  left: 12px;
-  bottom: 12px;
-  z-index: 500;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: rgba(20, 17, 14, 0.8);
-  color: var(--muted);
-  font-size: var(--fs-1);
-  pointer-events: none;
-}
-
-.popup-shows {
-  list-style: none;
-  margin: 6px 0 0;
-  padding: 0;
-}
-.map-view .leaflet-container .popup-shows a {
-  color: var(--text);
-  text-decoration: none;
-}
-@media (hover: hover) {
-  .map-view .leaflet-container .popup-shows a:hover {
-    color: var(--gold);
-    text-decoration: underline;
-  }
-}
-.popup-shows time {
-  margin-right: 4px;
-  color: var(--gold);
-  font-variant-numeric: tabular-nums;
-}
-
-/* Map: tiles toned down to sit on the dark page; legend under the map. */
-/* Dark map from the free OSM tiles: invert + desaturate (no third-party tile service, no API key). */
-.map .leaflet-tile-pane {
-  filter: invert(100%) hue-rotate(180deg) brightness(0.78) contrast(0.92) saturate(0.3);
-}
-.map {
-  background: #0d0b09;
-}
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px 14px;
-  margin: 10px 0 0;
-  color: var(--muted);
-  font-size: var(--fs-1);
-}
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  white-space: nowrap; /* icon and label wrap together, never apart */
 }
 /* Pin markers (Leaflet divIcon): SVG pin plus a small count badge. */
 .pin-icon {
   background: none;
   border: 0;
+  cursor: pointer;
 }
 .pin-icon svg {
   display: block;
@@ -458,84 +385,33 @@
   border: 2px solid #14110e;
 }
 
-/* Legend: the same striped pins as on the map (SVG from pinSvg), a mini cluster badge, the blue dot. */
-.pin-mini {
-  display: inline-flex;
-  margin-right: 5px;
-  vertical-align: -4px;
-}
-.pin-mini svg {
-  display: block;
-}
-.cluster-mini {
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 5px;
-  border-radius: 50%;
-  background: #14110e;
-  border: 2px solid var(--gold);
-  box-shadow: 0 0 0 1px #14110e;
-}
-
-/* «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» under the grid (SubscribeLinks.svelte). */
-.cal-subscribe {
-  margin: 10px 0 0;
-  font-size: var(--fs-2);
-  line-height: 1.8;
-  color: var(--muted);
-}
-.cal-subscribe a,
-.cal-subscribe .linkish {
-  display: inline-block;
-  padding: 8px 4px;
-  margin: -8px -4px;
-}
-
-/* Calendar: arrows stop at the first/last month with shows; empty month note; dot legend. */
-.cal-nav[disabled] {
-  opacity: 0.35;
-  cursor: default;
-}
-.cal-month-empty {
-  margin: 10px 0 0;
-}
-.cal-month-empty a {
-  color: var(--gold);
-}
-.cal-legend {
+/* --- The venue sheet (VenueSheet.svelte): town, crest and count over the venue, then its rows ---------- */
+.venue-where {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
-  margin: 8px 0 0;
-  font-size: 0.75rem;
+  align-items: center;
+  gap: 0 6px;
+  margin: 0 0 4px;
+  font-size: var(--fs-2);
+  font-weight: 750;
+  letter-spacing: var(--track-caps);
+  line-height: 1.3;
+  text-transform: uppercase;
   color: var(--muted);
 }
-.cal-legend i {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 6px;
-  border-radius: 50%;
-  vertical-align: 0;
-}
-/* Desktop pills were cut to ~10 characters in a 103 px cell: two lines instead of an ellipsis. */
-@media (min-width: 768px) {
-  .pill {
-    white-space: normal;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-height: 1.25;
-  }
+.venue-rows .day {
+  --row-x: var(--s-4);
+  margin: 0 calc(-1 * var(--s-4));
 }
 
-/* Touch: «Heute» gets the 44 px hit band (after the phone layout above, as in the former single stylesheet). */
-@media (hover: none) {
-  .cal-today {
-    display: inline-flex;
-    align-items: center;
-    min-height: var(--tap);
-    padding: 0 8px;
+/* Forced colours (Windows high contrast): box-shadows and fills go, so today and the picked day get a line. */
+@media (forced-colors: active) {
+  .cal-cell.today {
+    outline: 1px solid;
+    outline-offset: -2px;
+  }
+  .cal-cell[aria-pressed="true"] {
+    outline: 3px solid;
+    outline-offset: -3px;
   }
 }

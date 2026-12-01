@@ -114,7 +114,9 @@ const hitSpan = (locator) =>
 // A sub-pixel box (339.6 px) loses up to half a pixel at each edge in elementFromPoint: 43 is a full 44.
 const HIT = 43;
 
-test("chips, panel ×, the tabs and calendar «Heute» have a 44 px hit span on touch", async ({ page }) => {
+test("chips, panel ×, the tabs and the calendar's › and days have a 44 px hit span on touch", async ({
+  page,
+}) => {
   expect(await hitSpan(page.locator("#genres .chip").nth(1))).toBeGreaterThanOrEqual(HIT);
   // The row's scroll arrow is a 28 px disc over the last chip: on touch its hit box is 44 × 44.
   const arrow = page.locator(".scroll-btn.right");
@@ -147,5 +149,7 @@ test("chips, panel ×, the tabs and calendar «Heute» have a 44 px hit span on 
   expect(await hitSpan(page.locator('#when-panel [data-quick="today"]'))).toBeGreaterThanOrEqual(HIT);
   await page.keyboard.press("Escape");
   await tab(page, "calendar").click();
-  expect(await hitSpan(page.locator(".cal-today"))).toBeGreaterThanOrEqual(HIT);
+  expect(await hitSpan(page.locator('#calendar [data-cal="1"]'))).toBeGreaterThanOrEqual(HIT);
+  const today = page.locator("#calendar .cal-month:not([inert]) .cal-cell.today");
+  expect(await hitSpan(today)).toBeGreaterThanOrEqual(HIT);
 });

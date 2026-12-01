@@ -58,7 +58,7 @@ test("with the position granted, navigator.geolocation is never called", async (
   await page.locator("#where-panel .panel-close").click();
   await expect(page.locator("#where-panel")).toBeHidden();
 
-  // The calendar and the map: no position either, and no «you are here» pin or legend entry.
+  // The calendar and the map: no position either, and no «you are here» pin.
   await tab(page, "calendar").click();
   await expect(page.locator("#calendar")).toBeVisible();
   await tab(page, "map").click();
@@ -68,7 +68,6 @@ test("with the position granted, navigator.geolocation is never called", async (
     timeout: 20_000,
   });
   await expect(page.locator("#map .you-icon")).toHaveCount(0);
-  await expect(page.locator("#map-rest .pin-mini.you")).toHaveCount(0);
   expect(await geoCalls(page)).toEqual([]);
 });
 
