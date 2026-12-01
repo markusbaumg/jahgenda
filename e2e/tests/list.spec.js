@@ -220,6 +220,10 @@ test.describe("with fixture data", () => {
     await page.evaluate(() => window.scrollTo(0, 300));
     await page.waitForTimeout(600);
     await page.goto("/log.html");
+    // log.html replaces itself with the Mischpult: Back only once that page is in (WebKit cancels a Back
+    // that lands while the redirect is still loading – «Frame load interrupted»).
+    await page.waitForURL(/mischpult\.html#laeufe$/);
+    await page.waitForLoadState("load");
     await page.goBack();
     await expect(page.locator("#list .show").first()).toBeAttached();
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(260);

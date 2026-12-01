@@ -3,13 +3,13 @@
    * closes. Alle kommenden Shows · Heute · Dieses Wochenende · Nächste 30 Tage (A11) – each with its dates
    * and a muted count under the other filters; 0 is dimmed, never hidden – then the months that have
    * upcoming shows (chips that scroll sideways) and «Bestimmter Tag? Im Kalender wählen ›», which switches
-   * to the Kalender tab. The pick is pressed (aria-pressed) and carries ✓. */
+   * to the Kalender tab (a step: Back brings this sheet back). The pick is pressed (aria-pressed) and
+   * carries ✓. */
   import { flushSync } from "svelte";
   import Sheet from "../sheet/Sheet.svelte";
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui } from "../../stores/filters.svelte.js";
   import { views } from "../../stores/views.svelte.js";
-  import { nav } from "../../stores/history.js";
   import { wannRange } from "../../lib/state-hash.js";
   import { weekdayDate, rangeDate, sameDay, shortMonthFmt } from "../../lib/dates.js";
   import { ID } from "../../lib/dom.js";
@@ -48,14 +48,13 @@
     ui.closeSheet();
     if (wann !== f.wann) ui.pick("wann", wann);
   }
-  // «Bestimmter Tag?»: the Kalender tab – once the sheet's own Back entry is gone, so the tab is written
-  // into the entry under it. flushSync: the sheet closes now and takes its entry back (Sheet.svelte hide →
-  // nav.popOverlay); otherwise the tab would be written into the sheet's entry, the entry under it would
-  // keep «Liste», and a later Back from any sheet on Kalender would land on Liste.
+  // «Bestimmter Tag?»: the Kalender tab, as a step (views.stepTo) – Back, or «‹ Zurück» on Kalender, brings
+  // this sheet back over the tab it was opened on. flushSync: the sheet closes now and takes its entry back
+  // (Sheet.svelte hide → nav.popOverlay) before the step marks the entry under it and puts Kalender's on top.
   function toCalendar() {
     ui.closeSheet();
     flushSync();
-    nav.whenSettled(() => views.setTab("calendar"));
+    views.stepTo("calendar", { sheet: "when" });
   }
 </script>
 

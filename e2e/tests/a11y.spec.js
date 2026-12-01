@@ -583,6 +583,25 @@ test.describe("axe-core finds no WCAG A/AA violation", () => {
     await axe(page, "Mein Plan");
   });
 
+  // A sheet that led to another tab leaves «‹ Zurück» there (a step, history.spec.js).
+  test("Karte and Kalender with «‹ Zurück» after a sheet led there", async ({ page }) => {
+    const sheet = await openShow(page, 0);
+    await sheet.locator('[data-act="map"]').click();
+    const back = page.locator("#step-back");
+    await expect(back).toHaveAccessibleName("Zurück zur Show");
+    await expect(back).toBeFocused(); // the row it came from is gone
+    await axe(page, "Karte with «‹ Zurück zur Show»");
+    await back.click();
+    await expect(sheet).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    const when = await openFilter(page, "when");
+    await when.locator("[data-wann-calendar]").click();
+    await expect(back).toHaveAccessibleName("Zurück");
+    await expect(back).toBeFocused();
+    await axe(page, "Kalender with «‹ Zurück»");
+  });
+
   test("the show sheet, with its toast, and the list with a planned row", async ({ page }) => {
     let sheet = await openShow(page, 0);
     await axe(page, "the show sheet");

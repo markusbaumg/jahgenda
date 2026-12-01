@@ -19,6 +19,7 @@
   import DayGroup from "../DayGroup.svelte";
   import { tick, untrack } from "svelte";
   import { agenda } from "../../stores/agenda.svelte.js";
+  import { views } from "../../stores/views.svelte.js";
   import { nShows } from "../../stores/filters.svelte.js";
   import { daysOf } from "../../lib/festival.js";
   import {
@@ -216,7 +217,8 @@
     window.scrollBy({ top: by, behavior: reduce() ? "auto" : "smooth" });
   }
 
-  // Each time the tab comes on screen: the month of the next show, the whole month.
+  // Each time the tab comes on screen: the month of the next show, the whole month – unless Back brings the
+  // visitor back to where a step left it («Auf der Karte zeigen» in a row's sheet): that month and day.
   let opened = false;
   $effect(() => {
     if (!active) {
@@ -226,8 +228,11 @@
     if (opened) return;
     opened = true;
     untrack(() => {
-      idx = startIndex();
-      picked = "";
+      if (views.returning) idx = Math.max(0, Math.min(idx, months.length - 1));
+      else {
+        idx = startIndex();
+        picked = "";
+      }
     });
     tick().then(() => steer(idx, false));
   });
