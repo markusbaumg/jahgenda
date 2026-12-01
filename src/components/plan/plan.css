@@ -96,7 +96,7 @@
   font-size: var(--fs-3);
   color: var(--muted);
 }
-/* Sold out (#98): the word in red, as in the sheet (.show-sold-out); the Tickets button below is not green. */
+/* Sold out (#98): the word in red (the sheet's plate is .show-sold-out); the button below is not green. */
 .plan-card .card-sold-out {
   margin-top: 4px;
   font-size: var(--fs-3);

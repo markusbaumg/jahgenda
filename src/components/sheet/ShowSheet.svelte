@@ -5,9 +5,11 @@
    * - Labelled by the show's title, which takes the first focus; above it the date line «SA 5. DEZ. · 23:00
    *   · SOUNDSYSTEM» with HEUTE / MORGEN while the data is fresh (LÄUFT for a running festival).
    * - Venue and town with the crest, all acts (a festival: its line-up by day, Lineup.svelte), the styles.
-   * - Tickets ↗ as the green main button (dark text, A13); «Infos ↗» when there are no tickets; a sold-out
-   *   show says «Ausverkauft» and its Tickets button is no longer green (#98). «(öffnet externe Seite)»
-   *   is spoken, ↗ is not.
+   * - Tickets ↗ as the green main button (dark text, A13); «Infos ↗» when there are no tickets.
+   *   «(öffnet externe Seite)» is spoken, ↗ is not.
+   * - Sold out (#98): no green button at all. The red «Ausverkauft» plate takes the main button's place – a
+   *   word, not a control –, the shop stays reachable as the first, muted link row «Ticketseite · Vielleicht
+   *   mit Warteliste ↗» (waiting lists, resale), and the organiser's page is a link row even without tickets.
    * - «＋ In meinen Plan» ↔ «✓ In deinem Plan» (src/stores/plan.svelte.js) and «In meinen Kalender»: the
    *   .ics on an Apple device, Google Calendar elsewhere (src/lib/actions.js).
    * - «Infos beim Veranstalter ↗» only when it is not the Tickets address (A2), then the one «Teilen»
@@ -41,7 +43,7 @@
   const tickets = $derived(s ? safeUrl(s.tickets) : "");
   const soldOut = $derived(isSoldOut(s));
   const planned = $derived(Boolean(s && plan.has(s.id)));
-  // The main button: Tickets, else the organiser's page.
+  // The main button: Tickets, else the organiser's page (a sold-out show has its plate there instead).
   const main = $derived(
     tickets
       ? { href: tickets, label: t("sheet.tickets"), act: "tickets" }
@@ -49,8 +51,9 @@
         ? { href: url, label: t("sheet.infos"), act: "info" }
         : null,
   );
-  // «Infos beim Veranstalter» only next to Tickets, and only when it leads somewhere else (A2).
-  const organiser = $derived(Boolean(url && tickets && url !== tickets));
+  // «Infos beim Veranstalter» next to Tickets (or, sold out, in place of the «Infos ↗» button), and only
+  // when it leads somewhere else (A2).
+  const organiser = $derived(Boolean(url && (tickets || soldOut) && url !== tickets));
   const calHref = $derived(s ? calendarHref(s) : "");
   // Over the venue sheet the venue is on the map already.
   const onMap = $derived(hasPosition(s) && !views.venueOpen);
@@ -133,16 +136,12 @@
         <p class="show-acts">{s.acts.join(" · ")}</p>
       {/if}
       {#if genres.length}<p class="show-genres">{genres.join(" · ")}</p>{/if}
-      {#if soldOut}<p class="show-sold-out">{t("row.soldOut")}</p>{/if}
 
       <div class="show-buttons">
-        {#if main}
-          <a
-            class="show-btn go{soldOut && main.act === 'tickets' ? ' sold-out' : ''}"
-            href={main.href}
-            target="_blank"
-            rel="noopener"
-            data-act={main.act}
+        {#if soldOut}
+          <p class="show-sold-out">{t("row.soldOut")}</p>
+        {:else if main}
+          <a class="show-btn go" href={main.href} target="_blank" rel="noopener" data-act={main.act}
             >{main.label}<span aria-hidden="true">&nbsp;↗</span><span class="sr">{t("row.external")}</span
             ></a
           >
@@ -171,6 +170,17 @@
       </div>
 
       <ul class="show-links" role="list">
+        {#if soldOut && tickets}
+          <li>
+            <a class="show-link muted" href={tickets} target="_blank" rel="noopener" data-act="tickets"
+              ><span
+                >{t("sheet.ticketPage")}<span class="sr">, </span><span class="hint"
+                  >{t("sheet.waitingList")}</span
+                ><span class="sr">{t("row.external")}</span></span
+              ><span class="go" aria-hidden="true">↗</span></a
+            >
+          </li>
+        {/if}
         {#if organiser}
           <li>
             <a class="show-link" href={url} target="_blank" rel="noopener" data-act="organiser"
