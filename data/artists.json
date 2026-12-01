@@ -79,7 +79,18 @@
       "source": "https://en.wikipedia.org/wiki/Ammoye",
       "checked": "2026-11-30",
       "festivals": [
-        "Reggae Jam 2026"
+        "Reggae Jam 2026",
+        "Reeds Festival 2026"
+      ]
+    },
+    "Angelica Mava": {
+      "genres": [
+        "reggae"
+      ],
+      "source": "https://worldmusicviews.com/swedish-artist-angelica-mava-is-confident-she-has-what-it-takes-to-be-reggaes-next-superstar",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2026"
       ]
     },
     "Anthony B": {
@@ -251,6 +262,17 @@
       ],
       "tour_checked": "2026-11-12"
     },
+    "Big Youth": {
+      "genres": [
+        "roots",
+        "reggae"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Big_Youth",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "Biga Ranx": {
       "genres": [
         "dancehall",
@@ -264,6 +286,17 @@
         "Summerjam 2026"
       ]
     },
+    "Billy Mystic": {
+      "genres": [
+        "roots",
+        "reggae"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Mystic_Revealers",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reggae Jam 2026"
+      ]
+    },
     "Black Uhuru": {
       "genres": [
         "reggae",
@@ -273,6 +306,16 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2024"
+      ]
+    },
+    "Blaiz Fayah": {
+      "genres": [
+        "dancehall"
+      ],
+      "source": "https://reggaeville.com/artist-details/blaiz-fayah/releases/mode/review/release/blaiz-fayah-shatta-ting",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2025"
       ]
     },
     "Bloody Soundsystem": {
@@ -461,6 +504,18 @@
       "checked": "2026-10-13",
       "tour_checked": "2026-11-11"
     },
+    "Charlie P": {
+      "genres": [
+        "roots",
+        "reggae",
+        "soundsystem"
+      ],
+      "source": "https://boomtownfair.co.uk/artist/charlie-p-the-room-in-the-sky-band",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "Charly Black": {
       "genres": [
         "dancehall"
@@ -477,6 +532,28 @@
       "genres": [],
       "source": "",
       "checked": "2026-10-13"
+    },
+    "Christopher Martin": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Christopher_Martin_(singer)",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2026"
+      ]
+    },
+    "Chronixx": {
+      "genres": [
+        "reggae",
+        "roots"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Chronixx",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2027"
+      ]
     },
     "Chuck Fenda": {
       "genres": [
@@ -587,6 +664,27 @@
       "source": "https://www.rockit.it/de-strangers/biografia",
       "checked": "2026-10-13",
       "tour_checked": "2026-11-11"
+    },
+    "Dean Fraser": {
+      "genres": [
+        "reggae"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Dean_Fraser",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reeds Festival 2026"
+      ]
+    },
+    "Dellé": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://reggaeville.com/artist-details/delle/about",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reeds Festival 2026"
+      ]
     },
     "Derrick Sound": {
       "genres": [
@@ -747,7 +845,8 @@
       "checked": "2026-10-13",
       "festivals": [
         "Mighty Sounds 2024",
-        "Reeds Festival 2024"
+        "Reeds Festival 2024",
+        "Mighty Sounds 2027"
       ],
       "tour_checked": "2026-11-25"
     },
@@ -916,7 +1015,8 @@
       "festivals": [
         "Mighty Sounds 2026",
         "Mighty Sounds 2025",
-        "Mighty Sounds 2024"
+        "Mighty Sounds 2024",
+        "Mighty Sounds 2027"
       ],
       "tour_checked": "2026-11-26"
     },
@@ -1078,6 +1178,17 @@
       "source": "",
       "checked": "2026-10-13"
     },
+    "I-Fire": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://de.wikipedia.org/wiki/I-Fire",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reeds Festival 2024"
+      ]
+    },
     "I-Ubhiya": {
       "genres": [],
       "source": "",
@@ -1137,6 +1248,17 @@
       "checked": "2026-10-13",
       "tour_checked": "2026-11-30"
     },
+    "Iseo & Dodosound": {
+      "genres": [
+        "dub",
+        "reggae"
+      ],
+      "source": "https://www.couleurcafe.be/en/line-up/iseo-dodosound",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2024"
+      ]
+    },
     "Israel Vibration": {
       "genres": [
         "roots",
@@ -1149,6 +1271,17 @@
         "Rototom Sunsplash 2026"
       ],
       "tour_checked": "2026-11-30"
+    },
+    "Italee": {
+      "genres": [
+        "roots",
+        "reggae"
+      ],
+      "source": "https://reggaeville.com/artist-details/italee/about",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reeds Festival 2025"
+      ]
     },
     "Jah Lil": {
       "genres": [
@@ -1228,7 +1361,8 @@
       "source": "https://en.wikipedia.org/wiki/Jaya_the_Cat",
       "checked": "2026-10-26",
       "festivals": [
-        "Mighty Sounds 2024"
+        "Mighty Sounds 2024",
+        "Mighty Sounds 2027"
       ]
     },
     "Jesse Royal": {
@@ -1343,6 +1477,9 @@
       ],
       "source": "https://www.petzi.ch/en/events/65298-kalvingrad-usine-jo-ptbr-little-lion-sound-ch-derrick-sound-ch/",
       "checked": "2026-10-21",
+      "festivals": [
+        "Reeds Festival 2026"
+      ],
       "tour_checked": "2026-11-09"
     },
     "K. Evans": {
@@ -1392,6 +1529,16 @@
       "source": "",
       "checked": "2026-10-13"
     },
+    "Kaylan Arnold": {
+      "genres": [
+        "reggae"
+      ],
+      "source": "https://easystar.com/artists/kaylanarnold/",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "Ken Boothe": {
       "genres": [
         "rocksteady",
@@ -1400,6 +1547,17 @@
       ],
       "source": "https://en.wikipedia.org/wiki/Ken_Boothe",
       "checked": "2026-11-30",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
+    "Kenyatta Hill": {
+      "genres": [
+        "roots",
+        "dub"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Kenyatta_Hill",
+      "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
       ]
@@ -1532,6 +1690,29 @@
       ],
       "tour_checked": "2026-10-29"
     },
+    "Lloyd Parks": {
+      "genres": [
+        "rocksteady",
+        "reggae",
+        "roots"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Lloyd_Parks",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
+    "Lone Ark": {
+      "genres": [
+        "roots",
+        "dub"
+      ],
+      "source": "https://enkismusicrecords.com/roberto-sanchez-biography-lone-ark",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "Lord Ambassador": {
       "genres": [],
       "source": "",
@@ -1618,6 +1799,18 @@
       ],
       "tour_checked": "2026-10-29"
     },
+    "Mafia & Fluxy": {
+      "genres": [
+        "reggae",
+        "dancehall",
+        "dub"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Mafia_%26_Fluxy",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "MAGIC!": {
       "genres": [
         "reggae"
@@ -1702,6 +1895,16 @@
         "Reeds Festival 2026"
       ],
       "tour_checked": "2026-10-29"
+    },
+    "Masicka": {
+      "genres": [
+        "dancehall"
+      ],
+      "source": "https://www.yahoo.com/entertainment/masicka-big-dreams-dancehall-future-182708577.html",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2026"
+      ]
     },
     "MC Decos": {
       "genres": [],
@@ -1877,6 +2080,17 @@
       "source": "https://guidle.reservix.de/p/reservix/event/2557533",
       "checked": "2026-11-30"
     },
+    "Mystically": {
+      "genres": [
+        "roots",
+        "reggae"
+      ],
+      "source": "https://mystically.bandcamp.com/music",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "MØNTY": {
       "genres": [],
       "source": "https://www.dynamo.ch/veranstaltung/10-years-dmb-records-skabooom-monty-burning-fuses",
@@ -1894,6 +2108,17 @@
         "Plein-les-Watts 2024"
       ],
       "tour_checked": "2026-11-04"
+    },
+    "Nadine Sutherland": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Nadine_Sutherland",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
     },
     "Nai-Jah": {
       "genres": [
@@ -1930,6 +2155,17 @@
         "Rototom Sunsplash 2024"
       ],
       "tour_checked": "2026-11-04"
+    },
+    "Nattyflo": {
+      "genres": [
+        "reggae"
+      ],
+      "source": "https://music.apple.com/artist/65660351",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reggae Jam 2026",
+        "Summerjam 2026"
+      ]
     },
     "Neville Staple": {
       "genres": [
@@ -2202,6 +2438,16 @@
       "checked": "2026-10-13",
       "tour_checked": "2026-11-04"
     },
+    "Rantanplan": {
+      "genres": [
+        "ska-punk"
+      ],
+      "source": "https://de.wikipedia.org/wiki/Rantanplan_(Band)",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Mighty Sounds 2027"
+      ]
+    },
     "Ras Johnny": {
       "genres": [],
       "source": "",
@@ -2320,6 +2566,17 @@
       "checked": "2026-10-15",
       "tour_checked": "2026-11-06"
     },
+    "Rootz Underground": {
+      "genres": [
+        "roots",
+        "reggae"
+      ],
+      "source": "https://www.womex.com/virtual/talowa/rootz_underground",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2024"
+      ]
+    },
     "Ruff Pack Int.": {
       "genres": [],
       "source": "https://www.mixcloud.com/LionPowaSoundsystem/",
@@ -2371,6 +2628,9 @@
       ],
       "source": "https://www.moods.ch/en/program/samuel-blaser-routes-2027-03-02",
       "checked": "2026-11-08",
+      "festivals": [
+        "Rototom Sunsplash 2024"
+      ],
       "tour_checked": "2026-11-09"
     },
     "Santosh Aerthott": {
@@ -2507,6 +2767,17 @@
       "source": "https://fr.wikipedia.org/wiki/Sir_Jean",
       "checked": "2026-10-13",
       "tour_checked": "2026-11-05"
+    },
+    "Sister Nancy": {
+      "genres": [
+        "dancehall",
+        "reggae"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Sister_Nancy",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
     },
     "Sixyka": {
       "genres": [],
@@ -2670,7 +2941,8 @@
       "source": "https://es.wikipedia.org/wiki/Sr._Wilson",
       "checked": "2026-10-13",
       "festivals": [
-        "Rototom Sunsplash 2024"
+        "Rototom Sunsplash 2024",
+        "Rototom Sunsplash 2025"
       ],
       "tour_checked": "2026-11-07"
     },
@@ -2706,6 +2978,17 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2024"
+      ]
+    },
+    "Stonebwoy": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Stonebwoy",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reeds Festival 2025"
       ]
     },
     "Stormise": {
@@ -2757,6 +3040,17 @@
       "checked": "2026-11-05",
       "tour_checked": "2026-11-06"
     },
+    "Taj Weekes": {
+      "genres": [
+        "roots",
+        "reggae"
+      ],
+      "source": "https://www.reggaeville.com/artist-details/taj-weekes/about",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "Talco": {
       "genres": [
         "ska-punk"
@@ -2789,6 +3083,16 @@
       "source": "https://riddimsworld.com/singles/tasheeno-ft-brother-culture-umberto-echo-enter-the-dancehall-dubmix/",
       "checked": "2026-11-25",
       "tour_checked": "2026-11-26"
+    },
+    "Teejay": {
+      "genres": [
+        "dancehall"
+      ],
+      "source": "https://music.apple.com/artist/89877687",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2025"
+      ]
     },
     "The Aggrolites": {
       "genres": [
@@ -2837,6 +3141,17 @@
       ],
       "tour_checked": "2026-11-07"
     },
+    "The Dubby Conquerors": {
+      "genres": [
+        "reggae",
+        "dub"
+      ],
+      "source": "https://mx3.ch/dubbyconquerors",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reeds Festival 2026"
+      ]
+    },
     "The Fags": {
       "genres": [],
       "source": "https://zero.eu/en/eventi/168727-los-fastidos,zurich/",
@@ -2871,6 +3186,17 @@
         "Mighty Sounds 2024"
       ]
     },
+    "The Interrupters": {
+      "genres": [
+        "ska-punk",
+        "ska"
+      ],
+      "source": "https://en.wikipedia.org/wiki/The_Interrupters_(band)",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Mighty Sounds 2027"
+      ]
+    },
     "The Locos": {
       "genres": [
         "ska-punk"
@@ -2879,6 +3205,17 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2024"
+      ]
+    },
+    "The Magnetics": {
+      "genres": [
+        "ska",
+        "rocksteady"
+      ],
+      "source": "https://themagneticsofficial.bandcamp.com",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2024"
       ]
     },
     "The Meditations": {
@@ -2900,6 +3237,17 @@
       "source": "https://de.wikipedia.org/wiki/Collie_Herb",
       "checked": "2026-10-24",
       "tour_checked": "2026-11-12"
+    },
+    "The Oddroots": {
+      "genres": [
+        "reggae",
+        "roots"
+      ],
+      "source": "https://www.prismnews.com/hobbies/reggae/summerjam-2026-opens-in-cologne-with-reggae-culture-and",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2026"
+      ]
     },
     "The Scrucialists": {
       "genres": [
@@ -3129,6 +3477,16 @@
       "source": "",
       "checked": "2026-11-26"
     },
+    "Valiant": {
+      "genres": [
+        "dancehall"
+      ],
+      "source": "https://www.jamaicaobserver.com/entertainment/the-rise-of-valiant/",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Summerjam 2026"
+      ]
+    },
     "Vanupié": {
       "genres": [
         "reggae"
@@ -3215,6 +3573,18 @@
       "checked": "2026-11-09",
       "tour_checked": "2026-11-11"
     },
+    "Yaadcore": {
+      "genres": [
+        "soundsystem",
+        "reggae",
+        "dub"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Yaadcore",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Rototom Sunsplash 2025"
+      ]
+    },
     "Yaniss Odua": {
       "genres": [
         "reggae",
@@ -3235,6 +3605,18 @@
         "Lakesplash 2026"
       ]
     },
+    "Yeza": {
+      "genres": [
+        "roots",
+        "reggae"
+      ],
+      "source": "https://www.reggaeville.com/artist-details/yeza/about",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reggae Jam 2026",
+        "Reeds Festival 2026"
+      ]
+    },
     "Zaï": {
       "genres": [
         "dub",
@@ -3251,6 +3633,19 @@
       "source": "https://www.guidle.com/it/veranstaltungen/musik/bern/zion-step_Ap7EQP7",
       "checked": "2026-10-13",
       "tour_checked": "2026-11-11"
+    },
+    "Zoe Mazah": {
+      "genres": [
+        "roots",
+        "reggae",
+        "dub"
+      ],
+      "source": "https://kultur.media/en/features/zoe-mazah",
+      "checked": "2026-12-01",
+      "festivals": [
+        "Reggae Jam 2026",
+        "Reeds Festival 2026"
+      ]
     },
     "Zongo Sound": {
       "genres": [

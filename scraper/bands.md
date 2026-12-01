@@ -259,3 +259,38 @@ Setting: **Search suggestions automatically: yes**
 - La Substance — reggae, found via Le Brise Glace
 - Limitless Soundsystem — soundsystem, reggae, dub, found via Kuppel
 - Claasilisque — dancehall, soundsystem, found via Kuppel
+- Chronixx — reggae, roots · Summerjam 2027
+- Dean Fraser — reggae · Reeds 2026
+- Stonebwoy — reggae, dancehall · Reeds 2025
+- Christopher Martin — reggae, dancehall · Summerjam 2026
+- Masicka — dancehall · Summerjam 2026
+- Teejay — dancehall · Summerjam 2025
+- Valiant — dancehall · Summerjam 2026
+- Blaiz Fayah — dancehall · Summerjam 2025
+- The Interrupters — ska-punk, ska · Mighty Sounds 2027
+- Rantanplan — ska-punk · Mighty Sounds 2027
+- Taj Weekes — roots, reggae · Rototom 2025
+- Rootz Underground — roots, reggae · Rototom 2024
+- Mystically — roots, reggae · Rototom 2025
+- Charlie P — roots, reggae, soundsystem · Rototom 2025
+- Kaylan Arnold — reggae · Rototom 2025
+- Iseo & Dodosound — dub, reggae · Rototom 2024
+- Yeza — roots, reggae · Reggae Jam 2026, Reeds 2026
+- Zoe Mazah — roots, reggae, dub · Reggae Jam 2026, Reeds 2026
+- Billy Mystic — roots, reggae · Reggae Jam 2026
+- I-Fire — reggae, dancehall · Reeds 2024
+- Dellé — reggae, dancehall · Reeds 2026
+- Italee — roots, reggae · Reeds 2025
+- The Dubby Conquerors — reggae, dub · Reeds 2026
+- The Oddroots — reggae, roots · Summerjam 2026
+- Angelica Mava — reggae · Summerjam 2026
+- Lone Ark — roots, dub · Rototom 2025
+- Yaadcore — soundsystem, reggae, dub · Rototom 2025
+- Kenyatta Hill — roots, dub · Rototom 2025
+- Big Youth — roots, reggae · Rototom 2025
+- Sister Nancy — dancehall, reggae · Rototom 2025
+- Nadine Sutherland — reggae, dancehall · Rototom 2025
+- Mafia & Fluxy — reggae, dancehall, dub · Rototom 2025
+- Lloyd Parks — rocksteady, reggae, roots · Rototom 2025
+- The Magnetics — ska, rocksteady · Rototom 2024
+- Nattyflo — reggae · Reggae Jam 2026, Summerjam 2026
