@@ -258,7 +258,7 @@ move: the pill goes.
 `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top
 stripe draws in once on load, the first ten rows enter staggered after a filter change (inside a view
 transition where the browser has one, else an opacity dip), the fader / echo on marking, a gold hairline
-under a stuck month head, the sheets that slide up with the skank ease and can be swiped down. Month sections use `content-visibility: auto`; the
+under a stuck month head, the sheets that slide up with the skank ease and can be swiped down. Month sections use `content-visibility: auto` (all but the last, so the list end sits under real cards); the
 canton coats of arms are svgo-optimised and the service worker precaches only the ones that occur in
 `data/shows.json`; the display face is a 9 KB self-hosted subset, preloaded. `prefers-contrast: more` and
 `forced-colors` get their own rules, and at 200 % zoom (viewports under 500 px high) the bar unsticks.
