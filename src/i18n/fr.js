@@ -254,6 +254,9 @@ export default {
   "info.appHow": "Comment faire",
   "info.appDone": "Tu utilises l'app",
   "info.missing": "Un concert manque ou est faux ?",
+  "info.reload": "Recharger",
+  "info.reloadTitle": "Chercher une nouvelle version et recharger",
+  "info.reloading": "Chargement …",
   "end.all": { one: "C'est tout : {n} concert.", other: "C'est tout : {n} concerts." },
   "end.info": "À propos · Contact",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------

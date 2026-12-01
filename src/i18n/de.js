@@ -223,6 +223,9 @@ export default {
   "info.appHow": "So geht's",
   "info.appDone": "Du nutzt die App",
   "info.missing": "Show fehlt oder falsch?",
+  "info.reload": "Neu laden",
+  "info.reloadTitle": "Nach einer neuen Version schauen und neu laden",
+  "info.reloading": "Lädt …",
   "end.all": { one: "Das ist die einzige Show.", other: "Das sind alle {n} Shows." },
   "end.info": "Über Jahgenda · Kontakt",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
