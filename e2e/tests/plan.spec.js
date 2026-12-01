@@ -16,6 +16,7 @@ const {
   showSheet,
   openShow,
   seedPlan,
+  search,
 } = require("./helpers");
 
 const ID = {
@@ -218,12 +219,12 @@ test("an old list link arriving on the open page is stripped; #mine=…&view=map
 }) => {
   await useFixture(page);
   await openList(page);
-  await page.fill("#q", "Ska");
+  await search(page, "Ska");
   await expect(page).toHaveURL(/#q=Ska$/);
   await page.evaluate((h) => (location.hash = h), `mine=${encodeURIComponent(ID.roots)}:i&view=map`);
   await expect(page).toHaveURL(/\/#view=map$/);
   await expect(page.locator("#map-view")).toBeVisible();
-  await expect(page.locator("#q")).toHaveValue(""); // a link arriving on the open page starts afresh
+  await expect(page.locator("#search-open")).toHaveAccessibleName("Suche"); // a link arriving starts afresh
   await expect(page.locator(".link-note")).toBeHidden();
   expect(await stored(page)).toBeNull(); // nothing planned by a link
 });

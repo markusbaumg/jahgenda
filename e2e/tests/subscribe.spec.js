@@ -39,20 +39,16 @@ test("the Info sheet and the Kalender offer Apple/Outlook · Google · Adresse k
   await expect(cal.locator('[data-sub="google"]')).toHaveAttribute("href", google(feed));
 });
 
-test("with one canton chosen, the Kalender offers that canton's feed", async ({ page }) => {
+// The canton filter is gone (S9): with a region chosen the Kalender still offers the feed of all shows.
+test("with a region chosen, the Kalender keeps the feed of all shows", async ({ page }) => {
   await useFixture(page);
-  await page.goto("/#wo=BE");
+  await page.goto("/#wo=bern");
   await expect(page.locator("#list .show").first()).toBeVisible();
   await tab(page, "calendar").click();
   const cal = page.locator("#calendar .cal-subscribe");
-  const feed = new URL("jahgenda-BE.ics", page.url()).href;
-  await expect(cal.locator(".sub-lead")).toHaveText("Shows in Bern abonnieren:");
+  const feed = new URL("jahgenda.ics", page.url()).href;
+  await expect(cal).toHaveText("Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren");
   await expect(cal.locator('[data-sub="apple"]')).toHaveAttribute("href", webcal(feed));
   await expect(cal.locator('[data-sub="google"]')).toHaveAttribute("href", google(feed));
-  // The Info sheet keeps the feed of all shows.
-  const info = await openInfo(page);
-  await expect(info.locator('.info-sub [data-sub="apple"]')).toHaveAttribute(
-    "href",
-    webcal(new URL("jahgenda.ics", page.url()).href),
-  );
+  await expect(page.locator("#calendar")).not.toContainText("jahgenda-BE");
 });

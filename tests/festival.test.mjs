@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { parseDay } from "../src/lib/text.js";
-import { dayCount, daysOf, lineupDays, formatWord } from "../src/lib/festival.js";
+import { dayCount, daysOf, lineupDays } from "../src/lib/festival.js";
 
 const fest = (date, end, over = {}) => ({
   date,
@@ -43,10 +43,4 @@ test("lineupDays: sorted valid days, «Tag offen» compared by artist_key", () =
   assert.equal(ymd(r.days[0].day), "2027-7-16");
   assert.deepEqual(r.rest, ["Iration", "Jah Prayzah"]);
   assert.deepEqual(lineupDays(fest("2027-07-16", "2027-07-18", { acts: ["A"] })), { days: [], rest: [] });
-});
-
-test("formatWord: the German copy", () => {
-  assert.equal(formatWord("Dub", "Festival"), "Dub-Festival");
-  assert.equal(formatWord("", "Festival"), "Festival");
-  assert.equal(formatWord("Dub", ""), "Dub");
 });

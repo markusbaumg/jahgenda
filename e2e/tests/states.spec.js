@@ -3,7 +3,7 @@
 // filtering while scrolled, a show link opens its sheet (and ✕ leaves its row under the bar, not behind it),
 // stale show links say so and old list links (#m=…, sharing is cut) go silent.
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, watchErrors, tab, showSheet } = require("./helpers");
+const { FIXTURE, useFixture, openList, watchErrors, tab, showSheet, search } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
 test("typing while the data loads keeps the skeleton; a 500 shows an error with a retry", async ({
@@ -19,7 +19,8 @@ test("typing while the data loads keeps the skeleton; a 500 shows an error with 
   await page.goto("/");
   const skeleton = page.locator("#status .skeleton"); // the six skeleton day groups live in #status
   await expect(skeleton).toBeVisible();
-  await page.fill("#q", "dub");
+  await page.locator("#search-open").click();
+  await page.locator("#q").fill("dub");
   await page.waitForTimeout(200);
   await expect(skeleton).toBeVisible();
   // Nothing but the sr loading line: no false «Noch nichts im Kalender» (the skeleton itself has no text).
@@ -27,8 +28,8 @@ test("typing while the data loads keeps the skeleton; a 500 shows an error with 
 
   release();
   await expect(page.locator("#status .big")).toHaveText("Daten konnten nicht geladen werden"); // online, so not «Kein Empfang»
-  await page.fill("#q", "ska");
-  await page.locator("#q").blur(); // the keyboard goes down: the tab bar is back (it steps aside for it)
+  await page.locator("#q").fill("ska");
+  await page.keyboard.press("Enter"); // the keyboard goes down: the tab bar is back (it steps aside for it)
   await tab(page, "calendar").click();
   await expect(page.locator("#status .big")).toHaveText("Daten konnten nicht geladen werden"); // the error stays
 
@@ -38,7 +39,7 @@ test("typing while the data loads keeps the skeleton; a 500 shows an error with 
   await expect(page.locator("#status")).toHaveText("");
   await expect(page.locator("#calendar .cal-grid")).toBeVisible(); // the view chosen meanwhile
   await tab(page, "list").click();
-  await page.fill("#q", "");
+  await page.getByRole("button", { name: "Suche löschen" }).click();
   await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
 });
 
@@ -48,8 +49,8 @@ test("a search with no result while scrolled brings «Nichts gefunden» into vie
   // Make the page long enough to scroll on the desktop too.
   await page.evaluate(() => (document.getElementById("foot").style.minHeight = "3000px"));
   await page.evaluate(() => window.scrollTo(0, 1200));
-  await page.fill("#q", "zzzz");
-  await expect(page.locator("#status .big")).toHaveText("Nichts zu «zzzz»"); // the empty state names the cause
+  await search(page, "zzzz");
+  await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «zzzz»"); // names the cause
   await page.waitForTimeout(300); // the bar grows a row when it sticks; the page corrects once more
   const box = await page.locator("#status").boundingBox();
   const bar = await page.locator("#filters").boundingBox();

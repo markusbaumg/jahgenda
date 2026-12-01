@@ -55,7 +55,7 @@ export const todayStart = () => {
 export const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 export const sameDay = (a, b) => a.getTime() === b.getTime();
 export const monthStart = (d) => new Date(d.getFullYear(), d.getMonth(), 1);
-// Sortable month key «2026-10» (the list groups) – not the histogram's unpadded «2026-10».
+// Sortable month key «2026-10» (the list groups, a Wann month in the hash).
 export const monthKeyPadded = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`;
 
 // The coming weekend is Fri–Sun of this week until Sunday is over (on a Saturday it is the current one).

@@ -16,6 +16,8 @@ const {
   openShow,
   plusDays,
   show,
+  openFilter,
+  search,
 } = require("./helpers");
 
 // Every key of the German table (the source of truth for fr / en), read from the file itself.
@@ -27,10 +29,9 @@ const DE_KEYS = (() => {
 // A key as a word of its own («row.link»), not inside a URL or file name.
 const KEY_RES = DE_KEYS.map((k) => new RegExp(`(^|[^\\w.])${k.replace(/\./g, "\\.")}($|[^\\w.])`));
 
-const toolbarWords = (page) => [
-  page.locator("#toggle-where .icon-word"),
-  page.locator("#toggle-when .icon-word"),
-];
+// The filter line's words (PLAN §5.7): «Suche · Wann · Wo · Was».
+const lineWords = (page) => page.locator("#filters .fl-controls").locator(".fl-word, .fl-val");
+const toolbarWords = (page) => [page.locator("#toggle-where .fl-val"), page.locator("#toggle-when .fl-val")];
 
 // Every text a visitor reads or hears: text nodes, titles, aria-labels, placeholders, alt texts.
 async function visibleStrings(page) {
@@ -70,6 +71,7 @@ test.describe("first visit", () => {
     const [wo, wann] = toolbarWords(page);
     await expect(wo).toHaveText("Wo");
     await expect(wann).toHaveText("Wann");
+    await expect(lineWords(page)).toHaveText(["Suche", "Wann", "Wo", "Was"]);
     await expect(page.locator('.lang-switch [data-lang="de"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#about-title .sr")).toHaveText("Über Jahgenda");
     await expect(page.locator("#tabbar button")).toHaveText(["Liste", "Karte", "Kalender", "Mein Plan"]);
@@ -84,8 +86,9 @@ test.describe("first visit", () => {
       const [wo, wann] = toolbarWords(page);
       await expect(wo).toHaveText("Où");
       await expect(wann).toHaveText("Quand");
+      await expect(lineWords(page)).toHaveText(["Chercher", "Quand", "Où", "Quoi"]);
       await expect(page.locator("#q")).toHaveAttribute("placeholder", "Groupe, club, lieu …");
-      await expect(page.locator("#results-count")).toHaveText(`${FIXTURE.upcoming} concerts`);
+      await expect(page.locator("#results-live")).toHaveText(`${FIXTURE.upcoming} concerts`);
       await expect(page.locator("#tabbar button")).toHaveText([
         "Liste",
         "Carte",
@@ -102,8 +105,12 @@ test.describe("first visit", () => {
       expect(lines).toContain(await page.locator("#tagline").textContent());
       // Plan S2: the stamp in plain words and «Ce week-end».
       await expect(page.locator("#updated")).toHaveText(/^Mis à jour aujourd[’']hui à \d{2}:\d{2}$/);
-      await page.click("#toggle-when");
-      await expect(page.locator('#when-panel [data-quick="weekend"]')).toHaveText("Ce week-end");
+      const when = await openFilter(page, "when");
+      await expect(when.locator(".sheet-title")).toHaveText("Quand ?");
+      await expect(when.locator('[data-wann="weekend"] .opt-label')).toHaveText(/^Ce week-end · /);
+      await expect(when.locator('[data-wann="30"] .opt-label')).toHaveText(/^30 prochains jours · jusqu'au /);
+      await when.locator('[data-wann="weekend"]').click();
+      await expect(page.locator("#toggle-when")).toHaveAccessibleName("Quand : Week-end");
     });
 
     test("keeps German once the visitor chose it", async ({ page }) => {
@@ -122,12 +129,16 @@ test.describe("first visit", () => {
       const [wo, wann] = toolbarWords(page);
       await expect(wo).toHaveText("Where");
       await expect(wann).toHaveText("When");
+      await expect(lineWords(page)).toHaveText(["Search", "When", "Where", "What"]);
       await expect(page).toHaveTitle("Jahgenda · Reggae shows in Switzerland");
       await expect(page.locator("#tabbar button")).toHaveText(["List", "Map", "Calendar", "My plan"]);
       // Plan S2: the stamp in plain words and «This weekend».
       await expect(page.locator("#updated")).toHaveText(/^Updated today at \d{2}:\d{2}$/);
-      await page.click("#toggle-when");
-      await expect(page.locator('#when-panel [data-quick="weekend"]')).toHaveText("This weekend");
+      const when = await openFilter(page, "when");
+      await expect(when.locator('[data-wann="weekend"] .opt-label')).toHaveText(/^This weekend · /);
+      await page.keyboard.press("Escape");
+      const where = await openFilter(page, "where");
+      await expect(where.locator('[data-wo="romandie"] .opt-label')).toHaveText(/^Romandy/);
     });
   });
 
@@ -170,16 +181,16 @@ test("the switch changes toolbar, empty state and About, and survives a reload",
   await expect(info.locator(".info-contact")).toContainText("Un concert manque ou est faux");
   await expect(toolbarWords(page)[0]).toHaveText("Où");
   await expect(page.locator("#about-title .sr")).toHaveText("À propos de Jahgenda");
-  await expect(page.locator("#results-live")).toHaveText(/^6 concerts · /);
+  await expect(page.locator("#results-live")).toHaveText("6 concerts");
   await expect(tab(page, "plan")).toHaveText("Mon programme");
   await info.locator(".sheet-close").click();
   await expect(info).toBeHidden();
 
-  // The empty state speaks French too (and its offer to remove the search).
-  await page.fill("#q", "zzzz");
-  await expect(page.locator("#status .big")).toHaveText("Rien pour « zzzz »");
-  await expect(page.locator('#status .fix[data-remove="q"]')).toContainText("Retirer « zzzz »");
-  await page.fill("#q", "");
+  // The empty state speaks French too (and its button for a search alone).
+  await search(page, "zzzz");
+  await expect(page.locator("#status .big")).toHaveText("Rien trouvé pour « zzzz »");
+  await expect(page.locator("#status #reset")).toHaveText("Effacer la recherche");
+  await page.locator("#status #reset").click();
   await expect(page.locator("#list .show").first()).toBeVisible();
 
   // Remembered: a reload (with the browser still saying de-CH) stays French; the URL has no language.
@@ -215,17 +226,18 @@ test("hreflang alternates, ?lang= and the canonical", async ({ page }) => {
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://jahgenda.ch/");
 
   // ?lang=en (an hreflang alternate) wins over the de-CH browser; the hash scheme is the same.
-  await page.goto("/?lang=en#wo=ZH");
+  await page.goto("/?lang=en#wo=zuerich");
   await expect(page.locator("#list .show").first()).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://jahgenda.ch/?lang=en");
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.perCanton.ZH);
-  await expect(page.locator('#results .fpill[data-remove="canton"]')).toHaveText(/Zurich/);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.perRegion.zuerich);
+  await expect(page.locator("#toggle-where .fl-val")).toHaveText("Zurich");
+  await expect(page.locator("#results")).toHaveText("3 shows · Zurich · Reset");
   // A tap on the switch drops the ?lang= that would override it on the next load.
   const info = await openInfo(page);
   await info.locator('.lang-switch [data-lang="fr"]').click();
   expect(new URL(page.url()).search).toBe("");
-  expect(new URL(page.url()).hash).toBe("#wo=ZH");
+  expect(new URL(page.url()).hash).toBe("#wo=zuerich");
 });
 
 for (const lang of ["de", "fr", "en"]) {
@@ -234,18 +246,22 @@ for (const lang of ["de", "fr", "en"]) {
     await page.addInitScript((l) => localStorage.setItem("jahgenda.lang", JSON.stringify(l)), lang);
     await openList(page);
     await expectNoRawKeys(page);
-    // The panels, a filter pill, the empty state, the calendar and Meine Shows.
-    await page.click("#toggle-where");
+    // The three sheets, a set control and the result line, the empty state, the calendar and Mein Plan.
+    const where = await openFilter(page, "where");
     await expectNoRawKeys(page);
-    await page.click('#where-panel .chip[data-canton="ZH"]');
-    await page.click("#toggle-when");
+    await where.locator('[data-wo="zuerich"]').click();
+    await expect(page.locator("#results")).toBeVisible();
+    await openFilter(page, "when");
     await expectNoRawKeys(page);
     await page.keyboard.press("Escape");
-    await page.fill("#q", "zzzz");
+    await openFilter(page, "what");
+    await expectNoRawKeys(page);
+    await page.keyboard.press("Escape");
+    await expectNoRawKeys(page);
+    await search(page, "zzzz");
     await expect(page.locator("#status .big")).toBeVisible();
     await expectNoRawKeys(page);
-    await page.fill("#q", "");
-    await page.locator("#q").blur(); // the keyboard goes down: the tab bar is back
+    await page.locator("#status #reset").click();
     await tab(page, "calendar").click();
     await expect(page.locator("#calendar .cal-grid")).toBeVisible();
     await expectNoRawKeys(page);
@@ -301,7 +317,7 @@ test("no «In Kalender» anywhere; the calendar button in all three languages; E
   for (const s of strips) expect(s.trim()).toMatch(day);
   const sheet = await openShow(page, 1);
   await expect(sheet.locator(".show-when .sr")).toHaveText(
-    /^([A-Z][a-z]+, )?[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3} · \d{2}:\d{2}$/,
+    /^([A-Z][a-z]+, )?[A-Z][a-z]{2} \d{1,2} [A-Z][a-z]{2,3} · \d{2}:\d{2}( · Sound system)?$/, // Dub Station: its type (S9)
   );
   await page.keyboard.press("Escape");
   const range = await page.locator(`#list .day.festival[data-date="${fest.date}"] .strip-day`).textContent();

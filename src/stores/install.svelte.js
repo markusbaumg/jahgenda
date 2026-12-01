@@ -7,7 +7,7 @@
  *   android-prompt · android-manual · desktop-prompt · none.
  * - On its own the sheet opens only on phones and tablets in the browser, from the first visit, at the
  *   first «＋ In meinen Plan» or when the first show sheet closes (trigger(), S8). No timer. Never over
- *   another sheet or an open Wo/Wann panel – a plan made in the show sheet brings it once that sheet is
+ *   another sheet (the Wann / Wo / Was sheets included) – a plan made in the show sheet brings it once that sheet is
  *   closed –, never within 8 s of landing on a show link, never twice in one visit. The sheet hands the
  *   focus back to whatever had it (Sheet.svelte).
  * - «Später», ✕, Escape, a scrim tap or Back: a toast says where the sheet is («App» in the header), and
@@ -16,7 +16,6 @@
  * - Stored in jahStore under «install» = { auto: how often it opened on its own, last: when (ms),
  *   done: true after «Verstanden» / installed }. public/store.js drops the keys of the old stickers. */
 import { parseHash } from "../lib/hash.js";
-import { ID, byId } from "../lib/dom.js";
 import { OFFERS, AUTO, variant, autoAllowed, normalise } from "../lib/install.js";
 
 export { platform, variant, autoAllowed } from "../lib/install.js";
@@ -62,14 +61,9 @@ function createInstall() {
     kind = details.kind;
   }
 
-  // Something the sheet must not cover: another sheet, an open Wo / Wann panel.
-  function busy() {
-    if (document.querySelector("dialog[open]")) return true;
-    return [ID.wherePanel, ID.whenPanel].some((id) => {
-      const el = byId(id);
-      return Boolean(el && !el.hidden);
-    });
-  }
+  // Something the sheet must not cover: another sheet (the show, Info, Wann / Wo / Was sheets are all
+  // <dialog>s on Sheet.svelte since S9).
+  const busy = () => Boolean(document.querySelector("dialog[open]"));
 
   // Whether a trigger() now would open the sheet on its own, once nothing covers the page (busy() aside):
   // the first plan says «In deinem Plan ✓» only when the install sheet does not come instead (§5.1).

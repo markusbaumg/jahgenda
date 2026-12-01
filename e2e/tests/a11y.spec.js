@@ -1,10 +1,22 @@
-// Keyboard and screen-reader basics: skip links first, toolbar buttons with names that say what is
-// set, the focus never dropped to <body> after a reset, no tab stops on other-month calendar days, the
+// Keyboard and screen-reader basics: skip links first, the filter line's controls with names that say what
+// is set (A10), the focus never dropped to <body> after a reset, no tab stops on other-month calendar days, the
 // tab bar and the Info sheet (S7), the rows, the show sheet, Mein Plan and the toasts (S8, A13) – and an
 // axe-core pass (WCAG 2.x A/AA) over every view, so a nameless control cannot slip in again (the
 // Mischpult's tabs: a11y-mischpult.spec.js).
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList, pill, clickChip, axe, tab, openInfo, openShow } = require("./helpers");
+const {
+  useFixture,
+  openList,
+  axe,
+  tab,
+  openInfo,
+  openShow,
+  openFilter,
+  pickWo,
+  search,
+  results,
+  resultLine,
+} = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -52,48 +64,61 @@ test("the screen-reader copies of the H1 and the tagline keep their mixed case",
   expect(caps).toEqual([]);
 });
 
-test("Wo, Wann and Mein Plan announce what is set; a reset never drops the focus to <body>", async ({
+test("Wann, Wo, Was and Mein Plan announce what is set; a reset never drops the focus to <body>", async ({
   page,
-  isMobile,
 }) => {
   const where = page.locator("#toggle-where");
   const when = page.locator("#toggle-when");
-  await expect(where).toHaveAttribute("aria-label", "Wo: alle Orte");
-  await expect(when).toHaveAttribute("aria-label", "Wann: alle kommenden");
-  if (!isMobile) {
-    await expect(where.locator(".icon-word")).toHaveText("Wo");
-    await expect(when.locator(".icon-word")).toBeVisible();
+  const what = page.locator("#toggle-what");
+  await expect(when).toHaveAccessibleName("Wann");
+  await expect(where).toHaveAccessibleName("Wo");
+  await expect(what).toHaveAccessibleName("Was");
+  for (const c of [when, where, what]) {
+    await expect(c).toHaveAttribute("aria-haspopup", "dialog");
+    await expect(c).toHaveAttribute("aria-expanded", "false");
+    await expect(c.locator(".fl-caret")).toHaveAttribute("aria-hidden", "true"); // ▾ is not spoken
   }
-  await where.click();
-  await page.locator('#canton-chips .chip[data-canton="BE"]').click();
-  await expect(where).toHaveAttribute("aria-label", "Wo: BE");
-  if (!isMobile) await expect(where.locator(".icon-word")).toBeHidden(); // the badge takes the word's place
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#results-count")).toHaveText("2 Shows");
-  // Removing the filter from the keyboard: the pill is gone after the re-render, so the focus moves to the
-  // active-filter line (#results, tabindex=-1) – never to <body>.
-  await pill(page, "canton", "BE").focus();
+  await expect(page.locator("#search-open")).toHaveAccessibleName("Suche");
+  const sheet = await openFilter(page, "where");
+  await expect(where).toHaveAttribute("aria-expanded", "true");
+  await expect(sheet).toHaveAccessibleName("Wo?");
+  await sheet.locator('[data-wo="bern"]').click();
+  await expect(where).toHaveAccessibleName("Wo: Bern & Solothurn");
+  await expect(where).toBeFocused();
+  await expect(results(page)).toHaveText("2 Shows · Bern & Solothurn"); // the hidden status (A10)
+  await expect(results(page)).toHaveAttribute("role", "status");
+  // «Zurücksetzen» from the keyboard: the focus moves to «Wann» (A10) – never to <body>.
+  await resultLine(page).getByRole("button", { name: "Zurücksetzen" }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#results")).toBeFocused();
-  await expect(where).toHaveAttribute("aria-label", "Wo: alle Orte");
-  // A reset from the empty state puts the focus back on the search.
-  await page.fill("#q", "xyzzy");
-  // The search applies after a 120 ms pause, in a view transition: a chip tapped meanwhile can lose its click.
-  await expect(page.locator("#status .big")).toHaveText("Nichts zu «xyzzy»");
-  await clickChip(page, '#genres .chip[data-genre="ska"]');
+  await expect(when).toBeFocused();
+  await expect(where).toHaveAccessibleName("Wo");
+  await expect(results(page)).toHaveText("6 Shows, Filter zurückgesetzt");
+  // A search alone, reset from the empty state: the focus goes to «Suche».
+  await search(page, "xyzzy");
+  await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «xyzzy»");
   await page.locator("#status #reset").focus();
   await page.keyboard.press("Enter");
-  await expect(page.locator("#q")).toBeFocused();
-  await expect(page.locator("#q")).toHaveValue("");
+  await expect(page.locator("#search-open")).toBeFocused();
+  await expect(page.locator("#search-open")).toHaveAccessibleName("Suche");
 
   // A planned show: the Mein-Plan tab says how many («Mein Plan, 1 Show»), the badge is not read twice.
-  await page.locator("#q").blur(); // the keyboard goes down: the tab bar is back (it steps aside for it)
   await expect(tab(page, "plan")).toHaveAccessibleName("Mein Plan");
-  const sheet = await openShow(page, 0);
-  await sheet.locator('[data-act="plan"]').click();
+  const show = await openShow(page, 0);
+  await show.locator('[data-act="plan"]').click();
   await page.keyboard.press("Escape");
   await expect(tab(page, "plan")).toHaveAccessibleName("Mein Plan, 1 Show");
   await expect(tab(page, "plan").locator(".tab-badge")).toHaveAttribute("aria-hidden", "true");
+  // Was: its chips are pressed buttons in groups named «Art» and «Stil» (A10).
+  const was = await openFilter(page, "what");
+  await expect(was.getByRole("group", { name: "Art" }).getByRole("button", { name: "Alle" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  await was
+    .getByRole("group", { name: "Stil" })
+    .getByRole("button", { name: /^Ska\b/ })
+    .click();
+  await expect(what).toHaveAccessibleName("Was: Ska");
 });
 
 test("other-month days in the calendar are not focusable; a tap on one turns the month", async ({ page }) => {
@@ -290,10 +315,6 @@ test("«ⓘ Info» in the header is named «Info», opens the sheet and gets the
   await page.keyboard.press("Escape");
   await expect(info).toBeHidden();
   await expect(button).toBeFocused();
-  // The KI note's «Mehr unter «Info»» opens the same sheet.
-  await page.locator("#note summary").click();
-  await page.locator("#note").getByRole("button", { name: "Mehr unter «Info»" }).click();
-  await expect(info).toBeVisible();
 });
 
 // The section title is set in capitals (text-transform); Chromium puts that into the accessibility tree,
@@ -310,7 +331,7 @@ test("the Info sheet's heading is spoken «Über Jahgenda», not in capitals", a
   expect(caps).toEqual([]);
 });
 
-test("375×667 at 200 % text: the Info and show sheets' ✕ stays on screen, the body scrolls inside", async ({
+test("375×667 at 200 % text: the Info, show, Wann, Wo and Was sheets' ✕ stays on screen, the body scrolls inside", async ({
   page,
 }) => {
   await page.emulateMedia({ reducedMotion: "reduce" }); // measured where it rests, not mid-slide
@@ -351,6 +372,37 @@ test("375×667 at 200 % text: the Info and show sheets' ✕ stays on screen, the
   await expect(sheet.locator(".show-note")).toBeInViewport();
   expect(await onScreen(x), "✕ on screen").toBe(true);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  await page.keyboard.press("Escape");
+  await expect(sheet).toBeHidden();
+
+  // The filter line's sheets (S9): Wann, Wo and Was on the same frame – ✕ on screen, the last choice
+  // reachable inside, and Was's gold «6 Shows anzeigen» pinned.
+  const last = {
+    when: "[data-wann-calendar]",
+    where: '[data-wo="tessin"]',
+    what: '[data-was="stil"][data-value="ska"]',
+  };
+  for (const [which, end] of Object.entries(last)) {
+    const f = await openFilter(page, which);
+    const fx = f.locator(".sheet-close");
+    expect(await onScreen(fx), `${which}: ✕ on screen`).toBe(true);
+    const fp = await f.locator(".sheet-panel").boundingBox();
+    expect(fp.y, which).toBeGreaterThanOrEqual(0);
+    expect(fp.y + fp.height, which).toBeLessThanOrEqual(667 + 1);
+    await f.locator(".sheet-body").evaluate((e) => (e.scrollTop = e.scrollHeight));
+    await expect(f.locator(end)).toBeInViewport();
+    expect(await onScreen(fx), `${which}: ✕ on screen`).toBe(true);
+    if (which === "what") {
+      const button = f.locator(".was-show");
+      await expect(button).toHaveText("6 Shows anzeigen");
+      expect(await onScreen(button), "the Was button pinned").toBe(true);
+      await f.locator(".sheet-body").evaluate((e) => (e.scrollTop = 0));
+      expect(await onScreen(button), "the Was button pinned").toBe(true);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await page.keyboard.press("Escape");
+    await expect(f).toBeHidden();
+  }
 });
 
 test.describe("axe-core finds no WCAG A/AA violation", () => {
@@ -358,16 +410,24 @@ test.describe("axe-core finds no WCAG A/AA violation", () => {
     await page.emulateMedia({ reducedMotion: "reduce" });
   });
 
-  test("list, open panels and the KI note", async ({ page }) => {
+  test("list, the Wann / Wo / Was sheets, the result line and the empty state", async ({ page }) => {
     await axe(page, "the list");
-    await page.click("#toggle-where");
-    await expect(page.locator("#where-panel")).toBeVisible();
-    await axe(page, "the Wo panel");
-    await page.click("#toggle-when");
-    await axe(page, "the Wann panel");
+    await openFilter(page, "when");
+    await axe(page, "the Wann sheet");
     await page.keyboard.press("Escape");
-    await page.locator("#note summary").click();
-    await axe(page, "the open KI note");
+    await openFilter(page, "where");
+    await axe(page, "the Wo sheet");
+    await page.locator('dialog.sheet-where [data-wo="bern"]').click();
+    await expect(resultLine(page)).toBeVisible();
+    await axe(page, "the filter line with Wo set and the result line");
+    await openFilter(page, "what");
+    await axe(page, "the Was sheet");
+    await page.keyboard.press("Escape");
+    await search(page, "xyzzy");
+    await expect(page.locator("#status .big")).toBeVisible();
+    await axe(page, "the empty state");
+    await page.locator("#search-open").click();
+    await axe(page, "the open search field");
   });
 
   test("calendar, map, Mein Plan (empty and with a show)", async ({ page }) => {

@@ -3,7 +3,6 @@
  * store), so the list, the sheet, the calendar and the tests share them; tests/festival.test.mjs pins them. */
 import { venueKey, parseDay } from "./text.js";
 import { addDays } from "./dates.js";
-import { t } from "../i18n/core.js";
 
 // Number of days of a range entry («FESTIVAL · 3 TAGE», §3.7); 0 for a normal show.
 export const dayCount = (s) => (s._end ? Math.round((s._end - s._day) / 864e5) + 1 : 0);
@@ -31,11 +30,3 @@ export function lineupDays(s) {
     rest,
   };
 }
-
-// The genre word of the empty-state headline with an active format: «Kein Festival», «Kein Dub-Festival».
-export const formatWord = (genreWord, formatLabel) =>
-  formatLabel
-    ? genreWord
-      ? t("empty.genreFormat", { genre: genreWord, format: formatLabel })
-      : formatLabel
-    : genreWord;

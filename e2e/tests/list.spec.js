@@ -1,4 +1,5 @@
-// The list: loads with month headings (real data), search and genre chips filter (fixture); the data stamp
+// The list: loads with month headings (real data), the search filters it (fixture; the filter line and its
+// sheets are filters.spec.js); the data stamp
 // in plain words, «Dieses Wochenende» and the centred About photo (plan S2); the list end (S7).
 const { test, expect } = require("@playwright/test");
 const {
@@ -8,9 +9,8 @@ const {
   useFixture,
   openList,
   results,
-  chipCount,
-  pill,
-  clickChip,
+  search,
+  pickWas,
   show,
   plusDays,
   iso,
@@ -26,7 +26,7 @@ test("loads the real data and groups shows by month", async ({ page }) => {
   const headings = page.locator("#list h2.month");
   expect(await headings.count()).toBeGreaterThan(0);
   await expect(headings.first()).toHaveText(/\d{4}$/); // "Oktober 2026"
-  await expect(results(page)).toHaveText(/^\d+ Shows? · /);
+  await expect(results(page)).toHaveText(/^\d+ Shows?$/);
   // The real data may be fresh or a few days old: either way the stamp is plain words.
   await expect(page.locator("#updated")).toHaveText(
     /^(Aktualisiert (heute um \d{2}:\d{2}|gestern|vorgestern|vor \d Tagen)|Zuletzt aktualisiert am .+)$/,
@@ -170,13 +170,12 @@ test("the list end counts the shows and opens Info; Kontakt is a real mailto: li
   const end = page.locator("#foot");
   await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
   // A filter: the count is the shown list's.
-  await clickChip(page, '#genres .chip[data-genre="ska"]');
+  await pickWas(page, { stil: "ska" });
   await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.ska} Shows.`);
-  await clickChip(page, '#genres .chip[data-genre="ska"]'); // off again
-  await page.fill("#q", "Dub Station");
+  await pickWas(page, { stil: "" }); // off again
+  await search(page, "Dub Station");
   await expect(end.locator(".end-all")).toHaveText("Das ist die einzige Show.");
-  await page.fill("#q", "");
-  await page.locator("#q").blur();
+  await page.getByRole("button", { name: "Suche löschen" }).click();
   await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
   const link = end.getByRole("button", { name: "Über Jahgenda · Kontakt" });
   await link.scrollIntoViewIfNeeded();
@@ -208,6 +207,9 @@ test.describe("with fixture data", () => {
   test("a reload and Back from another page land where the visitor was, not at the end", async ({ page }) => {
     // The browser's own restoration lands in the skeleton page and scroll anchoring then drags the visitor to
     // the footer as the list is inserted; the page remembers the offset itself (history.state).
+    // A short window, so the fixture list scrolls well past 400 px on every test day (the calm filter line of
+    // S9 made the page shorter: on Sun 2026-11-29 a 1280×800 desktop could scroll only 358 px).
+    await page.setViewportSize({ width: page.viewportSize().width, height: 560 });
     await page.evaluate(() => window.scrollTo(0, 400));
     await page.waitForTimeout(600); // the offset is written once the scrolling stops
     await page.reload();
@@ -226,19 +228,19 @@ test.describe("with fixture data", () => {
   test("search filters by title, venue and town", async ({ page }) => {
     const rows = page.locator("#list .show");
     await expect(rows).toHaveCount(FIXTURE.upcoming);
-    await expect(results(page)).toHaveText(new RegExp(`^${FIXTURE.upcoming} Shows · `));
+    await expect(results(page)).toHaveText(`${FIXTURE.upcoming} Shows`);
 
-    await page.fill("#q", "Dub Station");
+    await search(page, "Dub Station");
     await expect(rows).toHaveCount(1);
-    await expect(results(page)).toHaveText(/^1 Show für diese Auswahl/);
-    await expect(pill(page, "q")).toHaveText(/«Dub Station»/); // the search as a removable pill
+    await expect(results(page)).toHaveText("1 Show · «Dub Station»");
+    await expect(page.locator("#search-open")).toHaveAccessibleName("Suche: «Dub Station»");
 
-    await page.fill("#q", "luzern");
-    await expect(rows).toHaveCount(FIXTURE.perCanton.LU);
+    await search(page, "luzern");
+    await expect(rows).toHaveCount(FIXTURE.perRegion.zentral);
 
-    // Accents and umlauts do not matter, nor the order of the words; a canton's code or French name
-    // and the spoken short names of the big towns work too.
-    const zh = FIXTURE.perCanton.ZH;
+    // Accents and umlauts do not matter, nor the order of the words; a canton's code or French name,
+    // the spoken short names of the big towns and the venue work too; a style word is whole.
+    const zh = FIXTURE.perRegion.zuerich;
     const cases = [
       ["zurich", zh],
       ["zuerich", zh],
@@ -246,39 +248,23 @@ test.describe("with fixture data", () => {
       ["ZH", zh],
       ["Zurich reggae", 1],
       ["station dub", 1],
-      ["lozärn", FIXTURE.perCanton.LU],
-      ["l’", 0],
+      ["lozärn", FIXTURE.perRegion.zentral],
+      ["dachstock", 2],
+      ["rocksteady", 1],
+      ["rock", 1],
     ];
     for (const [q, n] of cases) {
-      await page.fill("#q", q);
+      await search(page, q);
       await expect(rows, q).toHaveCount(n);
     }
 
-    await page.fill("#q", "xyzzy");
-    await expect(page.locator("#status .big")).toHaveText("Nichts zu «xyzzy»"); // names the cause
-    // The empty state offers to remove the search with what that yields (the only filter: no «Alles zurücksetzen»).
-    const fix = page.locator('#status .fix[data-remove="q"]');
-    await expect(fix).toHaveText(new RegExp(`«xyzzy» entfernen → ${FIXTURE.upcoming} Shows`));
-    await fix.click();
+    await search(page, "xyzzy");
+    await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «xyzzy»"); // names the cause
+    // A search alone: the one button clears it.
+    const clear = page.locator("#status #reset");
+    await expect(clear).toHaveText("Suche löschen");
+    await clear.click();
     await expect(rows).toHaveCount(FIXTURE.upcoming);
-    await expect(page.locator("#q")).toHaveValue("");
-  });
-
-  test("genre chips filter and show counts", async ({ page }) => {
-    const chips = page.locator("#genres .chip");
-    await expect(chips.first()).toHaveText("Alle");
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
-    const ska = page.locator('#genres .chip[data-genre="ska"]');
-    await expect(ska.locator("small")).toHaveText(chipCount(FIXTURE.ska));
-
-    await clickChip(page, '#genres .chip[data-genre="ska"]');
-    await expect(ska).toHaveAttribute("aria-pressed", "true");
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "false");
-    await expect(page.locator("#list .show")).toHaveCount(FIXTURE.ska);
-    await expect(results(page)).toHaveText(new RegExp(`^${FIXTURE.ska} Shows für diese Auswahl`));
-
-    await clickChip(page, '#genres .chip[data-genre="ska"]'); // same chip again = off
-    await expect(chips.first()).toHaveAttribute("aria-pressed", "true");
-    await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+    await expect(page.locator("#search-open .fl-word")).toHaveText("Suche");
   });
 });

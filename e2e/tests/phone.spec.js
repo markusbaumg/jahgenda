@@ -1,7 +1,7 @@
 // Phone layout (S8): a row is one full-width tap target that opens the show sheet – nothing else to hit in
 // it, the crest included; the sheet's buttons are finger-sized; nothing widens the page, down to 320 px.
 const { test, expect } = require("@playwright/test");
-const { plusDays, show, useFixture, openList, tab, openShow } = require("./helpers");
+const { plusDays, show, useFixture, openList, tab, openShow, openFilter, search } = require("./helpers");
 
 const LONG = {
   ...show(
@@ -114,38 +114,36 @@ const hitSpan = (locator) =>
 // A sub-pixel box (339.6 px) loses up to half a pixel at each edge in elementFromPoint: 43 is a full 44.
 const HIT = 43;
 
-test("chips, panel ×, the tabs and calendar «Heute» have a 44 px hit span on touch", async ({ page }) => {
-  expect(await hitSpan(page.locator("#genres .chip").nth(1))).toBeGreaterThanOrEqual(HIT);
-  // The row's scroll arrow is a 28 px disc over the last chip: on touch its hit box is 44 × 44.
-  const arrow = page.locator(".scroll-btn.right");
-  await expect(arrow).toBeVisible();
-  expect(await hitSpan(arrow)).toBeGreaterThanOrEqual(HIT);
-  expect(
-    await arrow.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const y = r.top + r.height / 2;
-      let w = 0;
-      for (let x = r.left - 12; x <= r.right + 12; x += 0.5)
-        if (document.elementFromPoint(x, y) === el) w += 0.5;
-      return w;
-    }),
-  ).toBeGreaterThanOrEqual(HIT);
+test("the filter line, its sheets, the tabs and calendar «Heute» have a 44 px hit span on touch", async ({
+  page,
+}) => {
+  // The line (S9): «Suche · Wann · Wo · Was», 40 px pills with a 44 px hit area.
+  for (const id of ["#search-open", "#toggle-when", "#toggle-where", "#toggle-what"])
+    expect(await hitSpan(page.locator(id)), id).toBeGreaterThanOrEqual(HIT);
   for (const btn of await page.locator("#tabbar button").all())
     expect(await hitSpan(btn)).toBeGreaterThanOrEqual(HIT);
-  await page.click("#toggle-where");
-  const cantons = page.locator("#canton-chips .chip[data-canton]");
-  expect(await hitSpan(cantons.first())).toBeGreaterThanOrEqual(HIT);
+  // The sheets: options, month chips, ✕.
+  let sheet = await openFilter(page, "when");
+  expect(await hitSpan(sheet.locator('[data-wann="today"]'))).toBeGreaterThanOrEqual(HIT);
+  expect(await hitSpan(sheet.locator(".month-chips .chip").first())).toBeGreaterThanOrEqual(HIT);
+  expect(await hitSpan(sheet.locator(".sheet-close"))).toBeGreaterThanOrEqual(HIT);
+  await page.keyboard.press("Escape");
+  sheet = await openFilter(page, "where");
+  expect(await hitSpan(sheet.locator('[data-wo="tessin"]'))).toBeGreaterThanOrEqual(HIT);
+  await page.keyboard.press("Escape");
+  sheet = await openFilter(page, "what");
+  const chips = sheet.locator(".was-chips .chip");
+  expect(await hitSpan(chips.first())).toBeGreaterThanOrEqual(HIT);
   // Two chips in consecutive rows: their hit areas touch (44 px pitch) but never overlap.
-  const rows = await cantons.evaluateAll((els) => [
-    ...new Set(els.map((e) => e.getBoundingClientRect().top)),
-  ]);
-  expect(rows.length).toBeGreaterThan(1);
-  expect(rows[1] - rows[0]).toBeGreaterThanOrEqual(TAP);
-  expect(await hitSpan(page.locator("#where-panel .panel-close"))).toBeGreaterThanOrEqual(HIT);
+  const rows = await sheet
+    .locator('[data-was="art"]')
+    .evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+  if (rows.length > 1) expect(rows[1] - rows[0]).toBeGreaterThanOrEqual(TAP);
+  expect(await hitSpan(sheet.locator(".was-show"))).toBeGreaterThanOrEqual(HIT);
   await page.keyboard.press("Escape");
-  await page.click("#toggle-when");
-  expect(await hitSpan(page.locator('#when-panel [data-quick="today"]'))).toBeGreaterThanOrEqual(HIT);
-  await page.keyboard.press("Escape");
+  // A set search: «ska» and its ✕.
+  await search(page, "ska");
+  expect(await hitSpan(page.locator(".fl-clear"))).toBeGreaterThanOrEqual(HIT);
   await tab(page, "calendar").click();
   expect(await hitSpan(page.locator(".cal-today"))).toBeGreaterThanOrEqual(HIT);
 });

@@ -63,14 +63,13 @@
   --wrap: 600px; /* the app's column: the whole phone, a centred column on a desktop (PLAN §3.2) */
   --gutter: 16px;
   --tap: 44px;
-  --bar-top: 48px;
-  --bar-chips: 36px;
+  --bar-top: 3rem; /* the filter line (FilterBar.svelte): 48 px, it grows with the text */
   --safe-top: env(safe-area-inset-top, 0px); /* status-bar inset of a standalone app: the bar covers it */
   --tabbar: 3.5rem; /* the tab bar (TabBar.svelte) without the home indicator; rem: it grows with the text */
   --dock: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); /* what the tab bar takes at the bottom */
-  --bar-h: calc(
-    var(--bar-top) + var(--bar-chips) + var(--safe-top)
-  ); /* 84 px (+ inset), frozen: the bar never changes height */
+  /* The filter line's height with the inset: the offset of the sticky day strips. FilterBar.svelte sets
+   * the measured value on <html> (a line that wraps at 200 % text is taller). */
+  --bar-h: calc(var(--bar-top) + var(--safe-top));
   --r-1: 4px;
   --r-2: 8px;
   --r-3: 12px;
@@ -90,12 +89,6 @@
   --stagger: 24ms;
 
   font-family: var(--font-body);
-}
-@media (min-width: 768px) {
-  :root {
-    --bar-top: 56px;
-    --bar-chips: 40px; /* 96 px bar on desktop */
-  }
 }
 @media (prefers-reduced-motion: reduce) {
   :root {

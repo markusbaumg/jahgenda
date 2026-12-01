@@ -114,8 +114,6 @@
   const before = $derived([...shows].reverse().find((s) => s._day < month));
   const pointTo = $derived(after || before);
   const anyGoing = $derived(shows.some(going));
-  // The feed of the one chosen canton (jahgenda-<code>.ics), else all shows.
-  const feedRegion = $derived(agenda.filters.cantons.size === 1 ? [...agenda.filters.cantons][0] : "");
 
   function nav(step) {
     const t = todayStart();
@@ -247,7 +245,7 @@
           ><i class="going" style="background:var(--green-text)"></i>{t("cal.legendGoing")}</span
         >{/if}
     </p>
-    <p class="cal-subscribe"><SubscribeLinks region={feedRegion} /></p>
+    <p class="cal-subscribe"><SubscribeLinks /></p>
     <section class="cal-day">
       <h2 class="month">{longDayFmt.format(parseDay(selDay))}</h2>
       {#if selected.length}
