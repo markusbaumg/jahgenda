@@ -31,6 +31,14 @@
   text-transform: uppercase;
   color: var(--gold-text);
 }
+/* Month and year are flex items: when they do not fit on one line (200 % text on a phone), the small
+ * year gets a line of its own height under the month, not a display-size line box. */
+.month > [aria-hidden] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.25em;
+}
 .month .year {
   font-family: var(--font-body);
   font-size: var(--fs-1);
@@ -90,8 +98,9 @@
 /* Day heading (h3): «FR 4. DEZ.» left – the weekday muted, on Fr–So red, the date cream –, «DIESES
  * WOCHENENDE» right, HEUTE / MORGEN as a red pill while the data is fresh; the tricolour bar at the cards'
  * edge, the words in line with the cards' text. In the list it sticks right under the filter bar while its
- * day scrolls by; its bottom padding (12 px, the same at large text) is a fade, so the cards slide under
- * it instead of being cut off, and nothing half-cut shows between the words and the next card. */
+ * day scrolls by; its bottom padding (12 px, the same at large text) is plate for its first 7 px and then
+ * a 5 px fade, so the cards slide under it instead of being cut off, and a cut line of text never sits
+ * right under the words. (A fade hanging below the heading would also lie over its first card at rest.) */
 .day-strip {
   --strip-pad: 12px;
   position: relative;
@@ -128,11 +137,7 @@
   background:
     var(--sun) fixed no-repeat,
     var(--bg);
-  --fade: linear-gradient(
-    #000 calc(100% - var(--strip-pad)),
-    rgba(0, 0, 0, 0.75) calc(100% - var(--strip-pad) / 2),
-    transparent
-  );
+  --fade: linear-gradient(#000 calc(100% - 5px), rgba(0, 0, 0, 0.6) calc(100% - 2.5px), transparent);
   -webkit-mask-image: var(--fade);
   mask-image: var(--fade);
 }
@@ -374,7 +379,13 @@
   box-shadow: inset 0 0 0 1px var(--line-soft);
 }
 
-/* A tap on a row of a hidden view (the rows under the calendar) must never widen the layout viewport. */
+/* A tap on a row of a hidden view (the rows under the calendar) must never widen the layout viewport. The
+ * clip box reaches 6 px past the cards on both sides, so a focused card's ring (--ring, 6 px out) is drawn
+ * whole; the cards stay in the column. */
 .cal-day {
   overflow-x: clip;
+  margin-right: -6px;
+  margin-left: -6px;
+  padding-right: 6px;
+  padding-left: 6px;
 }

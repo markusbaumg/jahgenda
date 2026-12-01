@@ -5,8 +5,11 @@
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
-  /* Keeps focused/anchored content clear of the sticky filter bar and the day heading under it (44 px). */
-  scroll-padding-top: calc(var(--bar-h, 64px) + 48px);
+  /* Keeps focused/anchored content clear of the sticky filter bar and the day heading under it, with room
+   * for the focus ring: the heading is 24 px of padding plus up to 2.1rem of words («DIESES WOCHENENDE»
+   * on a line of its own at large text), the ring 6 px. (em, not rem: here on the root it is the same
+   * size, and WebKit resolves a root's own rem against 16 px, not against its font size.) */
+  scroll-padding-top: calc(var(--bar-h, 64px) + 24px + 2.1em + 6px);
 }
 /* The hidden attribute wins over every display rule below (a panel row with display: flex once
    showed chips the script had hidden). */
