@@ -145,7 +145,9 @@ Rules while collecting:
   the page itself names separate nights or days (two dates with their own start times, «Day 1 / Day 2»,
   a festival line-up by day), or calls the event a festival, open air or weekender – that stays one entry
   with `end_date` as in the detection rule of step 2.5 (Festivals).
-- Time: `HH:MM` (24h), door or start time if shown; otherwise omit.
+- Time: `HH:MM` (24h): the door time («Türöffnung», «Einlass», «Doors», «Portes») when the page names
+  one, else the start time; otherwise omit. A page that names both («Türöffnung 18:30 · Beginn 19:30») gives
+  the door time.
 - Links must work: a `url` or `tickets` you write (new or kept) that answers 404/410 — the part after `#` is
   never sent, so `…/programm.html#/events/123` is dead when `programm.html` is — is replaced: `url` by the
   venue's programme `url` from `data/venues.json` or else the show's `source_url`; `tickets` is left out.

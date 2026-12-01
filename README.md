@@ -394,7 +394,7 @@ make harvest      # suggest bands from festival line-ups
 | ------------ | ------------- | ------------------------------------------------------------------------------------ |
 | `id`         | yes           | Stable: `date-slug-city`                                                             |
 | `date`       | yes           | `YYYY-MM-DD`, local date                                                             |
-| `time`       | no            | `HH:MM`                                                                              |
+| `time`       | no            | `HH:MM`, the door time when the page names one, else the start time                  |
 | `title`      | yes           | Act(s) / event name                                                                  |
 | `acts`       | no            | Acts separately, headliner first                                                     |
 | `venue`      | yes           | Must exist in `data/venues.json`                                                     |
