@@ -551,6 +551,15 @@
       "scrape": true,
       "hint": "Events on /programm/ are listed chronologically under German month headings (Oktober 2026, November 2026, ...). Each entry has a date block in German in the form 'DO 15 OKT 21:00 – 23:30' (weekday abbreviation, day, abbreviated German month, start/end times; year only from the month heading), a title (artist name with country in parentheses, e.g. 'Elijah Salomon (CH)', multiple acts separated by ' / '), and a subtitle line that holds the tour name or support act (e.g. 'Essenz Tour', 'Support: Velvet Wasted (A)', or series names like 'Ein kleines Konzert # 240', 'Bullaugenkonzert', 'cineclub sg', 'Hallenbeiz'). Genres are NOT shown in the list or single-event HTML; they are only in the description text (e.g. 'Mundart-Reggae und Dancehall') and in the REST API taxonomy event_type_2. The ticket link is in the expanded details under 'EINTRITT & TICKET' as 'Tickets gibt's hier' pointing to eventfrog.ch, petzi.ch or ticketino.com (the eventfrog URL path often contains the genre, e.g. /konzerte/reggae-ska/); free shows (Hallenbeiz, cineclub, Ein kleines Konzert) have no ticket link. Single event pages are https://www.grabenhalle.ch/events/<slug>/ with doors/start/end as 'Türöffnung / Beginn / Schluss' and price as 'CHF 20.- bis 40.-'."
     },
+    "Greenfield Festival": {
+      "city": "Interlaken",
+      "canton": "BE",
+      "lat": 46.6766,
+      "lon": 7.8791,
+      "url": "https://www.greenfieldfestival.ch/",
+      "scrape": false,
+      "hint": "Festivalgelände Flugplatz Interlaken (Matten bei Interlaken; Koordinaten: Nominatim «Flugplatz Interlaken», airfield). Rock/Metal-Festival im Juni; nur wegen Ska-Punk-Acts im Line-up (2027: The Interrupters, Sondaschule) als Festival-Eintrag mit diesen Acts aufgenommen. Line-up auf der Startseite."
+    },
     "Grosse Halle": {
       "city": "Bern",
       "canton": "BE",

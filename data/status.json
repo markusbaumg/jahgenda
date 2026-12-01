@@ -1,11 +1,14 @@
 {
   "ok": true,
-  "skill": "harvest-bands",
-  "at": "2026-12-01T07:12:57+01:00",
-  "runner": "cloud",
+  "skill": "scrape-shows",
+  "at": "2026-12-01T08:51:35+01:00",
+  "runner": "launchd",
   "counts": {
-    "added": 35,
-    "total": 392
+    "added": 23,
+    "updated": 1,
+    "removed": 0,
+    "total": 111
   },
+  "failed_sources": 16,
   "error": null
 }
