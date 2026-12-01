@@ -86,6 +86,8 @@ TAG_TRACK = 0.1
 TAG_DOT = 4 / 13
 TAG_DOT_GAP = 3 / 13
 TAG_AROUND = 8 / 13
+# The URL (not on the site): a touch of air, as the wordmark's.
+URL_TRACK = 0.01
 
 CHROME_CANDIDATES = [
     os.environ.get("CHROME", ""),
@@ -137,6 +139,7 @@ class Face:
         self.font = hb.Font(hb.Face(buf.getvalue()))
         self.glyphs = tt.getGlyphSet()
         self.order = tt.getGlyphOrder()
+        self.cmap = tt.getBestCmap()
         self.upm = tt["head"].unitsPerEm
         self.cap = tt["OS/2"].sCapHeight / self.upm
         self.ascent = tt["hhea"].ascent / self.upm
@@ -144,12 +147,21 @@ class Face:
         self.name = tt["name"].getDebugName(4)
 
     def shape(self, text, tracking=0.0):
-        """[(glyph name, x, y, advance)] in em and the width – without the tracking after the last glyph."""
+        """[(glyph name, x, y, advance)] in em and the width – without the tracking after the last glyph.
+        tracking is in em, as CSS letter-spacing. A character the font lacks stops the run: it would be
+        shaped to .notdef, which has no outline here, and print as a gap."""
         hb = self.hb
         buf = hb.Buffer()
         buf.add_str(text)
         buf.guess_segment_properties()
         hb.shape(self.font, buf)
+        if any(info.codepoint == 0 for info in buf.glyph_infos):
+            missing = sorted({ch for ch in text if self.cmap.get(ord(ch), ".notdef") == ".notdef"})
+            names = ", ".join(f"«{ch}» (U+{ord(ch):04X})" for ch in missing) or "a character"
+            sys.exit(
+                f"{self.name} has no glyph for {names} in {text!r}: it would print as a gap. "
+                "Use another character, or rebuild the subset with it (README-stickers «Type»)."
+            )
         out, x = [], 0.0
         for info, pos in zip(buf.glyph_infos, buf.glyph_positions):
             adv = pos.x_advance / self.upm
@@ -171,6 +183,7 @@ class Line:
         self.width = 0.0
 
     def text(self, face, text, size, fill, tracking=0.0):
+        """Append `text` at `size` mm; tracking in em (CSS letter-spacing), none after the last glyph."""
         shaped, width = face.shape(text, tracking)
         for name, gx, gy, adv in shaped:
             self.glyphs.append((face, name, self.width + gx * size, gy * size, adv * size, size, fill))
@@ -287,7 +300,7 @@ def tagline_line(face, size):
                     line.space(TAG_DOT_GAP * size)
                 line.dot(TAG_DOT * size, face.cap * size / 2, fill)
             line.space(TAG_AROUND * size)
-        line.text(face, word, size, MUTED, tracking=TAG_TRACK * size)
+        line.text(face, word, size, MUTED, tracking=TAG_TRACK)
     return line
 
 
@@ -369,8 +382,8 @@ def lockup(display, cx, baseline, em, uid):
     """The header lockup: mark (1em, centred on the wordmark's 1em line box as in .logo-link) + gap +
     JAH (cream) + GENDA (gold). Returns (svg, outline points)."""
     word = Line(f"wordmark-{uid}")
-    word.text(display, "JAH", em, CREAM, tracking=LOCKUP_TRACK * em).space(LOCKUP_TRACK * em)
-    word.text(display, "GENDA", em, GOLD, tracking=LOCKUP_TRACK * em)
+    word.text(display, "JAH", em, CREAM, tracking=LOCKUP_TRACK).space(LOCKUP_TRACK * em)
+    word.text(display, "GENDA", em, GOLD, tracking=LOCKUP_TRACK)
     total = em * (1 + LOCKUP_GAP) + word.width
     left = cx - total / 2
     # line-height 1: the 1em box around the text puts the baseline (ascent − descent + 1) / 2 em below its top
@@ -485,7 +498,7 @@ def round_sticker(faces, rows, slogan, url, cutline, guides):
     elements.append(("lockup", "straight") + lockup(display, C, lock_base, em, "r"))
     elements.append(("claim", "straight") + claim.render(straight(C, claim_base, claim.width)))
     # URL on the bottom arc: its descenders (j, g) stay inside the safe circle.
-    link = Line("url").text(url_face, url, 2.6, GOLD, tracking=0.026)
+    link = Line("url").text(url_face, url, 2.6, GOLD, tracking=URL_TRACK)
     url_r = r_safe - 0.15 + link.vertical()[1]
     elements.append(("url (bottom arc)", "arc") + link.render(arc_bottom(url_r, link.width)))
     parts += [e[2] for e in elements]
@@ -510,7 +523,7 @@ def square_sticker(faces, rows, slogan, url, cutline, guides):
     safe_top, safe_bottom = BLEED + SAFE_MM, BLEED + TRIM - SAFE_MM
     box = qr_box_size(rows)
     # From the bottom up: the URL on the safe line, the QR box above it.
-    link = Line("url").text(url_face, url, 3.15, GOLD, tracking=0.0315)
+    link = Line("url").text(url_face, url, 3.15, GOLD, tracking=URL_TRACK)
     url_hi, url_lo = link.vertical()
     url_base = safe_bottom - 0.1 + url_lo
     qr_bottom = url_base - url_hi - 1.05

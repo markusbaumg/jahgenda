@@ -20,9 +20,11 @@ look for the order (#105). Everything in this folder except `fonts/` is generate
 Layout (both stickers) = the header of https://jahgenda.ch (`src/components/Header.svelte`, `header.css`):
 dark background `#14110e`; the lockup – the mark `img/logo/jahgenda.svg` (the file itself, inlined) and the
 wordmark **JAH** (cream) **GENDA** (gold) in the display face, mark 1em high and centred on the wordmark's line
-box, letter-spacing 0.01em, as in `.logo-link`; the tagline **REGGAE ••• DUB ••• SKA ••• SCHWEIZ** – caps
-tracked 0.1em in `--muted` with the red/gold/green dots, spaced as `.tag` / `.tri-dots`; one claim line
-(default «Alli Reggae-Shows. Ei Site.», in cream); the QR code to `https://jahgenda.ch` on a white quiet-zone
+box, letter-spacing 0.01em, as in `.logo` (JAHGENDA 3.90em wide, as the live `.wordmark`); the tagline
+**REGGAE ••• DUB ••• SKA ••• SCHWEIZ** – caps tracked 0.1em (`--track-caps`) in `--muted` with the
+red/gold/green dots, spaced as `.tag` / `.tri-dots`; one claim line (default «Alli Reggae-Shows. Ei Site.»,
+in cream Inter SemiBold – brighter and bolder than the site's slogan line, muted at weight 400, so that it
+reads at 2 mm on vinyl); the QR code to `https://jahgenda.ch` on a white quiet-zone
 box; `jahgenda.ch` in gold; and the tricolour – as an outer ring on the round sticker (1.2 mm visible after
 the cut) and as stripes red | gold | green at the top and the bottom of the square one, like the site's
 (1.6 mm of each visible).
@@ -123,7 +125,9 @@ make stickers                                   # default claim "Alli Reggae-Sho
   otherwise). It is still to be picked together (promo-plan §4: «Alli Reggae-Shows. Ei Site.», «Jah weiss,
   wo's lauft.», «Kei Show meh verpasse.» – all three fit both stickers at full size). A longer line is set
   smaller to fit (round: 31 mm at most under the lockup, square: 43 mm), down to 1.5 mm type; beyond that the
-  script refuses it (e.g. «Reggae-Agenda für d'Schwiiz. Ohni Bullshit.» on the round).
+  script refuses it (e.g. «Reggae-Agenda für d'Schwiiz. Ohni Bullshit.» on the round). A character the
+  Latin-1 subset lacks (e.g. «œ» from the French list) stops the run too, instead of printing as a gap; every
+  line of the German list is covered.
 - `--url` is the gold text, `--link` is what the QR encodes. A longer link needs more modules (version 3+)
   and makes them smaller; the script refuses anything below 0.5 mm per module. A tracking variant like
   `https://jahgenda.ch/?src=sticker` is version 3 → 0.69 mm modules: still fine, but scan-test it.
@@ -148,6 +152,10 @@ Verification done on 2026-12-01 (#105, the re-make in the live look): both previ
 56.13 mm (see *Page size*), the sheet A4 (209.9 × 297.0 mm), pure vector with no fonts; the layout check
 passes (closest to the safe line: the round's tagline arc 0.2 mm and URL arc 0.15 mm, the square's URL 0.1 mm). That
 proves the encoding and the geometry, not the print – the phone test below is still required.
+Re-checked on 2026-12-02, after the letter-spacing was corrected to em (it had been applied in mm, tracking
+the type 1.75 to 5.6 times too wide): JAHGENDA's advance on both stickers is 3.904em, exactly the live
+`.wordmark` (149.9 px at 38.4 px, Playwright on https://jahgenda.ch with the display face loaded); the tagline
+is tracked 0.1em, the URL 0.01em; all of the checks above pass again.
 
 ## Test checklist before ordering
 
