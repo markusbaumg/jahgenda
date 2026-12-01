@@ -7,7 +7,8 @@
    * - «Über Jahgenda»: the photo centred above the text, which is unchanged;
    * - «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (SubscribeLinks.svelte, A7);
    * - Kontakt: «Show fehlt oder falsch?» and a real mailto: link (A8);
-   * - the language switch (44 px targets) and the stamp line in plain words.
+   * - the language switch (44 px targets) and the stamp line in plain words, with «Neu laden»: the
+   *   installed app has no reload control, so this looks for a new version and reloads (pwa.refresh).
    * The section heading is spoken in normal case: the visible copy carries the small caps and is hidden
    * from screen readers, a visually hidden copy speaks (Chromium puts text-transform into the tree). */
   import Sheet from "../sheet/Sheet.svelte";
@@ -16,6 +17,7 @@
   import { info } from "../../stores/info.svelte.js";
   import { install } from "../../stores/install.svelte.js";
   import { agenda } from "../../stores/agenda.svelte.js";
+  import { pwa } from "../../stores/pwa.svelte.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   const installed = $derived(install.kind === "standalone");
@@ -84,6 +86,16 @@
       <span aria-hidden="true">{t("lang.label")}</span>
       <LangSwitch />
     </div>
-    <p class="info-row info-stamp">{agenda.stamp.text}</p>
+    <div class="info-row info-version">
+      <p class="info-stamp">{agenda.stamp.text}</p>
+      <button
+        type="button"
+        class="info-reload"
+        data-info="reload"
+        title={t("info.reloadTitle")}
+        aria-busy={pwa.refreshing}
+        onclick={() => pwa.refresh()}>{pwa.refreshing ? t("info.reloading") : t("info.reload")}</button
+      >
+    </div>
   </div>
 </Sheet>
