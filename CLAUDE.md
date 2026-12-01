@@ -174,7 +174,17 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   serves it); `dist/` is the build (gitignored) that pages.yml uploads, with `dist/style.css` (the stylesheets
   concatenated) for design/logos.html (not precached). The vanilla root files (app.js, style.css, lib.js, callout.js, pwa.js,
   sw.js) are gone. Versions are pinned exactly in `package.json`. `make check` = lint + validate + test + build
-  + smoke.
+  + first-paint + smoke.
+- **First paint (#99, 2026-12-01):** measured on Slow 3G (400 kbit/s, 400 ms RTT, CPU 4×, empty cache, 390 px) the
+  live page showed a dark screen until the bundle was in: header at 3.1 s, first row at 4.3 s. `index.html` now has a
+  boot shell (`#boot`: header, the filter line's room, the skeleton – the app's own markup and classes, no ids,
+  inert) and the build puts the stylesheet and `store.js` inline (vite.config.js jahgenda-boot), so the header
+  paints when `index.html` is in (≈ 0.9 s); its inline script mirrors the app's language, slogan pick
+  (`window.jahBoot`) and «App» pill, and starts the shows' request early (`src/lib/load.js` takes it). `src/main.js`
+  removes the shell in the mounting task; the top stripe lives in `index.html`. A change to the header, the filter
+  line or the skeleton needs the same change in `#boot` – `e2e/tests/boot.spec.js` (same boxes in every project,
+  ≤ 1.5 s on Slow 3G), `tests/boot.test.mjs` (words) and `make first-paint` (nothing render-blocking, ≤ 24 KB gz)
+  catch a miss. No bundle split (the header no longer waits for the bundle).
 - **Languages (story #48):** the agenda is DE · FR · EN – German default, first visit follows the browser
   (fr*/en*), the footer switch (end of the link line, discreet) is remembered (jahStore `lang`), `?lang=` for hreflang; every visible string is
   `t()` from `src/i18n` (de.js is the source, «Show» wording; fr «concert», en «show»); the hash stays

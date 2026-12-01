@@ -36,7 +36,8 @@
     <link rel="icon" href="img/logo/jahgenda.svg" type="image/svg+xml" />
     <!-- manifest.webmanifest: vite-plugin-pwa writes it (vite.config.js) and links it here at build time. -->
     <!-- No preload for the JSON: WebKit never matches <link rel=preload as=fetch> against fetch() and
-         downloaded shows.json and genres.json twice on every load (Chromium gained a few ms at most). -->
+         downloaded shows.json and genres.json twice on every load. The boot script below fetches them
+         early instead and hands the very responses to the app (src/lib/load.js, #99). -->
     <!-- Karte: Leaflet and the tiles come from two other origins; the handshakes start now, not on the tap. -->
     <link rel="preconnect" href="https://unpkg.com" crossorigin />
     <link rel="preconnect" href="https://tile.openstreetmap.org" />
@@ -47,10 +48,19 @@
     <meta name="apple-mobile-web-app-title" content="Jahgenda" />
     <!-- The display face lives in public/ (not hashed), so the preload URL is stable across builds. -->
     <link rel="preload" href="img/fonts/jahdisplay.woff2" as="font" type="font/woff2" crossorigin />
-    <!-- The stylesheet is imported by src/main.js; Vite links the built CSS here. -->
+    <!-- The header's mark, asked for with the face: the boot shell (#99) paints before the parser reaches
+         its <img>, and the app's header takes the same file. -->
+    <link rel="preload" href="img/logo/jahgenda.svg" as="image" type="image/svg+xml" />
+    <!-- The stylesheet is imported by src/main.js. The build puts it inline here (vite.config.js,
+         jahgendaBoot, #99): a linked stylesheet holds back the first paint until it is in – on Slow 3G
+         that was 2 s of an empty screen, and the header came with the bundle at 3 s. -->
+    <!-- The storage abstraction (window.jahStore, public/store.js) – before the boot shell below, which reads
+         the chosen language from it. Also inline in the build (one request less in the way). -->
+    <script src="store.js"></script>
   </head>
   <body>
-    <!-- One of the slogans per page load, picked by the header component before the first paint. The same
+    <!-- One of the slogans per page load, picked by the boot script below before the first paint (the header
+         component shows the same pick). The same
          lines go on the stickers: data/slogans.json – tests/test_contract.py keeps the two lists equal.
          The first one repeats the tagline and is skipped on the page (Header.svelte), not on the stickers. -->
     <script type="application/json" id="slogans">
@@ -111,11 +121,181 @@
         "The reggae agenda for Switzerland. No bullshit."
       ]
     </script>
+    <!-- The tricolor stripe on top of the page: part of the first paint, so it draws in once (motion.css)
+         and stays when the app takes over. -->
+    <div class="stripe" aria-hidden="true"><span></span><span></span><span></span></div>
+    <!-- The boot shell (#99): what the app draws first – the header, the filter line's room and the loading
+         skeleton – in the page itself, so a first visit on a slow line sees Jahgenda as soon as this file is
+         in, not a dark screen until the bundle has loaded. Same markup and classes as Header.svelte,
+         FilterBar.svelte and Status.svelte (no ids), and the script below gives it the language, the slogan
+         and the pills the app will show: src/main.js removes it in the task that mounts the app, and
+         nothing moves (e2e/tests/boot.spec.js). Hidden until that script has run; inert, never focused or
+         read – the app's own header and «Lade Shows …» follow a moment later. -->
+    <div id="boot" hidden inert aria-hidden="true">
+      <header class="wrap head">
+        <div class="head-row">
+          <h1 class="logo">
+            <a class="logo-link" href="./" tabindex="-1"
+              ><img class="logo-mark" src="img/logo/jahgenda.svg" alt="" width="48" height="48" /><span
+                class="wordmark"
+                ><span class="logo-word">Jah</span><span class="logo-word genda">genda</span></span
+              ><span class="sr">Jahgenda</span></a
+            >
+          </h1>
+          <!-- The pills take their room (the lockup sizes itself to what they leave) but are not shown:
+               they do nothing until the app is in. -->
+          <div class="head-acts" style="visibility: hidden">
+            <button type="button" class="head-pill app-pill" tabindex="-1">
+              <span class="head-pill-face">App</span>
+            </button>
+            <button type="button" class="head-pill info-pill" tabindex="-1">
+              <span class="head-pill-face"
+                ><span class="info-i">ⓘ</span><span data-boot="info">Info</span></span
+              >
+            </button>
+          </div>
+        </div>
+        <p class="tag">
+          <span>Reggae</span><span class="tri-dots"><i></i><i></i><i></i></span><span>Dub</span
+          ><span class="tri-dots"><i></i><i></i><i></i></span><span>Ska</span
+          ><span class="tri-dots"><i></i><i></i><i></i></span><span data-boot="country">Schweiz</span>
+        </p>
+        <p class="slogan" data-boot="slogan"></p>
+      </header>
+      <div class="wrap">
+        <!-- The filter line as a first visit gets it (a filter is set – Konzert + Festival –, so «Suche» is
+             the magnifier alone): its room, its controls unseen. -->
+        <div class="filters">
+          <div class="toolbar">
+            <div class="fl-controls" style="visibility: hidden">
+              <button type="button" class="fl-btn fl-search compact" tabindex="-1">
+                <svg class="fl-icon" viewBox="0 0 24 24" width="18" height="18"></svg>
+              </button>
+              <button type="button" class="fl-btn" tabindex="-1">
+                <span class="fl-val" data-boot="when">Wann</span><span class="fl-caret">▾</span>
+              </button>
+              <button type="button" class="fl-btn" tabindex="-1">
+                <span class="fl-val" data-boot="where">Wo</span><span class="fl-caret">▾</span>
+              </button>
+              <button type="button" class="fl-btn on" tabindex="-1">
+                <span class="fl-val" data-boot="what">Konzert · Festival</span><span class="fl-caret">▾</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        <div class="status loading">
+          <div class="shows skeleton">
+            <section class="day">
+              <span class="sk sk-strip"></span>
+              <div class="sk-row"><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
+            </section>
+            <section class="day">
+              <span class="sk sk-strip"></span>
+              <div class="sk-row"><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
+            </section>
+            <section class="day">
+              <span class="sk sk-strip"></span>
+              <div class="sk-row"><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
+            </section>
+            <section class="day">
+              <span class="sk sk-strip"></span>
+              <div class="sk-row"><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
+            </section>
+            <section class="day">
+              <span class="sk sk-strip"></span>
+              <div class="sk-row"><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
+            </section>
+            <section class="day">
+              <span class="sk sk-strip"></span>
+              <div class="sk-row"><span class="sk sk-bar"></span><span class="sk sk-bar short"></span></div>
+            </section>
+          </div>
+        </div>
+      </div>
+    </div>
+    <script>
+      /* The boot shell's words, as the app will pick them (each rule mirrors the app's; boot.spec.js compares
+       * the two first frames, tests/boot.test.mjs the words with src/i18n):
+       * - the language: ?lang= → the saved choice (jahStore «lang») → the browser's (src/i18n/i18n.svelte.js);
+       * - WORDS: the tagline's country, «Info» and the filter line of a first visit (Wann · Wo · the default
+       *   Art, FilterBar.svelte) – unseen, they only hold the room the app's words take;
+       * - the slogan: the same random pick as Header.svelte, which reads it from window.jahBoot, among the
+       *   lines that do not just repeat the tagline;
+       * - «App»: where the app offers to install at its first paint – iPhone, iPad and Android browsers
+       *   outside the installed app (src/lib/install.js OFFERS; a desktop prompt comes later). */
+      (() => {
+        const WORDS = {
+          de: { country: "Schweiz", info: "Info", when: "Wann", where: "Wo", what: "Konzert · Festival" },
+          fr: { country: "Suisse", info: "Infos", when: "Quand", where: "Où", what: "Concert · Festival" },
+          en: {
+            country: "Switzerland",
+            info: "Info",
+            when: "When",
+            where: "Where",
+            what: "Concert · Festival",
+          },
+        };
+        const ok = (l) => (typeof l === "string" && WORDS[l] ? l : "");
+        let lang = "";
+        try {
+          lang = ok(new URLSearchParams(location.search).get("lang"));
+        } catch {
+          /* no URLSearchParams */
+        }
+        const store = window.jahStore;
+        if (!lang && store) lang = ok(store.get(store.KEYS.LANG, ""));
+        const langs =
+          navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language];
+        for (const tag of langs) {
+          if (lang) break;
+          lang = ok(
+            String(tag || "")
+              .toLowerCase()
+              .split(/[-_]/)[0],
+          );
+        }
+        lang = lang || "de";
+        const { country } = WORDS[lang];
+        const lines = (id) => {
+          try {
+            return JSON.parse(document.getElementById(id).textContent);
+          } catch {
+            return [];
+          }
+        };
+        const words = (line) => line.toLowerCase().match(/\p{L}+/gu) || [];
+        const tag = words(["Reggae", "Dub", "Ska", country].join(", "));
+        const own = lines(lang === "de" ? "slogans" : `slogans-${lang}`);
+        const list = (own.length ? own : lines("slogans")).filter(
+          (line) => !tag.every((w) => words(line).includes(w)),
+        );
+        const pick = Math.random();
+        // The shows start loading now, next to the bundle instead of after it; src/lib/load.js takes these
+        // two answers for the app's first load (a <link rel=preload> would load them twice in WebKit).
+        const early = {};
+        for (const url of ["data/shows.json", "data/genres.json"]) {
+          early[url] = fetch(url, { cache: "no-cache" });
+          early[url].catch(() => {}); // a failure is the app's to show, not an unhandled rejection
+        }
+        window.jahBoot = { pick, early };
+        const boot = document.getElementById("boot");
+        const put = (key, text) => (boot.querySelector(`[data-boot="${key}"]`).textContent = text);
+        for (const [key, text] of Object.entries(WORDS[lang])) put(key, text);
+        put("slogan", list[Math.floor(pick * list.length)] || "Jah weiss, wo's lauft.");
+        const ua = navigator.userAgent || "";
+        let standalone = navigator.standalone === true;
+        try {
+          standalone = standalone || matchMedia("(display-mode: standalone)").matches;
+        } catch {
+          /* no matchMedia */
+        }
+        const mobile =
+          /iPhone|iPod|iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+        if (standalone || !mobile) boot.querySelector(".app-pill").remove();
+        boot.hidden = false;
+      })();
+    </script>
     <div id="app"></div>
-    <!-- Plain scripts from public/ until the later stories move them into src/: the storage abstraction
-         (window.jahStore). The PWA glue is src/stores/pwa.svelte.js, the install sheet
-         src/stores/install.svelte.js. -->
-    <script src="store.js"></script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

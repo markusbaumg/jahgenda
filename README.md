@@ -54,13 +54,13 @@ Made by Kusi & Seraina.
 ## Layout of the repo
 
 ```
-index.html                             The page: the Vite entry (head, inline slogans, mounts src/main.js). Built into dist/.
-vite.config.js / package.json          Vite 6 + Svelte 5 build, pinned; the jahgenda-static plugin copies data/ and scraper/sources.json (for the Mischpult) and writes dist/style.css; vite-plugin-pwa writes sw.js + manifest.
+index.html                             The page: the Vite entry (head, inline slogans, the top stripe, the boot shell #boot, mounts src/main.js). Built into dist/.
+vite.config.js / package.json          Vite 6 + Svelte 5 build, pinned; the jahgenda-static plugin copies data/ and scraper/sources.json (for the Mischpult) and writes dist/style.css; jahgenda-boot puts the page's stylesheet and store.js inline in index.html (#99); vite-plugin-pwa writes sw.js + manifest.
 src/styles/index.css                   The stylesheets in cascade order (imported by src/main.js; concatenated into dist/style.css for design/logos.html).
 src/styles/tokens.css / base.css       Design tokens and the display face; reset, atmosphere, focus ring, stripes, column, skip links.
 src/styles/links.css / motion.css      Link colours (late on purpose); motion, performance and the reduced-motion / contrast / forced-colours rules.
 src/components/**/*.css                One stylesheet per part of the page, next to its components (header, filters, status, list, footer, info, tabbar, sheet, plan, toast, festival, views).
-src/main.js / src/App.svelte           Mounts the page, the shell of an app: skip links, stripes, header, tab bar, agenda, list end, sheets.
+src/main.js / src/App.svelte           Mounts the page (and drops the boot shell in the same task), the shell of an app: skip links, header, tab bar, agenda, list end, sheets.
 src/components/Header.svelte           Lockup (H1 «Jahgenda»), «App» pill (opens the install sheet), «ⓘ Info» (opens the Info sheet), tagline (spoken «Reggae, Dub, Ska, Schweiz») and one of the slogans per load.
 src/components/TabBar.svelte           The tabs Liste · Karte · Kalender · Mein Plan, fixed at the bottom (safe area); a tab never adds a Back entry.
 src/components/ShowList.svelte         Month sections: the month as an h2 on the tricolour rule (not sticky), read in normal case.
@@ -107,7 +107,7 @@ src/lib/install.js                     … the install platform (iPhone / iPad S
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, the row a sheet returns to); a contract test checks components render them.
 src/lib/share.js                       … copy to the clipboard (1 s timeout) and the one «Teilen» (navigator.share, else copy text + link); a test guards that nothing else shares.
 src/lib/state-hash.js                  … the pure half of the filter store: the Wann ranges, the Art set and its defaults, the #q=…&wann=…&wo=…&art=…&stil=… hash, old links, the remembered Wo and Was.
-src/lib/load.js                        … the one fetch helper (data/*.json paths, raw.githubusercontent.com) for the agenda and the Mischpult.
+src/lib/load.js                        … the one fetch helper (data/*.json paths, raw.githubusercontent.com) for the agenda and the Mischpult; takes the boot script's early requests.
 src/lib/health.js / drops.js           … Mischpult: the watchdog verdict (mirrors check_freshness.py), the dropped-candidate dedupe
                                        and the «Gehört rein» issue link.
 src/lib/markdown.js                    … minimal, escaping Markdown renderer for the repo files the Mischpult shows.
@@ -116,7 +116,7 @@ src/i18n/i18n.svelte.js                … the runes store: first-visit choice, 
 src/i18n/de.js / fr.js / en.js         … the message tables: German is the source, French and English translate it.
 src/components/LangSwitch.svelte       The DE · FR · EN switch in the Info sheet (44 px targets).
 public/                                Static files, copied as they are into dist/ (img/, fonts, robots.txt, the pages below).
-public/store.js                        Client storage abstraction (marks = Mein Plan, marks.missing, install, lang, filters = Wo and Was) — localStorage today, swappable later; drops old keys (view too).
+public/store.js                        Client storage abstraction (marks = Mein Plan, marks.missing, install, lang, filters = Wo and Was) — localStorage today, swappable later; drops old keys (view too). Inline in the built index.html.
 src/sw.js                              Service worker source (vite-plugin-pwa injectManifest → dist/sw.js): shell precache, data network-first (4 s).
 src/stores/pwa.svelte.js               PWA glue: worker registration, new versions applied by themselves (untouched page / background), the «Neue Version» state and «Neu laden» (Info); the manifest is in vite.config.js.
 src/components/pwa/UpdateToast.svelte  The «Neue Version von Jahgenda · Aktualisieren» toast.
@@ -152,6 +152,7 @@ scripts/format_data.py                 Canonical formatting of data/*.json (smal
 scripts/check_freshness.py             Watchdog: data stale or last run failed → GitHub issue `scraper-failed`.
 scripts/check_venues.py                Re-checks venue coordinates against OpenStreetMap (make venues-check).
 scripts/smoke.sh                       Loads the built pages (dist/) in headless Chrome, fails on JS errors (make check).
+scripts/check_first_paint.py           First-paint budget of dist/index.html (make check): nothing render-blocking, the boot shell, ≤ 24 KB gzipped.
 scripts/make_icons.sh                  Renders the PWA icons from public/img/logo/jahgenda.svg.
 scripts/make_ics.py                    Builds the subscribable calendar feeds (jahgenda.ics + one per region) and one file per show (ics/<id>.ics) before deploy.
 scripts/make_stickers.py               Renders the promo stickers in design/stickers/ (make stickers).
@@ -526,7 +527,7 @@ make              # help: all targets
 make dev          # Vite dev server with hot reload on http://127.0.0.1:5173 (data/ served from the repo)
 make build        # npm ci + vite build → dist/ (data/ copied, sw.js + manifest by vite-plugin-pwa)
 make serve        # the production build on http://127.0.0.1:4173 (vite preview)
-make check        # lint + validate + test + build + smoke – must be green before every commit
+make check        # lint + validate + test + build + first-paint budget + smoke – must be green before every commit
 make deploy       # check, commit, push → GitHub Pages deploys
 make icons        # re-render PWA icons from public/img/logo/jahgenda.svg
 make status       # last deploys and the last scraper run
@@ -536,6 +537,24 @@ The page is Svelte 5 (runes) + Vite 6: the source lives in `src/`, static files 
 `dist/` (gitignored). Dependencies are pinned in `package.json` (`npm ci`); beyond Node 22+ you need Python 3
 (scripts, tests, validator) and the GitHub CLI for `make status`. `data/` stays at the repo root as the
 scraper's contract – the build copies it into `dist/data`, the dev server serves it from the repo.
+
+### First paint
+
+A first visit, often from a WhatsApp or Instagram link on a slow phone line, used to see a dark screen until the
+bundle was in (about 3 s on Slow 3G, #99). Now `index.html` carries a **boot shell** (`#boot`): the header, the
+filter line's room and the loading skeleton, in the same markup and classes as `Header.svelte`,
+`FilterBar.svelte` and `Status.svelte`. The build puts the page's stylesheet and `store.js` inline
+(`vite.config.js`, jahgenda-boot), so nothing holds that paint back: the header is on screen as soon as
+`index.html` is in (about 0.9 s on Slow 3G). A small inline script gives the shell the language, the slogan
+(Header.svelte takes the same pick from `window.jahBoot`) and the pills the app will show, and starts the
+requests for `data/shows.json` and `data/genres.json` (`src/lib/load.js` hands those responses to the app's
+first load); `src/main.js` removes the shell in the task that mounts the app, and nothing moves.
+
+Changing the header, the filter line or the skeleton: change `#boot` in `index.html` the same way.
+`e2e/tests/boot.spec.js` compares the two first frames in every project and language and measures the paint
+on Slow 3G (≤ 1.5 s, Chromium); `tests/boot.test.mjs` keeps the shell's words equal to `src/i18n`;
+`make first-paint` (part of `make check`) fails when something render-blocking comes back or the page grows
+past 24 KB gzipped.
 
 ### End-to-end tests
 
@@ -552,7 +571,8 @@ sheet (`rows.spec.js`, `sheet.spec.js`), Mein Plan (`plan.spec.js`), «In meinen
 back when the file is gone or the network drops), the installed app (`standalone.spec.js`: safe-area insets
 of 47/34 px over CDP, the tab bar and every sheet above the home indicator, no «App» pill, nothing past the
 right edge), old list links going silent, the phone layout of the rows, a spy that the page never touches `navigator.geolocation`, every page loading
-without console errors, and the
+without console errors, the boot shell (`boot.spec.js`: the hand-over moves nothing, the header within 1.5 s
+on Slow 3G), and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
 «Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on
 each of its tabs). The interaction tests run against a fixture served in place of `data/shows.json`, so they
@@ -586,7 +606,7 @@ list still loads offline. `LIVE_URL=… make smoke-live` points it elsewhere.
 ### Changing the logo
 
 Logo #10 (Swiss cross on red/gold/green stripes) is active: `public/img/logo/jahgenda.svg` is referenced in
-the header (`src/components/Header.svelte`) and the Mischpult, as favicon, in the sticky bar and in
+the header (`src/components/Header.svelte`, and its copy in the boot shell of `index.html`) and the Mischpult, as favicon, in the sticky bar and in
 the manifest (`vite.config.js`) / the PWA icons (`make icons` re-renders those). All ten variants live in
 `public/img/logo/NN-name.svg` (icon) and `NN-name-wordmark.svg` (icon + wordmark); the picker page is
 `design/logos.html` (https://jahgenda.ch/design/logos.html). To switch: copy the chosen
