@@ -39,14 +39,14 @@ test("plan and unplan in the sheet: the row's edge, the badge, storage; the firs
   await useFixture(page);
   await openList(page);
   await expect(badge(page)).toHaveCount(0); // hidden at 0
-  const sheet = await openShow(page, 1);
+  const sheet = await openShow(page, ID.ska);
   const button = sheet.locator('[data-act="plan"]');
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await expect(button).toHaveText(/^＋\s*In meinen Plan$/);
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "true");
   await expect(button).toHaveText(/^✓\s*In deinem Plan$/);
-  expect(await stored(page)).toEqual({ [ID.dub]: "interested" }); // what the old build reads too
+  expect(await stored(page)).toEqual({ [ID.ska]: "interested" }); // what the old build reads too
   // The first plan: a toast inside the sheet (the page under it is inert), role=status, at least 5 s.
   const toast = sheet.locator(".toast");
   await expect(toast).toHaveText("In deinem Plan ✓ – unten unter «Mein Plan»");
@@ -57,7 +57,7 @@ test("plan and unplan in the sheet: the row's edge, the badge, storage; the firs
   await expect(tab(page, "plan")).toHaveAccessibleName("Mein Plan, 1 Show");
 
   await page.keyboard.press("Escape");
-  const row = page.locator(`#list .show[data-id="${ID.dub}"]`);
+  const row = page.locator(`#list .show[data-id="${ID.ska}"]`);
   await expect(row).toHaveClass(/\bplanned\b/);
   await expect(row.locator(".row-check")).toBeVisible();
   // A pointer resting on a toast stops its clock (A13): the mouse of the last tap goes out of the way (at
@@ -66,7 +66,7 @@ test("plan and unplan in the sheet: the row's edge, the badge, storage; the firs
   await expect(page.locator(".note-toast:visible")).toHaveCount(0, { timeout: 12_000 });
 
   // Again: out of the plan; no second first-plan toast in this visit.
-  await openShow(page, 1);
+  await openShow(page, ID.ska);
   await button.click();
   await expect(button).toHaveAttribute("aria-pressed", "false");
   await expect(badge(page)).toHaveCount(0);
@@ -231,9 +231,9 @@ test("an old list link arriving on the open page is stripped; #mine=…&view=map
   await useFixture(page);
   await openList(page);
   await search(page, "Ska");
-  await expect(page).toHaveURL(/#q=Ska$/);
+  await expect(page).toHaveURL(/#q=Ska&art=concert,festival$/);
   await page.evaluate((h) => (location.hash = h), `mine=${encodeURIComponent(ID.roots)}:i&view=map`);
-  await expect(page).toHaveURL(/\/#view=map$/);
+  await expect(page).toHaveURL(/\/#art=concert,festival&view=map$/); // no filter in it: the defaults
   await expect(page.locator("#map-view")).toBeVisible();
   await expect(page.locator("#search-open")).toHaveAccessibleName("Suche"); // a link arriving starts afresh
   await expect(page.locator(".link-note")).toBeHidden();

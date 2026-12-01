@@ -68,7 +68,8 @@ test("no dead message keys: every key of the three tables is used by the page", 
 // A key as a word of its own («row.link»), not inside a URL or file name.
 const KEY_RES = DE_KEYS.map((k) => new RegExp(`(^|[^\\w.])${k.replace(/\./g, "\\.")}($|[^\\w.])`));
 
-// The filter line's words (PLAN §5.7): «Suche · Wann · Wo · Was».
+// The filter line's words (PLAN §5.7): «Suche · Wann · Wo · Was» – a first visit's Was shows its Art
+// (Konzert + Festival, 2026-12-01).
 const lineWords = (page) => page.locator("#filters .fl-controls").locator(".fl-word, .fl-val");
 const toolbarWords = (page) => [page.locator("#toggle-where .fl-val"), page.locator("#toggle-when .fl-val")];
 
@@ -110,7 +111,7 @@ test.describe("first visit", () => {
     const [wo, wann] = toolbarWords(page);
     await expect(wo).toHaveText("Wo");
     await expect(wann).toHaveText("Wann");
-    await expect(lineWords(page)).toHaveText(["Suche", "Wann", "Wo", "Was"]);
+    await expect(lineWords(page)).toHaveText(["Suche", "Wann", "Wo", "Konzert · Festival"]);
     await expect(page.locator('.lang-switch [data-lang="de"]')).toHaveAttribute("aria-pressed", "true");
     await expect(page.locator("#about-title .sr")).toHaveText("Über Jahgenda");
     await expect(page.locator("#tabbar button")).toHaveText(["Liste", "Karte", "Kalender", "Mein Plan"]);
@@ -125,9 +126,11 @@ test.describe("first visit", () => {
       const [wo, wann] = toolbarWords(page);
       await expect(wo).toHaveText("Où");
       await expect(wann).toHaveText("Quand");
-      await expect(lineWords(page)).toHaveText(["Chercher", "Quand", "Où", "Quoi"]);
+      await expect(lineWords(page)).toHaveText(["Chercher", "Quand", "Où", "Concert · Festival"]);
       await expect(page.locator("#q")).toHaveAttribute("placeholder", "Groupe, club, lieu …");
-      await expect(page.locator("#results-live")).toHaveText(`${FIXTURE.upcoming} concerts`);
+      await expect(page.locator("#results-live")).toHaveText(
+        `${FIXTURE.byDefault} concerts · Concert · Festival`,
+      );
       await expect(page.locator("#tabbar button")).toHaveText([
         "Liste",
         "Carte",
@@ -168,7 +171,7 @@ test.describe("first visit", () => {
       const [wo, wann] = toolbarWords(page);
       await expect(wo).toHaveText("Where");
       await expect(wann).toHaveText("When");
-      await expect(lineWords(page)).toHaveText(["Search", "When", "Where", "What"]);
+      await expect(lineWords(page)).toHaveText(["Search", "When", "Where", "Concert · Festival"]);
       await expect(page).toHaveTitle("Jahgenda · Reggae shows in Switzerland");
       await expect(page.locator("#tabbar button")).toHaveText(["List", "Map", "Calendar", "My plan"]);
       // Plan S2: the stamp in plain words and «This weekend».
@@ -220,14 +223,16 @@ test("the switch changes toolbar, empty state and About, and survives a reload",
   await expect(info.locator(".info-contact")).toContainText("Un concert manque ou est faux");
   await expect(toolbarWords(page)[0]).toHaveText("Où");
   await expect(page.locator("#about-title .sr")).toHaveText("À propos de Jahgenda");
-  await expect(page.locator("#results-live")).toHaveText("6 concerts");
+  await expect(page.locator("#results-live")).toHaveText(
+    `${FIXTURE.byDefault} concerts · Concert · Festival`,
+  );
   await expect(tab(page, "plan")).toHaveText("Mon programme");
   await info.locator(".sheet-close").click();
   await expect(info).toBeHidden();
 
   // The empty state speaks French too (and its button for a search alone).
   await search(page, "zzzz");
-  await expect(page.locator("#status .big")).toHaveText("Rien trouvé pour « zzzz »");
+  await expect(page.locator("#status .big")).toHaveText("Rien trouvé pour « zzzz » · Concert · Festival");
   await expect(page.locator("#status #reset")).toHaveText("Effacer la recherche");
   await page.locator("#status #reset").click();
   await expect(page.locator("#list .show").first()).toBeVisible();
@@ -264,7 +269,8 @@ test("hreflang alternates, ?lang= and the canonical", async ({ page }) => {
   ]);
   await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", "https://jahgenda.ch/");
 
-  // ?lang=en (an hreflang alternate) wins over the de-CH browser; the hash scheme is the same.
+  // ?lang=en (an hreflang alternate) wins over the de-CH browser; the hash scheme is the same (a link
+  // without art= is every type, and comes back naming it).
   await page.goto("/?lang=en#wo=zuerich");
   await expect(page.locator("#list .show").first()).toBeVisible();
   await expect(page.locator("html")).toHaveAttribute("lang", "en-GB");
@@ -276,7 +282,7 @@ test("hreflang alternates, ?lang= and the canonical", async ({ page }) => {
   const info = await openInfo(page);
   await info.locator('.lang-switch [data-lang="fr"]').click();
   expect(new URL(page.url()).search).toBe("");
-  expect(new URL(page.url()).hash).toBe("#wo=zuerich");
+  expect(new URL(page.url()).hash).toBe("#wo=zuerich&art=all");
 });
 
 for (const lang of ["de", "fr", "en"]) {

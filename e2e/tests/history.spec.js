@@ -34,13 +34,13 @@ test("Back closes the Wo sheet instead of leaving the page; a choice in a sheet 
   await expect(page.locator("#list .show").first()).toBeVisible();
   // A tap on a region closes the sheet and filters; the hash follows the filters on the entry below.
   await pickWo(page, "bern");
-  await expect(page).toHaveURL(/#wo=bern$/);
+  await expect(page).toHaveURL(/#wo=bern&art=concert,festival$/);
   await expect(page.locator("#list .show")).toHaveCount(2);
   // Closing with ✕ pops the entry again: one Back now leaves (the entry count is back to the start).
   const when = await openFilter(page, "when");
   await when.locator(".sheet-close").click();
   await filterClosed(page, "when");
-  await expect(page).toHaveURL(/#wo=bern$/);
+  await expect(page).toHaveURL(/#wo=bern&art=concert,festival$/);
   await page.goBack();
   await expect(page).toHaveURL("about:blank");
 });
@@ -66,7 +66,7 @@ test("a row under the calendar opens the show sheet over it; Back closes the she
   await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
   await expect(today).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator("#calendar .cal-day .show .row").first()).toBeFocused();
-  await expect(page).toHaveURL(/#view=calendar$/); // the tab travels in the hash, like the filters
+  await expect(page).toHaveURL(/#art=concert,festival&view=calendar$/); // the tab travels in the hash, like the filters
   // Neither the tab nor the sheet left an entry behind: one more Back leaves.
   await page.goBack();
   await expect(page).toHaveURL("about:blank");
@@ -126,7 +126,7 @@ test("Back after «Auf der Karte zeigen» brings the show back over the list, wh
   await sheet.locator('[data-act="map"]').click();
   await expect(sheet).toBeHidden();
   await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
-  await expect(page).toHaveURL(/#view=map$/);
+  await expect(page).toHaveURL(/#art=concert,festival&view=map$/);
   await page.goBack();
   await expect(tab(page, "list")).toHaveAttribute("aria-current", "page");
   await expect(sheet).toBeVisible();

@@ -3,8 +3,10 @@
    * link «Über Jahgenda · Kontakt ›» that opens the Info sheet (A8) – the About text, the feeds, the mail
    * address and the language switch live there now –, and the stamp line in plain words (src/lib/stamp.js).
    * The bottom stripe follows in App.svelte. The count is the shown list's (filtered, or Mein Plan's): only
-   * under rows, not under the calendar or the map. */
+   * under rows, not under the calendar or the map. Under it, the shows only the Art hides («23 weitere
+   * Shows: Soundsystem & DJ, Party · Zeigen», HiddenTypes.svelte; owner 2026-12-01). */
   import { agenda } from "../stores/agenda.svelte.js";
+  import HiddenTypes from "./filters/HiddenTypes.svelte";
   import { info } from "../stores/info.svelte.js";
   import { views } from "../stores/views.svelte.js";
   import { t } from "../i18n/i18n.svelte.js";
@@ -14,7 +16,8 @@
 
 <footer class="list-end" id="foot" tabindex="-1">
   <div class="wrap">
-    {#if n}<p class="end-all">{t("end.all", { n })}</p>{/if}
+    {#if n}<p class="end-all">{t("end.all", { n })}</p>
+      <HiddenTypes place="end" />{/if}
     <p>
       <button
         type="button"

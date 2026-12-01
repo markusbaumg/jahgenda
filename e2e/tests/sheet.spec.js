@@ -20,6 +20,7 @@ const {
   tab,
   watchErrors,
   textAt100,
+  FIXTURE,
 } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
@@ -97,7 +98,7 @@ test("a tap and Enter open it, named by the title, which has the first focus; �
   await expect(sheet).toBeHidden();
   await expect(row).toBeFocused();
   expect(page.url()).toBe(url);
-  await expect(page.locator("#list .show")).toHaveCount(6);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault);
 });
 
 // WebKit focuses no button on a tap: it focuses the nearest focusable container, #views (tabindex=-1, the
@@ -200,18 +201,20 @@ test("a #<short> link opens the sheet and leaves the address bar; ✕ lands on t
   await expect(sheet).toBeVisible();
   await expect(sheet).toHaveAccessibleName("Ska Fiesta");
   await expect(sheet.locator(".sheet-title")).toBeFocused();
-  await expect(page).not.toHaveURL(/#/); // the token is plumbing; Back and ✕ leave the page as it was
+  // The token is plumbing: the address is the filter state again (the defaults), Back and ✕ leave the page
+  // as it was.
+  await expect(page).toHaveURL(/\/#art=concert,festival$/);
   await sheet.locator(".sheet-close").click();
   await expect(sheet).toBeHidden();
   const row = page.locator(`#list .show[data-id="${id}"] button.row`);
   await expect(row).toBeFocused();
   await expect(row).toBeInViewport();
-  // A link to a show that is gone: the note, the plain list, no sheet.
+  // A link to a show that is gone: the note, the plain list (the first visit's Art), no sheet.
   await page.goto("about:blank");
   await page.goto("/#zzzzzzz");
-  await expect(page.locator("#list .show")).toHaveCount(6);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault);
   await expect(page.locator(".link-note")).toContainText("nicht mehr in der Agenda");
-  await expect(page).not.toHaveURL(/#/);
+  await expect(page).toHaveURL(/\/#art=concert,festival$/);
   await expect(showSheet(page)).toBeHidden();
   // A skip-link anchor is no show link.
   await page.goto("about:blank");

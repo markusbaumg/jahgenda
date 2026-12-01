@@ -1,8 +1,8 @@
 /* Jahgenda client-side storage.
- * Everything the page remembers for a visitor (Mein Plan, the install sheet's state, the language) goes
- * through this one object, so the backend can change later (localStorage today, a database or account
- * sync tomorrow) without touching the rest of the code. Values are JSON; every call is safe in private
- * mode or with blocked storage (falls back to an in-memory map for the page view). */
+ * Everything the page remembers for a visitor (Mein Plan, the install sheet's state, the language, the Wo
+ * and Was filters) goes through this one object, so the backend can change later (localStorage today, a
+ * database or account sync tomorrow) without touching the rest of the code. Values are JSON; every call is
+ * safe in private mode or with blocked storage (falls back to an in-memory map for the page view). */
 (() => {
   const PREFIX = "jahgenda.";
   const memory = new Map();
@@ -59,6 +59,11 @@
       MARKS_MISSING: "marks.missing", // { showId: "YYYY-MM-DD" } – since when a planned id is missing from the data
       INSTALL: "install", // { auto, last, done } – the install sheet (src/stores/install.svelte.js)
       LANG: "lang", // "de" | "fr" | "en" – the language picked in the switch (src/i18n/i18n.svelte.js)
+      // The remembered Wo and Was (src/stores/filters.svelte.js, read by src/lib/state-hash.js readMemory):
+      // { v: 1, wo: region slug | "", art: [type slugs] ([] = every type), stil: style family | "" }.
+      // Written only when the visitor changes Wo or Was, removed by «Zurücksetzen»; Suche, Wann and the tab
+      // are never stored. Junk or another version reads as nothing stored (the defaults).
+      FILTERS: "filters",
     },
   };
 

@@ -9,7 +9,7 @@ test("index.html: no console errors with the real data", async ({ page, baseURL 
   const errors = watchErrors(page, baseURL);
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
-  await expect(page.locator("#toggle-what .fl-val")).toHaveText("Was");
+  await expect(page.locator("#toggle-what .fl-val")).toHaveText("Konzert · Festival"); // the first visit's Art
   await settle(page);
   // Exercise the interactive bits once, still watching the console: the search and the three sheets.
   await page.click("#search-open");

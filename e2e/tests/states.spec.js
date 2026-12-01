@@ -12,6 +12,7 @@ const {
   tab,
   showSheet,
   search,
+  DEFAULT_HASH,
 } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
@@ -49,7 +50,7 @@ test("typing while the data loads keeps the skeleton; a 500 shows an error with 
   await expect(page.locator("#calendar .cal-grid")).toBeVisible(); // the view chosen meanwhile
   await tab(page, "list").click();
   await page.getByRole("button", { name: "Suche löschen" }).click();
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault); // the first visit's Art
 });
 
 test("a search with no result while scrolled brings «Nichts gefunden» into view", async ({ page }) => {
@@ -59,7 +60,7 @@ test("a search with no result while scrolled brings «Nichts gefunden» into vie
   await page.evaluate(() => (document.getElementById("foot").style.minHeight = "3000px"));
   await page.evaluate(() => window.scrollTo(0, 1200));
   await search(page, "zzzz");
-  await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «zzzz»"); // names the cause
+  await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «zzzz» · Konzert · Festival"); // the cause
   await page.waitForTimeout(300); // the bar grows a row when it sticks; the page corrects once more
   const box = await page.locator("#status").boundingBox();
   const bar = await page.locator("#filters").boundingBox();
@@ -86,7 +87,7 @@ test("a show link opens its sheet, also when venues.web.json comes late; ✕ lea
   await expect(sheet).toHaveAccessibleName(title.replace(/\s*✓$/, ""));
   await page.waitForTimeout(1200); // venues re-render
   await expect(sheet).toBeVisible(); // the sheet survived the re-render
-  await expect(page).not.toHaveURL(/#/); // the address is the filter state again (no filter here)
+  await expect(page).toHaveURL(/\/#art=concert,festival$/); // the address is the filter state again (the defaults)
   await sheet.locator(".sheet-close").click();
   await expect(sheet).toBeHidden();
   // The focus lands on the show's row: in view, not behind the sticky bar.
@@ -102,13 +103,14 @@ test("a show link opens its sheet, also when venues.web.json comes late; ✕ lea
 test("a link to a show that is gone says so instead of silently showing everything", async ({ page }) => {
   await useFixture(page);
   await page.goto("/#zzzzzzz");
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault); // the plain list: the defaults
   await expect(page.locator(".link-note")).toContainText("nicht mehr in der Agenda");
-  await expect(page).not.toHaveURL(/#/);
+  await expect(page).toHaveURL(new RegExp(`/${DEFAULT_HASH}$`));
 });
 
 // Sharing is cut (2026-11-30): a list link from before opens the plain view – no list mode, no «Geteilte
-// Liste», no note, no console error – and its m= / mine= part leaves the address bar. Each is a fresh load.
+// Liste», no note, no console error – and its m= / mine= part leaves the address bar (the defaults' art=
+// takes its place). Each is a fresh load.
 test("old list links go silent: #m=<known>, #m=<unknown>, #mine=<id>:g and #m=…&view=map", async ({
   page,
   baseURL,
@@ -127,10 +129,10 @@ test("old list links go silent: #m=<known>, #m=<unknown>, #mine=<id>:g and #m=�
     await page.goto(`/${hash}`);
     if (view === "map") {
       await expect(page.locator("#map-view")).toBeVisible();
-      await expect(page).toHaveURL(/\/#view=map$/);
+      await expect(page).toHaveURL(new RegExp(`/${DEFAULT_HASH}&view=map$`));
     } else {
-      await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
-      await expect(page).not.toHaveURL(/#/);
+      await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault);
+      await expect(page).toHaveURL(new RegExp(`/${DEFAULT_HASH}$`));
     }
     await expect(page.locator(".link-note"), hash).toBeHidden();
     await expect(showSheet(page), hash).toBeHidden(); // a list link opens no show

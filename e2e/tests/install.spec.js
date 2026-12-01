@@ -268,12 +268,12 @@ test.describe("Back", () => {
     await expect(sheet(page)).toBeVisible();
     await expect(where).toBeHidden();
     await sheetEntry(page);
-    await expect(page).toHaveURL(/#wo=bern$/);
+    await expect(page).toHaveURL(/#wo=bern&art=concert,festival$/);
     await page.goBack();
     await expect(sheet(page)).toBeHidden();
     await onSite(page);
     await expect(page.locator("#list .show").first()).toBeVisible();
-    await expect(page).toHaveURL(/#wo=bern$/);
+    await expect(page).toHaveURL(/#wo=bern&art=concert,festival$/);
     await page.goBack(); // nothing left behind: the next Back leaves
     await expect(page).toHaveURL("about:blank");
   });

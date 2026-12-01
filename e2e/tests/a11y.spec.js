@@ -79,7 +79,8 @@ test("Wann, Wo, Was and Mein Plan announce what is set; a reset never drops the 
   const what = page.locator("#toggle-what");
   await expect(when).toHaveAccessibleName("Wann");
   await expect(where).toHaveAccessibleName("Wo");
-  await expect(what).toHaveAccessibleName("Was");
+  // The first visit's Art is set (Konzert + Festival, 2026-12-01), and the name says so.
+  await expect(what).toHaveAccessibleName("Was: Konzert · Festival");
   for (const c of [when, where, what]) {
     await expect(c).toHaveAttribute("aria-haspopup", "dialog");
     await expect(c).toHaveAttribute("aria-expanded", "false");
@@ -92,17 +93,18 @@ test("Wann, Wo, Was and Mein Plan announce what is set; a reset never drops the 
   await sheet.locator('[data-wo="bern"]').click();
   await expect(where).toHaveAccessibleName("Wo: Bern & Solothurn");
   await expect(where).toBeFocused();
-  await expect(results(page)).toHaveText("2 Shows · Bern & Solothurn"); // the hidden status (A10)
+  await expect(results(page)).toHaveText("2 Shows · Bern & Solothurn · Konzert · Festival"); // hidden status (A10)
   await expect(results(page)).toHaveAttribute("role", "status");
   // «Zurücksetzen» from the keyboard: the focus moves to «Wann» (A10) – never to <body>.
   await resultLine(page).getByRole("button", { name: "Zurücksetzen" }).focus();
   await page.keyboard.press("Enter");
   await expect(when).toBeFocused();
   await expect(where).toHaveAccessibleName("Wo");
-  await expect(results(page)).toHaveText("6 Shows, Filter zurückgesetzt");
+  await expect(what).toHaveAccessibleName("Was: Konzert · Festival"); // back at the defaults
+  await expect(results(page)).toHaveText("5 Shows, Filter zurückgesetzt");
   // A search alone, reset from the empty state: the focus goes to «Suche».
   await search(page, "xyzzy");
-  await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «xyzzy»");
+  await expect(page.locator("#status .big")).toHaveText("Nichts gefunden für «xyzzy» · Konzert · Festival");
   await page.locator("#status #reset").focus();
   await page.keyboard.press("Enter");
   await expect(page.locator("#search-open")).toBeFocused();
@@ -115,17 +117,23 @@ test("Wann, Wo, Was and Mein Plan announce what is set; a reset never drops the 
   await page.keyboard.press("Escape");
   await expect(tab(page, "plan")).toHaveAccessibleName("Mein Plan, 1 Show");
   await expect(tab(page, "plan").locator(".tab-badge")).toHaveAttribute("aria-hidden", "true");
-  // Was: its chips are pressed buttons in groups named «Art» and «Stil» (A10).
+  // Was: its chips are pressed buttons in groups named «Art» (several at once, and its name says so) and
+  // «Stil» (A10).
   const was = await openFilter(page, "what");
-  await expect(was.getByRole("group", { name: "Art" }).getByRole("button", { name: "Alle" })).toHaveAttribute(
-    "aria-pressed",
-    "true",
-  );
+  const artGroup = was.getByRole("group", { name: "Art, mehrere möglich", exact: true });
+  await expect(artGroup.getByRole("button", { name: "Alle" })).toHaveAttribute("aria-pressed", "false");
+  for (const [name, pressed] of [
+    [/^Konzert\b/, "true"],
+    [/^Soundsystem & DJ\b/, "false"],
+    [/^Party\b/, "false"],
+    [/^Festival\b/, "true"],
+  ])
+    await expect(artGroup.getByRole("button", { name })).toHaveAttribute("aria-pressed", pressed);
   await was
     .getByRole("group", { name: "Stil" })
     .getByRole("button", { name: /^Ska\b/ })
     .click();
-  await expect(what).toHaveAccessibleName("Was: Ska");
+  await expect(what).toHaveAccessibleName("Was: Konzert · Festival · Ska");
 });
 
 // --- Kalender, the date picker, and Karte's venue sheet (S10) ----------------------------------------------
@@ -388,17 +396,18 @@ test("what a screen reader gets: one day heading and its row; a card's buttons n
       - listitem:
         - button "Roots Night, 20:30, Dachstock, Bern"
   `);
+  // The second row: «Ska Fiesta» (the soundsystem night before it is not on the first visit's list).
   const sheet = await openShow(page, 1);
   await sheet.locator('[data-act="plan"]').click();
   await page.keyboard.press("Escape");
   await tab(page, "plan").click();
   const card = page.locator(".plan-card").first();
   await expect(card.locator("a.show-btn.go")).toHaveAccessibleName(
-    /^Infos \(öffnet externe Seite\) – Dub Station$/,
+    /^Infos \(öffnet externe Seite\) – Ska Fiesta$/,
   );
-  await expect(card.locator('[data-act="cal"]')).toHaveAccessibleName(/In meinen Kalender.* – Dub Station$/);
-  await expect(card.locator('[data-act="remove"]')).toHaveAccessibleName("Entfernen – Dub Station");
-  await expect(card.getByRole("heading", { level: 3 })).toHaveAccessibleName("Dub Station");
+  await expect(card.locator('[data-act="cal"]')).toHaveAccessibleName(/In meinen Kalender.* – Ska Fiesta$/);
+  await expect(card.locator('[data-act="remove"]')).toHaveAccessibleName("Entfernen – Ska Fiesta");
+  await expect(card.getByRole("heading", { level: 3 })).toHaveAccessibleName("Ska Fiesta");
 });
 
 // A13: a toast stays at least 5 s – the first plan's «In deinem Plan ✓ …» and the undo after «Entfernen».
@@ -510,7 +519,7 @@ test("375×667 at 200 % text: the Info, show, Wann, Wo and Was sheets' ✕ stays
   await expect(sheet).toBeHidden();
 
   // The filter line's sheets (S9): Wann, Wo and Was on the same frame – ✕ on screen, the last choice
-  // reachable inside, and Was's gold «6 Shows anzeigen» pinned.
+  // reachable inside, and Was's gold «5 Shows anzeigen» pinned (the first visit's Art).
   const last = {
     when: "[data-wann-calendar]",
     where: '[data-wo="tessin"]',
@@ -528,7 +537,7 @@ test("375×667 at 200 % text: the Info, show, Wann, Wo and Was sheets' ✕ stays
     expect(await onScreen(fx), `${which}: ✕ on screen`).toBe(true);
     if (which === "what") {
       const button = f.locator(".was-show");
-      await expect(button).toHaveText("6 Shows anzeigen");
+      await expect(button).toHaveText("5 Shows anzeigen");
       expect(await onScreen(button), "the Was button pinned").toBe(true);
       await f.locator(".sheet-body").evaluate((e) => (e.scrollTop = 0));
       expect(await onScreen(button), "the Was button pinned").toBe(true);

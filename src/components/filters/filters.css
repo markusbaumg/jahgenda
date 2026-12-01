@@ -285,6 +285,25 @@
 .empty-next {
   margin-top: var(--s-4);
 }
+/* The shows only the Art hides (HiddenTypes.svelte): one quiet line, «Zeigen» in link colour. */
+.hidden-types {
+  color: var(--muted);
+}
+.hidden-types .linkish {
+  font-weight: 700;
+}
+.hidden-types.end {
+  margin-top: var(--s-2);
+}
+.hidden-types.empty {
+  margin-top: var(--s-4);
+}
+@media (hover: none), (max-width: 600px) {
+  .hidden-types .linkish {
+    padding: 10px 0;
+    margin: -10px 0;
+  }
+}
 
 /* --- The Wann / Wo / Was sheets ------------------------------------------------------------------------ */
 /* An option row: the words, the muted count, ✓ on the pick (gold). One tap chooses; 0 is dimmed. */
@@ -391,7 +410,7 @@
   border-top: 1px solid var(--line-soft);
   cursor: pointer;
 }
-/* Was: two labelled groups of chips. */
+/* Was: two labelled groups of chips. «Art» says that several go at once: «ART  mehrere möglich». */
 .was-group + .was-group {
   margin-top: var(--s-4);
 }
@@ -403,10 +422,21 @@
   text-transform: uppercase;
   color: var(--muted);
 }
+.was-hint {
+  margin-left: 0.7em;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
 .was-chips {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
+}
+/* A chip never reaches past the sheet: at 200 % text on a 320 px phone «Soundsystem & DJ 16» wraps inside
+ * its pill. */
+.was-chips .chip {
+  max-width: 100%;
 }
 .was-show {
   flex: 1;

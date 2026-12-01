@@ -7,12 +7,30 @@
  *   («3 Shows · Fr 4.–So 6. Dez. · Bern & Solothurn») and the hidden status after a change or a reset (A10).
  * - The filter state in the URL hash (#q=…&wann=…&wo=…&art=…&stil=…&view=…), read once when the data is in
  *   (old links of §6 rewritten), applied again when such a hash arrives on the open page.
+ * - Where the filters start (owner, 2026-12-01): a link with a filter state shows exactly that state; no
+ *   such link → the remembered Wo and Was (jahStore «filters»), else the defaults – every region,
+ *   Konzert + Festival, every style. Suche and Wann always start empty, the tab on Liste. The memory is
+ *   written only when the visitor changes Wo or Was (a sheet, «Zeigen»), never by a link, so a shared link
+ *   does not overwrite it; «Zurücksetzen» goes back to the defaults and forgets it.
  * - applyFilter: a change in a view transition, the focus kept, the results in view.
  * The filter values themselves live in agenda.filters. */
 import { flushSync } from "svelte";
 import { agenda } from "./agenda.svelte.js";
 import { parseHash as parseHashLib } from "../lib/index.js";
-import { wannRange, isStateHash, encodeFilters, decodeFilters, WANN_KINDS } from "../lib/state-hash.js";
+import {
+  wannRange,
+  isStateHash,
+  encodeFilters,
+  decodeFilters,
+  normalizeArt,
+  sameArt,
+  defaultWoWas,
+  memoryOf,
+  readMemory,
+  DEFAULT_ART,
+  WANN_KINDS,
+} from "../lib/state-hash.js";
+import { TYPES } from "../lib/types.js";
 import { monthFmt, monthNameFmt, weekdayDate, rangeDate, sameDay } from "../lib/dates.js";
 import { regionLabel } from "../lib/regions.js";
 import { t } from "../i18n/core.js";
@@ -63,9 +81,33 @@ export function wannWords(wann, today) {
   }
   return words(span, span, span, span);
 }
-// «Konzert · Ska»: the Was choice in words.
-export const wasWords = (art, stil) =>
-  [art ? t(`type.${art}`) : "", stil ? t(`family.${stil}`) : ""].filter(Boolean).join(" · ");
+// A type's word: its label («Soundsystem & DJ»); `compact` – the set control, which must fit a 320 px phone
+// at 200 % text – takes the row tag's shorter word where there is one («Soundsystem»).
+const typeWord = (type, compact) =>
+  compact && type !== "concert" ? t(`typeTag.${type}`) : t(`type.${type}`);
+/** The Art in words: "" for every type, one type by its label, two or more by their words («Konzert ·
+ * Festival») – three of four by the one left out («Ohne Party»). */
+export function artWords(art, compact = false) {
+  if (!art.length) return "";
+  if (art.length === 1) return t(`type.${art[0]}`);
+  if (art.length === TYPES.length - 1)
+    return t("was.without", {
+      type: typeWord(
+        TYPES.find((x) => !art.includes(x)),
+        compact,
+      ),
+    });
+  return art.map((x) => typeWord(x, compact)).join(" · ");
+}
+/** «Konzert · Festival · Ska»: the Was choice in words (`compact`: the set control's). */
+export const wasWords = (art, stil, compact = false) =>
+  [artWords(art, compact), stil ? t(`family.${stil}`) : ""].filter(Boolean).join(" · ");
+/** «Soundsystem & DJ, Party»: the types an offer names. */
+export const typeList = (types) => types.map((x) => t(`type.${x}`)).join(", ");
+
+// The remembered Wo and Was (public/store.js KEYS.FILTERS, src/lib/state-hash.js readMemory).
+const jah = () => (typeof window !== "undefined" ? window.jahStore : null);
+const memoryKey = () => jah()?.KEYS?.FILTERS || "filters";
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -80,7 +122,11 @@ function createFilterUi() {
   // Mein Plan has no filters: no filter line, no result line there; the filters stay (in the hash, too).
   const onPlan = $derived(view === "plan");
   let filterTouched = false; // the change follows a filter tap (not a deep-link landing)
+  // Where the page starts without a filter link: the remembered Wo and Was, else the defaults (kept here
+  // as the memory is read and written, so the empty state can tell a search alone from a changed Was).
+  let home = $state.raw(defaultWoWas());
   let hashRead = false;
+  let touchedEarly = false; // the visitor changed a filter before the data was in (typed a search …)
 
   // Kalender ignores a Wann set on Liste (S10): its count, the result line and the status leave it out.
   // (A derived: a switch between the other tabs leaves the visible set alone.)
@@ -89,7 +135,15 @@ function createFilterUi() {
 
   // --- The words of the line ------------------------------------------------------------------------
   const wann = $derived(wannWords(agenda.wann, agenda.today));
-  const was = $derived(wasWords(f.art, f.stil));
+  // The set control's words («Konzert · Festival»), its name too; the result line, the status and the empty
+  // state say the full words («Soundsystem & DJ»).
+  const was = $derived(wasWords(f.art, f.stil, true));
+  const wasFull = $derived(wasWords(f.art, f.stil));
+  // The defaults (Konzert + Festival, nothing else; a Liste Wann does not count on Kalender, which ignores
+  // it): «Zurücksetzen» would change nothing.
+  const atDefaults = $derived(!f.q.trim() && !agenda.wann && !f.wo && !f.stil && sameArt(f.art, DEFAULT_ART));
+  // Wo and Was are where the page starts (the remembered ones, else the defaults).
+  const atHome = $derived(f.wo === home.wo && f.stil === home.stil && sameArt(f.art, home.art));
   const wo = $derived(f.wo ? regionLabel(f.wo) : "");
   const q = $derived(f.q.trim());
   // The set controls' names: «Wann: Wochenende», «Wo: Bern & Solothurn», «Was: Konzert · Ska» (A10).
@@ -103,19 +157,21 @@ function createFilterUi() {
   });
   // The parts of the result line and the status, after the count: the search, Wann, Wo, Was.
   const quoted = $derived(q ? t("q.quoted", { q: qLabel(q) }) : "");
-  const resultParts = $derived([quoted, wann.dates, wo, was].filter(Boolean));
+  const resultParts = $derived([quoted, wann.dates, wo, wasFull].filter(Boolean));
   // The hidden status (A10): «2 Shows · Dieses Wochenende · Bern & Solothurn» after a change, «81 Shows,
   // Filter zurückgesetzt» after a reset; "" while there is nothing (the empty state speaks for itself).
   const statusText = $derived.by(() => {
     const n = agenda.visible.length;
     if (agenda.loadState !== "ready" || !n || onPlan) return "";
-    if (didReset && !agenda.filtered) return t("results.didReset", { n });
-    return [nShows(n), quoted, wann.spoken, wo, was].filter(Boolean).join(" · ");
+    if (didReset && atDefaults) return t("results.didReset", { n });
+    return [nShows(n), quoted, wann.spoken, wo, wasFull].filter(Boolean).join(" · ");
   });
 
-  // --- The hash -------------------------------------------------------------------------------------
+  // --- The hash and the memory ----------------------------------------------------------------------
+  // The filters always name the Art (art=concert,festival, art=all), so the hash is never empty once the
+  // data is in.
   const filterParams = () => encodeFilters({ q: f.q, wann: f.wann, wo: f.wo, art: f.art, stil: f.stil });
-  // The filters plus the view (#wann=weekend&view=map); "" for the plain list without a filter.
+  // The filters plus the view (#wann=weekend&art=all&view=map).
   const stateParams = () => [filterParams(), view !== "list" ? `view=${view}` : ""].filter(Boolean).join("&");
   const stateUrl = () => {
     const p = stateParams();
@@ -130,35 +186,63 @@ function createFilterUi() {
     if (stateParams() === h.slice(1)) return;
     history.replaceState(history.state, "", stateUrl());
   }
-  function readFilterHash() {
+  function assign(s) {
+    f.q = s.q || "";
+    f.wann = s.wann || "";
+    f.wo = s.wo || "";
+    f.art = normalizeArt(s.art);
+    f.stil = s.stil || "";
+  }
+  // The remembered Wo and Was, else the defaults (nothing remembered, or junk in storage).
+  function remembered() {
+    const s = jah();
+    const m = s ? readMemory(s.get(memoryKey(), null), { families: agenda.families }) : null;
+    home = m || defaultWoWas();
+    return home;
+  }
+  // Only a change the visitor makes to Wo or Was lands here (pick), never a link or Back.
+  function remember() {
+    const m = memoryOf(f);
+    home = { wo: m.wo, art: m.art, stil: m.stil };
+    jah()?.set(memoryKey(), m);
+  }
+  // The state the page starts with: the hash's filter state – a link shows exactly what it says, every type
+  // when it names no Art –, else (no hash, a show link) the remembered Wo and Was with Suche and Wann empty,
+  // else the defaults.
+  function startState() {
     const h = decodeFilters(location.hash, {
       families: agenda.families,
       genreFamily: agenda.genreFamily,
       today: agenda.today,
     });
-    if (!h) return;
-    f.q = h.q;
-    f.wann = h.wann;
-    f.wo = h.wo;
-    f.art = h.art;
-    f.stil = h.stil;
+    const start = remembered();
+    return h || { q: "", wann: "", ...start };
   }
-  // Once, when the data is first in: a reloaded or bookmarked filtered view, an old link rewritten.
+  const readFilterHash = () => assign(startState());
+  // Once, when the data is first in: a reloaded or bookmarked filtered view, an old link rewritten, the
+  // remembered Wo and Was (a style is known only now, with data/genres.json). If the visitor already changed
+  // a filter while the shows were loading (typed a search), that stays; only a style the start state names
+  // comes in now, unless the visitor chose one.
   function readHashOnce() {
     if (hashRead) return;
     hashRead = true;
-    readFilterHash();
+    if (!touchedEarly) return readFilterHash();
+    const start = startState();
+    if (!f.stil && start.stil) f.stil = start.stil;
   }
-  // A state hash arriving on the open page – a bookmark tapped in this tab, a URL typed over the page, the
-  // plain address to start afresh – wins over the filters in memory, as on load. Show and list links are
-  // left to their own handlers. Returns true when it applies the hash.
+  // Already before the data: the line shows the filters the page starts with from the first paint (no «Was»
+  // turning into «Konzert · Festival» a moment later).
+  if (typeof location !== "undefined") readFilterHash();
+  // A state hash arriving on the open page – a bookmark tapped in this tab, a URL typed over the page – wins
+  // over the filters on screen, as on load; the plain address starts afresh: the remembered Wo and Was,
+  // else the defaults. Show and list links are left to their own handlers. Returns true when it applies
+  // the hash.
   function applyStateHash() {
     if (agenda.loadState !== "ready") return false;
     const h = location.hash;
     if (h && !isStateHash(h)) return false;
     if (h.replace(/^#/, "") === stateParams()) return false;
     applyFilter(() => {
-      clearFilters();
       readFilterHash();
       const v = parseHash().view || "list";
       if (v !== view) setView(v);
@@ -204,14 +288,8 @@ function createFilterUi() {
 
   // --- Changing the filters -------------------------------------------------------------------------
   function setFilter(key, value) {
-    if (key in f) f[key] = value || "";
-  }
-  function clearFilters() {
-    f.q = "";
-    f.wann = "";
-    f.wo = "";
-    f.art = "";
-    f.stil = "";
+    if (key === "art") f.art = normalizeArt(value);
+    else if (key in f) f[key] = value || "";
   }
 
   // --- Scrolling and focus around a filter change ----------------------------------------------------
@@ -262,7 +340,9 @@ function createFilterUi() {
     const swap = () => {
       filterTouched = true;
       didReset = false;
+      const before = hashRead ? "" : filterParams();
       mutate();
+      if (!hashRead && filterParams() !== before) touchedEarly = true;
       flushSync();
       syncFilterHash();
       filterTouched = false;
@@ -293,16 +373,29 @@ function createFilterUi() {
       settle();
     }
   }
-  /** Set one filter («wann», «wo», «art», «stil», «q»); "" clears it. */
+  /** Set one filter («wann», «wo», «stil», «q»: "" clears it; «art»: a list of types, [] = every type). A
+   * visitor's own change of Wo or Was is remembered (jahStore «filters»); Suche and Wann never are. */
   function pick(key, value, after) {
-    applyFilter(() => setFilter(key, value), after);
+    applyFilter(() => {
+      setFilter(key, value);
+      if (key === "wo" || key === "art" || key === "stil") remember();
+    }, after);
   }
-  /** «Zurücksetzen» (the result line, the empty state): every filter goes, the view stays; the status says
+  /** An Art chip: the type goes in or out of the set; from «Alle» a tap chooses that type alone, and the
+   * last type out is «Alle» again (none chosen = every type). */
+  function toggleArt(type) {
+    if (!TYPES.includes(type)) return;
+    pick("art", f.art.includes(type) ? f.art.filter((x) => x !== type) : [...f.art, type]);
+  }
+  /** «Zurücksetzen» (the result line, the empty state): back to the defaults – every region, Konzert +
+   * Festival, every style, no search, no Wann – and the memory with them; the view stays. The status says
    * «81 Shows, Filter zurückgesetzt» and the focus moves to «Wann» (A10) – to «Wo» on Kalender, which
    * hides «Wann». */
   function resetFilters() {
     applyFilter(() => {
-      clearFilters();
+      home = defaultWoWas();
+      assign({ q: "", wann: "", ...home });
+      jah()?.remove(memoryKey());
       didReset = true;
     });
     el(onCalendar ? ID.toggleWhere : ID.toggleWhen)?.focus({ preventScroll: true });
@@ -324,9 +417,21 @@ function createFilterUi() {
     get wann() {
       return wann;
     },
-    /** «Konzert · Ska» */
+    /** «Konzert · Festival · Ska», the set control's words (compact). */
     get was() {
       return was;
+    },
+    /** «Konzert · Festival · Ska» in full words («Soundsystem & DJ»): the result line, the empty state. */
+    get wasFull() {
+      return wasFull;
+    },
+    /** The filters are the defaults (Konzert + Festival, nothing else): no «Zurücksetzen». */
+    get atDefaults() {
+      return atDefaults;
+    },
+    /** Wo and Was are where the page starts without a filter link (remembered, else the defaults). */
+    get atHome() {
+      return atHome;
     },
     /** «Bern & Solothurn» */
     get wo() {
@@ -348,6 +453,7 @@ function createFilterUi() {
     openSheet,
     closeSheet,
     pick,
+    toggleArt,
     applyFilter,
     resetFilters,
     readHashOnce,

@@ -1,10 +1,14 @@
 <script>
   /* The empty state of a filtered view (PLAN §2.2, story S9, A12), inside #status: «Nichts gefunden für
-   * «xyzzy» · Heute · Tessin», one button – «Filter zurücksetzen», or «Suche löschen» when only a search is
-   * set – and «Nächste Show: …», the next show inside the active Wo, Was and search (only Wann is left
-   * out), which opens its sheet. The reset puts the focus on «Wann» (A10), «Suche löschen» on «Suche». */
+   * «xyzzy» · Heute · Tessin», one button – «Filter zurücksetzen», or «Suche löschen» when the search is all
+   * that differs from where the page starts (the remembered Wo and Was, else the defaults); none at the
+   * defaults themselves, where a reset changes nothing –, the shows only the Art hides («3 weitere Shows:
+   * Soundsystem & DJ · Zeigen», HiddenTypes.svelte) and «Nächste Show: …», the next show inside the active
+   * Wo, Was and search (only Wann is left out), which opens its sheet. The reset puts the focus on «Wann»
+   * (A10), «Suche löschen» on «Suche». */
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui } from "../../stores/filters.svelte.js";
+  import HiddenTypes from "./HiddenTypes.svelte";
   import { showSheet } from "../../stores/showsheet.svelte.js";
   import { wannRange } from "../../lib/state-hash.js";
   import { dayShort } from "../../lib/dates.js";
@@ -14,10 +18,11 @@
   const f = agenda.filters;
   const q = $derived(f.q.trim());
   const what = $derived(
-    [q ? t("q.quoted", { q }) : "", ui.wann.spoken, ui.wo, ui.was].filter(Boolean).join(" · "),
+    [q ? t("q.quoted", { q }) : "", ui.wann.spoken, ui.wo, ui.wasFull].filter(Boolean).join(" · "),
   );
-  // agenda.wann: the Wann in force ("" on Kalender, which ignores a Liste Wann).
-  const onlySearch = $derived(Boolean(q) && !agenda.wann && !f.wo && !f.art && !f.stil);
+  // agenda.wann: the Wann in force ("" on Kalender, which ignores a Liste Wann). Only the search: Wo and Was
+  // are those the page starts with (ui.home).
+  const onlySearch = $derived(Boolean(q) && !agenda.wann && ui.atHome);
   // The next show under every filter but Wann: from the start of the Wann range on, else the first one.
   const next = $derived.by(() => {
     const from = (wannRange(agenda.wann, agenda.today) || [agenda.today])[0];
@@ -54,9 +59,12 @@
   >
 </p>
 <p class="big">{what ? t("empty.for", { what }) : t("empty.nothing")}</p>
-<button type="button" class="primary" id="reset" onclick={reset}
-  >{onlySearch ? t("empty.clearSearch") : t("empty.reset")}</button
->
+{#if onlySearch || !ui.atDefaults}
+  <button type="button" class="primary" id="reset" onclick={reset}
+    >{onlySearch ? t("empty.clearSearch") : t("empty.reset")}</button
+  >
+{/if}
+<HiddenTypes place="empty" />
 {#if next}
   <p class="empty-next">
     {t("empty.next")}

@@ -7,7 +7,8 @@
    *   with. A set search shows as «ska» with ✕.
    * - Wann · Wo · Was each open their sheet (WhenSheet / WhereSheet / WhatSheet.svelte). A set control turns
    *   gold and shows a short value that ellipsizes («Wochenende», never «Dieses Wochenende»); its name says
-   *   both («Wann: Wochenende»), ▾ is not spoken (A10). While a filter is set, «Suche» is just the
+   *   both («Wann: Wochenende»), ▾ is not spoken (A10). Was is set from the first visit on – the default Art
+   *   is Konzert + Festival (owner, 2026-12-01) – and says so: «Konzert · Festival». While a filter is set, «Suche» is just the
    *   magnifier, so all three controls fit on a 360 px phone. «Suche» gives way first: where the line has
    *   no room for its word or the search term (fit(), measured), only the magnifier stays (.tight).
    * - The bar's height is the scroll offset of the sticky day strips (--bar-h): measured, so a line that
@@ -168,7 +169,7 @@
     fit();
   }
   $effect(() => {
-    void [controls, q, agenda.filtered, f.wann, f.wo, f.art, f.stil, ui.onPlan, searching];
+    void [controls, q, agenda.filtered, f.wann, f.wo, f.art.join(), f.stil, ui.onPlan, searching];
     watchFit();
   });
 
@@ -298,7 +299,7 @@
         type="button"
         id="toggle-what"
         class="fl-btn"
-        class:on={Boolean(f.art || f.stil)}
+        class:on={Boolean(f.art.length || f.stil)}
         aria-haspopup="dialog"
         aria-expanded={ui.sheet === "what"}
         aria-label={ui.names.what}

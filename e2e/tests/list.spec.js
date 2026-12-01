@@ -27,7 +27,7 @@ test("loads the real data and groups shows by month", async ({ page }) => {
   const headings = page.locator("#list h2.month");
   expect(await headings.count()).toBeGreaterThan(0);
   await expect(headings.first()).toHaveText(/\d{4}$/); // "Oktober 2026"
-  await expect(results(page)).toHaveText(/^\d+ Shows?$/);
+  await expect(results(page)).toHaveText(/^\d+ Shows? · Konzert · Festival$/); // the first visit's Art
   // The real data may be fresh or a few days old: either way the stamp is plain words.
   await expect(page.locator("#updated")).toHaveText(
     /^(Aktualisiert (heute um \d{2}:\d{2}|gestern|vorgestern|vor \d Tagen)|Zuletzt aktualisiert am .+)$/,
@@ -164,20 +164,23 @@ for (const width of [390, 360]) {
   });
 }
 
-// The list end (PLAN §3.1 A, S7): «Das sind alle 6 Shows.», one link to the Info sheet, the stamp.
+// The list end (PLAN §3.1 A, S7): «Das sind alle 5 Shows.», what the Art leaves out (filter-memory.spec.js),
+// one link to the Info sheet, the stamp.
 test("the list end counts the shows and opens Info; Kontakt is a real mailto: link", async ({ page }) => {
   await useFixture(page);
   await openList(page);
   const end = page.locator("#foot");
-  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.byDefault} Shows.`);
+  await expect(end.locator("[data-hidden-types]")).toHaveText("1 weitere Show: Soundsystem & DJ · Zeigen");
   // A filter: the count is the shown list's.
   await pickWas(page, { stil: "ska" });
   await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.ska} Shows.`);
+  await expect(end.locator("[data-hidden-types]")).toHaveCount(0); // no Ska show is left out by the Art
   await pickWas(page, { stil: "" }); // off again
-  await search(page, "Dub Station");
+  await search(page, "Ska Fiesta");
   await expect(end.locator(".end-all")).toHaveText("Das ist die einzige Show.");
   await page.getByRole("button", { name: "Suche löschen" }).click();
-  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.byDefault} Shows.`);
   const link = end.getByRole("button", { name: "Über Jahgenda · Kontakt" });
   await link.scrollIntoViewIfNeeded();
   await link.click();
@@ -230,8 +233,12 @@ test.describe("with fixture data", () => {
     expect(await page.evaluate(() => window.scrollY)).toBeLessThan(340);
   });
 
+  // The search runs over every type here: the visitor chose «Alle» in Was (the Art is Was's business, and the
+  // soundsystem night is the one «dub» and «station» find).
   test("search filters by title, venue and town", async ({ page }) => {
     const rows = page.locator("#list .show");
+    await expect(rows).toHaveCount(FIXTURE.byDefault);
+    await pickWas(page, { art: "" });
     await expect(rows).toHaveCount(FIXTURE.upcoming);
     await expect(results(page)).toHaveText(`${FIXTURE.upcoming} Shows`);
 
