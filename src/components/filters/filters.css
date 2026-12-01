@@ -298,7 +298,15 @@
 .hidden-types.empty {
   margin-top: var(--s-4);
 }
+/* On touch «Zeigen» reaches 10 px above and below its line – inside the line's own padding, so it never
+ * overlaps «Über Jahgenda · Kontakt ›» or the reset button next to it (axe target-size, WCAG 2.5.8). */
 @media (hover: none), (max-width: 600px) {
+  .hidden-types {
+    padding: 10px 0;
+  }
+  .hidden-types.end {
+    margin-top: 0;
+  }
   .hidden-types .linkish {
     padding: 10px 0;
     margin: -10px 0;
