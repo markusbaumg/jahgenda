@@ -80,6 +80,21 @@
   let fitted = ""; // the pins the view was last fitted to: the same ones again → the visitor's view stays
   let centred = null; // the last «Auf der Karte zeigen» the view was centred on (views.mapFocus)
 
+  // The map's box also changes without a window resize – the filter line and the tab bar grow when the text
+  // does or a font arrives (--bar-h, --dock) – and Leaflet only follows window resizes. Told the new size,
+  // it keeps the view's centre: a lone pin stays mid-map instead of sliding under the attribution at the
+  // bottom edge. In the next frame, as Leaflet does on a window resize; not while the tab is hidden (no box).
+  let resizeFrame = 0;
+  const sizes =
+    typeof ResizeObserver === "function"
+      ? new ResizeObserver(() => {
+          cancelAnimationFrame(resizeFrame);
+          resizeFrame = requestAnimationFrame(() => {
+            if (map && mapEl && mapEl.offsetWidth) map.invalidateSize();
+          });
+        })
+      : null;
+
   // Pins that would sit on top of each other at the current zoom (the whole Mittelland at the start view
   // of a portrait phone: 57 pins in a 160 px patch, 42 of them unreachable) are folded into one cluster
   // badge; a tap on it zooms into that group until the pins come apart. Re-run on every zoom.
@@ -163,6 +178,7 @@
       .addTo(map);
     markerLayer = L.layerGroup().addTo(map);
     map.on("zoomend", layoutPins);
+    sizes?.observe(mapEl);
   }
 
   // Google-Maps-style pins, filled with the red/gold/green stripes. Centre by role (§3.12): dark dot =
@@ -296,6 +312,8 @@
     return () => {
       window.removeEventListener("online", up);
       window.removeEventListener("offline", down);
+      sizes?.disconnect();
+      cancelAnimationFrame(resizeFrame);
     };
   });
 

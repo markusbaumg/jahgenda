@@ -174,7 +174,18 @@
 
   onMount(() => {
     const root = document.documentElement;
-    fitRo = "ResizeObserver" in window ? new ResizeObserver(() => fit()) : null;
+    // Measured in the next frame, not inside the observer's callback: a switch of .tight resizes «Suche»
+    // and the line, which this observer watches itself – WebKit reports that as «ResizeObserver loop
+    // completed with undelivered notifications», a page error (a language switch where the new words no
+    // longer fit). fit() never flips back, so the next frame's notification changes nothing.
+    let fitFrame = 0;
+    fitRo =
+      "ResizeObserver" in window
+        ? new ResizeObserver(() => {
+            cancelAnimationFrame(fitFrame);
+            fitFrame = requestAnimationFrame(fit);
+          })
+        : null;
     watchFit();
     // The bar's real height for the sticky day strips (a wrapped line at large text is taller).
     const ro =
@@ -195,6 +206,7 @@
       ro?.disconnect();
       io?.disconnect();
       fitRo?.disconnect();
+      cancelAnimationFrame(fitFrame);
     };
   });
 </script>

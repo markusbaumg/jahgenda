@@ -352,7 +352,11 @@ async function scrollToEnd(page) {
 
 // Elements whose box reaches past the right edge of the viewport. body has overflow-x: clip (a safety
 // net), so documentElement.scrollWidth never grows: a scrollWidth check passes while content is cut off.
-// Hidden elements (no box) and content inside a container that scrolls sideways on purpose are skipped.
+// Hidden elements (no box) and content inside a container that scrolls sideways on purpose are skipped,
+// and so is the inside of the map (Leaflet): its tiles and pins lie on a plane larger than the screen by
+// design – while the map loads, tiles reach 1600 px – and the map's own box (overflow: hidden) clips them;
+// that box is still measured. Not every overflow: hidden container is skipped – a box that clips a row at
+// the screen's edge cuts the row off just the same.
 function clippedAtRight(page) {
   return page.evaluate(() => {
     const cw = document.documentElement.clientWidth;
@@ -363,9 +367,10 @@ function clippedAtRight(page) {
       }
       return false;
     };
+    const inMap = (el) => Boolean(el.parentElement && el.parentElement.closest(".leaflet-container"));
     return [...document.querySelectorAll("body *")]
       .map((el) => ({ el, r: el.getBoundingClientRect() }))
-      .filter(({ el, r }) => r.width && r.height && r.right > cw + 1 && !scrolls(el))
+      .filter(({ el, r }) => r.width && r.height && r.right > cw + 1 && !scrolls(el) && !inMap(el))
       .sort((a, b) => b.r.right - a.r.right)
       .slice(0, 3)
       .map(

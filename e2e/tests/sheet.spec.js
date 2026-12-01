@@ -25,6 +25,12 @@ const { shortId } = require("../../src/lib/hash.js");
 
 // The Back entry on top: "sheet:â€¦" while a sheet is open, "" once it is gone.
 const entry = (page) => page.evaluate(() => (history.state && history.state.overlay) || "");
+// The focus ring as drawn: [box-shadow, outline style].
+const ring = (loc) =>
+  loc.evaluate((e) => {
+    const s = getComputedStyle(e);
+    return [s.boxShadow, s.outlineStyle];
+  });
 const ROOTS = "Roots Night";
 
 const WITH_TICKETS = {
@@ -49,6 +55,12 @@ test("a tap and Enter open it, named by the title, which has the first focus; âœ
   const sheet = await openShow(page, 0);
   await expect(sheet).toHaveAccessibleName(ROOTS);
   await expect(sheet.locator(".sheet-title")).toBeFocused();
+  // The title is no control: it wears no ring. In WebKit the focus it gets from script after a tap counts
+  // as :focus-visible, and the global ring is a box-shadow (base.css), not an outline.
+  expect(await ring(sheet.locator(".sheet-title")), "no ring on the title after a tap").toEqual([
+    "none",
+    "none",
+  ]);
   await sheet.locator(".sheet-close").click();
   await expect(sheet).toBeHidden();
   await expect(row).toBeFocused();
@@ -66,6 +78,10 @@ test("a tap and Enter open it, named by the title, which has the first focus; âœ
   await page.keyboard.press("Enter");
   await expect(sheet).toBeVisible();
   await expect(sheet.locator(".sheet-title")).toBeFocused();
+  expect(await ring(sheet.locator(".sheet-title")), "no ring on the title after Enter").toEqual([
+    "none",
+    "none",
+  ]);
   await expect.poll(() => entry(page)).toMatch(/^sheet:/);
   await page.waitForTimeout(300);
   expect(await page.evaluate(() => window.__pushes)).toBe(1);

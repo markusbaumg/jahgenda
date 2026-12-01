@@ -88,10 +88,13 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-/* The title takes the first focus so a screen reader starts there; it is no control, so no ring. */
+/* The title takes the first focus so a screen reader starts there; it is no control, so no ring – neither
+ * the outline nor the global ring, a box-shadow (base.css), which WebKit would draw on every sheet: a focus
+ * set from script after a tap counts as :focus-visible there. */
 .sheet-title:focus,
 .sheet-title:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 /* ✕: a 44 px target in the corner. */
 .sheet-close {
