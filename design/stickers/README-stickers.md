@@ -122,7 +122,7 @@ proves the encoding, not the print – the phone test below is still required.
 - [ ] Try again from 15 cm and from 50 cm, and at an angle; try one sticker cut out and stuck on a dark
       surface (the white box must not bleed into the dark background on cheap paper).
 - [ ] Read the slogan and the URL at arm's length – legible on both shapes.
-- [ ] Custom domain `jahgenda.ch` registered, pointing at GitHub Pages, **HTTPS enforced** – before
-      the sticker order, not after (the printed QR cannot be changed).
+- [x] Custom domain `jahgenda.ch` registered, pointing at GitHub Pages, **HTTPS enforced** – before
+      the sticker order, not after (the printed QR cannot be changed). Done 2026-11-30.
 - [ ] Pick printer + material (matte vinyl recommended) + quantity with Seraina (promo-plan checklist).
 - [ ] Order the printer's proof (or 1 sample sheet) and scan the real vinyl print once more.
