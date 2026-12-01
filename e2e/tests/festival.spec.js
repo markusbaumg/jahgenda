@@ -1,9 +1,9 @@
 // Festivals (design/festival-spec.md, story S8): the card with its range strip and LÄUFT pill, «Festival ·
-// 3 Tage», the line-up by day with «Tag offen» in the show sheet, «Line-up folgt» and the Festival format
-// chip. A fixture of its own: two festivals and one concert, dates relative to the
-// fixed «today» of helpers.js (the page's clock is set to it).
+// 3 Tage», the line-up by day with «Tag offen» in the show sheet, «Line-up folgt» and Was → Festival (S9).
+// A fixture of its own: two festivals and one concert, dates relative to the fixed «today» of helpers.js
+// (the page's clock is set to it).
 const { test, expect } = require("@playwright/test");
-const { TODAY, NOW, iso, plusDays, useClock, results, openShow } = require("./helpers");
+const { TODAY, NOW, iso, plusDays, useClock, results, openShow, openFilter, pickWas } = require("./helpers");
 
 // The last day of next month: a festival from there reaches into the month after (it stays in its start month).
 const lastOfNext = () => new Date(TODAY.getFullYear(), TODAY.getMonth() + 2, 0);
@@ -78,8 +78,6 @@ test("a running festival is a card of its own: its range strip with LÄUFT, «Fe
   // The card: surface plate and the tricolour top edge; no watermark any more.
   expect(await card.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(34, 28, 23)"); // --surface
   expect(await card.evaluate((e) => getComputedStyle(e, "::after").backgroundImage)).toBe("none");
-  // Festivals are counted apart from the concerts.
-  await expect(results(page)).toHaveText(/^1 Show · 2 Festivals · /);
 });
 
 test("the sheet shows the line-up by day with «Tag offen»", async ({ page }) => {
@@ -114,17 +112,17 @@ test("a festival without acts says «Line-up folgt», in the row and in the shee
   await expect(sheet.locator(".lineup-soon")).toHaveText("Line-up folgt");
 });
 
-test("the Festival format chip filters to the festivals and back", async ({ page }) => {
-  const chip = page.locator('#formats .chip[data-format="festival"]');
-  await expect(chip).toHaveCount(1);
+test("Was → Festival filters to the festivals and back (S9)", async ({ page }) => {
+  const sheet = await openFilter(page, "what");
+  const chip = sheet.locator('[data-was="art"][data-value="festival"]');
   await expect(chip.locator("small")).toHaveText(", 2 Shows");
-  await expect(chip).toHaveAttribute("title", "Nur Festivals anzeigen (2)");
   await expect(chip).toHaveAttribute("aria-pressed", "false");
   await chip.click();
   await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await sheet.locator(".was-show").click();
   await expect(page.locator("#list .show")).toHaveCount(2);
   await expect(page.locator("#list .show:not(.festival)")).toHaveCount(0);
-  await chip.click();
-  await expect(chip).toHaveAttribute("aria-pressed", "false");
+  await expect(results(page)).toHaveText("2 Shows · Festival");
+  await pickWas(page, { art: "" });
   await expect(page.locator("#list .show")).toHaveCount(3);
 });

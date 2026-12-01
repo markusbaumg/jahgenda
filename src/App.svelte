@@ -2,7 +2,7 @@
   /* The page, the shell of an installed phone app (PLAN S7): skip links, the tricolor stripes, the header
    * («App» and «ⓘ Info»), the tab bar (Liste · Karte · Kalender · Mein Plan – drawn at the bottom, early in
    * the DOM for the keyboard), the agenda (filter bar, list / calendar / map / Mein Plan, status), the list
-   * end and the sheets (show, Info, install). Ids and copy of the e2e contract are those of src/lib/dom.js. */
+   * end and the sheets (Wann / Wo / Was, show, Info, install). Ids and copy of the e2e contract are those of src/lib/dom.js. */
   import Header from "./components/Header.svelte";
   import ShowList from "./components/ShowList.svelte";
   import Status from "./components/Status.svelte";
@@ -10,10 +10,13 @@
   import TabBar from "./components/TabBar.svelte";
   import InfoSheet from "./components/info/InfoSheet.svelte";
   import { agenda } from "./stores/agenda.svelte.js";
-  // M1: the filter bar, the results row, the past footer and the URL / history glue.
+  // S9: the calm filter line «Suche · Wann · Wo · Was», its three sheets, the result line (with the hidden
+  // status) and the URL / history glue.
   import FilterBar from "./components/filters/FilterBar.svelte";
-  import ResultsRow from "./components/filters/ResultsRow.svelte";
-  import PastFoot from "./components/filters/PastFoot.svelte";
+  import ResultLine from "./components/filters/ResultLine.svelte";
+  import WhenSheet from "./components/filters/WhenSheet.svelte";
+  import WhereSheet from "./components/filters/WhereSheet.svelte";
+  import WhatSheet from "./components/filters/WhatSheet.svelte";
   import UrlState from "./components/filters/UrlState.svelte";
   // M2: the stale-link note and the show links #<short> (S8: they open the show sheet).
   import LinkNote from "./components/list/LinkNote.svelte";
@@ -65,7 +68,7 @@
     restored = true;
     tick().then(() => {
       const { id, mine } = parseHash(location.hash);
-      // A filter state (#q=…&g=…) is no show link: the offset is restored under it.
+      // A filter state (#q=…&wann=…) is no show link: the offset is restored under it.
       if (nav.restoreScroll({ id: id.includes("=") ? "" : id, mine })) quietScroll(1500);
     });
   });
@@ -97,10 +100,8 @@
 <main class="wrap">
   <div id="stuck-sentinel" aria-hidden="true"></div>
   <FilterBar />
-  <ResultsRow />
+  <ResultLine />
   <LinkNote />
-  <!-- Screen readers hear the result count after every filter change (the visible count is in the results row). -->
-  <p class="sr" id="results-live" role="status" aria-live="polite">{live.resultsText}</p>
   <!-- Feedback words («Kopiert» …) for screen readers. -->
   <p class="sr" id="feedback" role="status" aria-live="polite">{live.feedback}</p>
   <div
@@ -126,7 +127,6 @@
   <UndoToast />
   <Toast />
   <Status onretry={() => agenda.load()} />
-  <PastFoot />
 </main>
 
 <ListEnd />
@@ -134,6 +134,9 @@
 <div class="stripe bottom docked" aria-hidden="true"><span></span><span></span><span></span></div>
 
 <UpdateToast />
+<WhenSheet />
+<WhereSheet />
+<WhatSheet />
 <ShowSheet />
 <InfoSheet />
 <InstallSheet />

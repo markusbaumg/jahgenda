@@ -1,49 +1,57 @@
-// Grammar the message tables build with functions (src/i18n): prepositions per canton in the empty
-// state's headline and the subscribe callout. Run: make test (node --test tests/).
+// The message tables (src/i18n): the three stay in step, plurals and placeholders, the filter line's words
+// (PLAN §5.7) and the browser's language. Run: make test (node --test tests/).
 import test from "node:test";
 import assert from "node:assert/strict";
 import { t, setCurrentLocale, TABLES, browserLocale } from "../src/i18n/core.js";
-import { shortRegion } from "../src/lib/regions.js";
+import { regionLabel, REGION_SLUGS } from "../src/lib/regions.js";
 
-const where = (codes) =>
-  codes.length === 1
-    ? t("empty.inRegion", { code: codes[0], name: shortRegion(codes[0]) })
-    : t("empty.inRegions", { regions: codes.map((code) => ({ code, name: shortRegion(code) })) });
-
-test("German: each canton keeps its own preposition (im, in, in der)", () => {
-  setCurrentLocale("de");
-  assert.equal(where(["TI"]), " im Tessin");
-  assert.equal(where(["BE"]), " in Bern");
-  assert.equal(where(["VD"]), " in der Waadt");
-  assert.equal(where(["TI", "AG"]), " im Tessin und im Aargau");
-  assert.equal(where(["VD", "VS"]), " in der Waadt und im Wallis");
-  assert.equal(where(["BE", "ZH", "TG"]), " in Bern, in Zürich und im Thurgau");
-});
-
-test("French: each canton keeps its own preposition (au, en, à)", () => {
-  setCurrentLocale("fr");
+const inLocale = (lang, fn) => {
+  setCurrentLocale(lang);
   try {
-    assert.equal(where(["TI", "AG"]), " au Tessin et en Argovie");
-    assert.equal(where(["VD", "VS"]), " dans le canton de Vaud et en Valais");
-    assert.equal(where(["GE", "D", "TI"]), " à Genève, en Allemagne et au Tessin");
+    fn();
   } finally {
     setCurrentLocale("de");
   }
-});
+};
 
-test("English: a plain «in» list", () => {
-  setCurrentLocale("en");
-  try {
-    assert.equal(where(["TI", "AG"]), " in Ticino and Aargau");
-  } finally {
-    setCurrentLocale("de");
-  }
+// The filter line in the three languages (PLAN §5.7, §5.3): the labels, the region names, the button.
+test("the filter line's words in DE, FR and EN", () => {
+  const line = () =>
+    ["filter.search", "filter.when", "filter.where", "filter.what"].map((k) => t(k)).join(" · ");
+  const regions = () => ["", ...REGION_SLUGS].map(regionLabel).join(" · ");
+  inLocale("de", () => {
+    assert.equal(line(), "Suche · Wann · Wo · Was");
+    assert.equal(
+      regions(),
+      "Ganze Schweiz · Zürich · Bern & Solothurn · Basel & Aargau · Zentralschweiz · Ostschweiz · Romandie · Tessin",
+    );
+    assert.equal(t("filter.named", { name: "Wann", value: "Wochenende" }), "Wann: Wochenende");
+    assert.equal(t("was.show", { n: 81 }), "81 Shows anzeigen");
+    assert.equal(t("results.didReset", { n: 81 }), "81 Shows, Filter zurückgesetzt");
+  });
+  inLocale("fr", () => {
+    assert.equal(line(), "Chercher · Quand · Où · Quoi");
+    assert.equal(
+      regions(),
+      "Toute la Suisse · Zurich · Berne & Soleure · Bâle & Argovie · Suisse centrale · Suisse orientale · Romandie · Tessin",
+    );
+    assert.equal(t("was.show", { n: 81 }), "Voir 81 concerts");
+    assert.equal(t("filter.named", { name: "Quand", value: "Week-end" }), "Quand\u00a0: Week-end");
+  });
+  inLocale("en", () => {
+    assert.equal(line(), "Search · When · Where · What");
+    assert.equal(
+      regions(),
+      "All of Switzerland · Zurich · Bern & Solothurn · Basel & Aargau · Central Switzerland · Eastern Switzerland · Romandy · Ticino",
+    );
+    assert.equal(t("was.show", { n: 1 }), "Show 1 show");
+  });
 });
 
 // The three tables stay in step: French and English carry every German key (German is the source), and
-// their only keys of their own are the region names (region.<code>, regionShort.<code> for the places
-// abroad), which German takes from src/lib/regions.js. A missing key would silently show German; a stray key would be dead text.
-test("fr and en have every de key; extras are only region(Short).<code> names", () => {
+// their only keys of their own are the canton names (region.<code>), which German takes from
+// src/lib/regions.js. A missing key would silently show German; a stray key would be dead text.
+test("fr and en have every de key; extras are only region.<code> names", () => {
   const de = Object.keys(TABLES.de);
   for (const lang of ["fr", "en"]) {
     const keys = new Set(Object.keys(TABLES[lang]));
@@ -52,7 +60,7 @@ test("fr and en have every de key; extras are only region(Short).<code> names", 
       [],
       `${lang} lacks keys`,
     );
-    const extra = [...keys].filter((k) => !TABLES.de[k] && !/^region(Short)?\.[A-Z]{1,2}$/.test(k));
+    const extra = [...keys].filter((k) => !TABLES.de[k] && !/^region\.[A-Z]{1,2}$/.test(k));
     assert.deepEqual(extra, [], `${lang} has keys de does not`);
   }
 });

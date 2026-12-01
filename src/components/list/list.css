@@ -277,32 +277,6 @@
   opacity: 0.6;
 }
 
-/* Past shows (§3.10): the last row under the list, full width, 44 px, muted. */
-.list-foot {
-  margin-top: var(--s-3);
-}
-.list-foot .linkish {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  width: 100%;
-  min-height: var(--tap);
-  padding: 0 var(--s-2);
-  border-top: 1px solid var(--line-soft);
-  border-radius: var(--r-1);
-  color: var(--muted);
-  font-size: var(--fs-2);
-  text-decoration: none;
-  text-align: left;
-}
-@media (hover: hover) {
-  .list-foot .linkish:hover {
-    color: var(--text);
-  }
-}
-.list-foot .arrow {
-  color: var(--muted);
-}
 /* A tap on a row of a hidden view (the rows under the calendar) must never widen the layout viewport. */
 .cal-day {
   overflow-x: clip;

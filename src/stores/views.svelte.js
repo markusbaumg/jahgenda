@@ -53,8 +53,6 @@ function createViews() {
       window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
       return;
     }
-    // A tab tapped with Wo / Wann open: the panel goes (its entry with it), as with any tap outside it.
-    if (ui.openPanel) ui.setPanel(null);
     ui.applyFilter(() => ui.setView(next));
   }
 

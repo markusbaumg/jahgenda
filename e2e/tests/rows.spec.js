@@ -172,14 +172,9 @@ test("a link to a past show opens its sheet, which says «vorbei»", async ({ pa
   await expect(sheet).toBeVisible();
   await expect(sheet).toHaveAccessibleName("Vergangene Show");
   await expect(sheet.locator(".show-when .sr")).toHaveText(/ · vorbei$/);
-  await expect(page.locator("#past-foot")).toHaveText("↑ 1 vergangene Show anzeigen");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  // Shown on request, a past row says «vorbei» in muted text.
-  await page.locator("#past-foot").click();
-  const past = page.locator(`#list .show.past[data-id="${id}"]`);
-  await expect(past.locator(".vorbei")).toHaveText("vorbei");
-  expect(await past.locator(".row-title").evaluate((e) => getComputedStyle(e).color)).toBe(
-    "rgb(188, 174, 152)",
-  );
+  // Past shows are gone from the list for good (S9: no «Vergangene einblenden», no past footer).
+  await expect(page.locator("#past-foot")).toHaveCount(0);
+  await expect(page.locator("#list .show.past")).toHaveCount(0);
 });

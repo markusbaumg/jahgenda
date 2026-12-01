@@ -34,15 +34,17 @@ test("the Info sheet offers Apple/Outlook · Google · Adresse kopieren", async 
   await expect(info).toBeHidden();
 });
 
-test("the Kalender tab has no feed links: the one feed entry is in Info", async ({ page }) => {
+// The canton filter is gone (S9): with a region chosen, Info still offers the feed of all shows.
+test("the Kalender tab has no feed links: the one feed entry is in Info, all shows", async ({ page }) => {
   await useFixture(page);
-  await openList(page);
+  await page.goto("/#wo=bern");
+  await expect(page.locator("#list .show").first()).toBeVisible();
   await tab(page, "calendar").click();
   await expect(page.locator("#calendar .cal-grid")).toBeVisible();
   await expect(page.locator("#calendar [data-sub], #calendar .cal-subscribe")).toHaveCount(0);
   const info = await openInfo(page);
-  await expect(info.locator('.info-sub [data-sub="apple"]')).toHaveAttribute(
-    "href",
-    webcal(new URL("jahgenda.ics", page.url()).href),
-  );
+  const feed = new URL("jahgenda.ics", page.url()).href;
+  await expect(info.locator('.info-sub [data-sub="apple"]')).toHaveAttribute("href", webcal(feed));
+  await expect(info.locator('.info-sub [data-sub="google"]')).toHaveAttribute("href", google(feed));
+  await expect(info.locator(".info-sub")).not.toContainText("jahgenda-BE");
 });

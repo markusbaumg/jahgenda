@@ -68,11 +68,11 @@ src/components/Toast.svelte            The note toast («In deinem Plan ✓ …�
 src/components/Status.svelte           Loading skeleton, error state with retry, empty states.
 src/components/ListEnd.svelte          The list end: «Das sind alle {n} Shows.», «Über Jahgenda · Kontakt ›» (opens the Info sheet), the stamp line.
 src/components/info/InfoSheet.svelte   The Info sheet: install card or «Du nutzt die App ✓», «Über Jahgenda», feed links, contact mail, language switch, stamp.
-src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (the Info sheet).
+src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (the Info sheet, the feed of all shows).
 src/components/festival/               The festival line-up in the show sheet (by day, «Tag offen», «Line-up folgt») and the card styles.
 src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list, the stamp; the quiet reload after 1 h.
-src/stores/filters.svelte.js           Filter UI state: open panel, the tab (#view=), Wann range, active-filter pills, the URL hash.
-src/components/filters/                The filter bar (search, Wo / Wann toggles, genre chips, panels), results row, empty state, past footer, URL / history glue.
+src/stores/filters.svelte.js           Filter UI state: which sheet is open, the tab (#view=), the words of the line (values, names, result line, status), the URL hash.
+src/components/filters/                The filter line «Suche · Wann · Wo · Was», the Wann / Wo / Was sheets, the result line, the empty state, URL glue.
 src/stores/reveal.svelte.js            Deep links #<short>: open the show sheet (the token leaves the address), the stale-link note.
 src/components/list/                   The stale-link note (LinkNote) and the list styles.
 src/stores/plan.svelte.js              Mein Plan: the plan (jahStore «marks», any value counts), plan / unplan / undo, pruning after a good load («marks.missing»), the first-plan toast.
@@ -87,13 +87,14 @@ src/components/views/                  Calendar (the date picker: scroll-snap mo
 src/components/sheet/                  The one sheet (Sheet.svelte + sheet.css): modal <dialog>, bottom sheet / centred dialog, ✕ · Esc · scrim · swipe · Back.
 src/components/sheet/VenueSheet.svelte A map pin's venue sheet: the venue (or the venues of one house) with its rows; a row opens the show sheet on top.
 src/stores/install.svelte.js           Install: when the sheet opens on its own (first plan, first show sheet closed; once per visit, again after 3 days), jahStore «install».
-src/stores/history.js                  Back button (sheets, panels; never tabs or filters) and scroll restoration.
-src/stores/live.svelte.js              Live regions: the results line (#results-live) and the copy buttons' feedback words (#feedback).
+src/stores/history.js                  Back button (sheets; never tabs or filters) and scroll restoration.
+src/stores/live.svelte.js              Live region: the copy buttons' feedback words (#feedback); the filter status is the result line's.
 src/lib/index.js                       Pure helpers behind the link/file contract (short hashes, .ics, Google Calendar); tested in node.
 src/lib/hash.js / text.js              … split by topic: hashes and the hash parser, text/date helpers.
 src/lib/calendar.js                    … .ics / Google Calendar links, festival line-up text, the feed and per-show file URLs.
-src/lib/dates.js / regions.js          … the formatters (in the page language) and calendar arithmetic; cantons, nearby places, region groups.
-src/lib/search.js                      … search folding, aliases, the haystack per show.
+src/lib/dates.js / regions.js          … the formatters (in the page language) and calendar arithmetic; cantons, nearby towns, the 7 regions, town lines.
+src/lib/search.js                      … the search: word starts, whole style words, folding (dots, «St.»), canton and region aliases.
+src/lib/types.js                       … the event type of a show: its `type`, else the title rules (Konzert · Soundsystem & DJ · Party · Festival).
 src/lib/stamp.js                       … the data stamp in plain words («Aktualisiert heute um 06:16», stale after 3 days, offline with its date).
 src/lib/festival.js                    … festival rules: day count, calendar days, line-up by day / «Tag offen».
 src/lib/show.js                        … a show's own facts: isSoldOut (#98), the type tag (soundsystem, party, festival), the acts preview («mit A, B +2»).
@@ -103,7 +104,7 @@ src/lib/scroll.js                      … scrolls the page makes itself (deep l
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, the row a sheet returns to); a contract test checks components render them.
 src/lib/share.js                       … copy to the clipboard (1 s timeout) and the one «Teilen» (navigator.share, else copy text + link); a test guards that nothing else shares.
-src/lib/state-hash.js                  … the pure half of the filter store: quick picks, the #q=…&wann=… hash.
+src/lib/state-hash.js                  … the pure half of the filter store: the Wann ranges, the #q=…&wann=…&wo=…&art=…&stil=… hash, old links.
 src/lib/load.js                        … the one fetch helper (data/*.json paths, raw.githubusercontent.com) for the agenda and the Mischpult.
 src/lib/health.js / drops.js           … Mischpult: the watchdog verdict (mirrors check_freshness.py), the dropped-candidate dedupe
                                        and the «Gehört rein» issue link.
@@ -168,30 +169,37 @@ Makefile                               Everything you can run: `make` shows the 
 
 ### Filters
 
-Search (band, club, town — accents, umlauts and the spoken short names fold: geneve = Genève, Züri = Zürich),
-one genre chip (order and labels from `data/genres.json`; the count on every chip is what a tap on it yields
-under the other filters), and two dropdown panels hanging from the sticky toolbar — only one is open at a
-time, closed with ×, Escape, the button, a tap outside or the Back button. The active filters live in the
-URL hash (`#q=…&g=ska&f=festival&wo=ZH,BE&wann=weekend`), so a filtered view survives a reload and can be
-bookmarked (there is no share button for it):
+One calm, sticky line: **🔍 Suche · Wann ▾ · Wo ▾ · Was ▾** (PLAN §3.1, story S9). «Suche» opens a
+full-width field in place («Abbrechen» puts back what was there; Enter closes the keyboard). The other three
+open a sheet each (the one `Sheet.svelte`: ✕, Esc, scrim, swipe, Back); a set control turns gold, shows a
+short value that ellipsizes («Wochenende», «Bern & …») and is named «Wann: Wochenende» for screen readers.
 
-- **Wo** — cantons are multi-select chips with counts, grouped Deutschschweiz · Romandie · Ticino · Grenznah
-  (D/F/I/A/FL), cantons without an upcoming show left out; the canton badge in a row toggles the same filter.
-  There is no distance or train feature (cut on 2026-11-30): the page never asks for the position, and an
-  old `r=` radius in a link is dropped (`tests/no-geo.test.mjs` and `e2e/tests/no-geo.spec.js` guard this).
-- **Wann** — Heute / Morgen / Dieses Wochenende / 7 Tage, or any set of months picked on a clickable month
-  histogram (bars = number of shows after the other filters; past months dimmed and switching past shows on).
-  The badge in the toolbar names the active choice; nothing is stored across visits. Past shows can also be
-  opened from the last row under the list («↑ n vergangene Shows anzeigen»).
+- **Wann** — Alle kommenden Shows · Heute · Dieses Wochenende (Mo–Do the coming Fr–So, from Friday on today
+  to Sunday) · Nächste 30 Tage («bis Di 29. Dez.») · a month (chips for the months with shows), and
+  «Bestimmter Tag? Im Kalender wählen ›», which switches to the Kalender tab. One tap chooses and closes.
+  The control shows the word the visitor picked: on a Sunday «Wochenende» is that Sunday alone, the same
+  day as «Heute», and still reads «Wochenende» (decided in S9 for the case raised in #85).
+- **Wo** — Ganze Schweiz or one of 7 regions (`src/lib/regions.js`): Zürich · Bern & Solothurn · Basel &
+  Aargau · Zentralschweiz · Ostschweiz · Romandie · Tessin, each with a muted line of its busiest towns. The
+  places abroad of `scraper/criteria.md` join their neighbour region. A region without a show is dimmed,
+  never hidden. There is no distance or train feature (cut on 2026-11-30): the page never asks for the
+  position (`tests/no-geo.test.mjs` and `e2e/tests/no-geo.spec.js` guard this).
+- **Was** — Art: Konzert · Soundsystem & DJ · Party · Festival (`src/lib/types.js`: the show's `type`, else
+  its title) and Stil: Reggae · Dub · Ska (the families of `data/genres.json`). A chip applies at once; the
+  gold «81 Shows anzeigen» closes the sheet.
+- **Suche** — word starts over title, venue, town, canton, region and acts; a style word must be whole
+  («ska» finds the ska shows, not «Skarra Mucci»); dots, «St.» / «Sankt», accents and the spoken short
+  names fold (O.B.F = obf, Züri = Zürich); regions in DE / FR / EN («romandy», «Tessin»).
 
-Every active filter is a removable gold pill under the results row («Dub ✕ · Bern ✕ · Dieses Wochenende ✕»,
-«Alles zurücksetzen» from two on). When nothing matches, the empty state names the cause («Kein Dub im
-Tessin») and offers each removal with what it yields, the richest first. Links: `#<short hash>` (a show),
-`#view=calendar|map` and an old list link `#m=…` / `#mine=…` — combinable with `&`, parsed by one
+While a filter is set, one line under it reads «3 Shows · Fr 4.–So 6. Dez. · Bern & Solothurn ·
+Zurücksetzen» (the focus goes to «Wann» after a reset), and a hidden status speaks each change. When nothing
+matches: «Nichts gefunden für …», «Filter zurücksetzen» (or «Suche löschen» for a search alone) and the next
+show under every filter but Wann. The filters live in the URL hash (`#q=…&wann=weekend&wo=bern&art=party&stil=ska`,
+written with replaceState), so a filtered view survives a reload; old links (`g=`, `f=`, canton lists
+`wo=GE,VD`, `wann=7`, month lists, `r=`, `past=`) are rewritten once (PLAN §6). Links: `#<short hash>` (a
+show), `#view=calendar|map|plan` and an old list link `#m=…` / `#mine=…` — combinable with `&`, parsed by one
 `parseHash()`; a stale show link says that the show is gone instead of silently showing everything, an old list
-link is stripped from the address bar without a word (sharing is cut, 2026-11-30). After every re-render the
-keyboard focus returns to the same control (row + action, canton badge, view button), or to the filter pills
-line as the fallback — never to `<body>`.
+link is stripped from the address bar without a word (sharing is cut, 2026-11-30).
 
 The list itself is time-aware: inside a month the rows are grouped by day (one date cell per day), today and
 tomorrow carry a red HEUTE / MORGEN pill (only while the data is fresher than 48 h), the Fr–So of the coming
@@ -489,8 +497,8 @@ scraper's contract – the build copies it into `dist/data`, the dev server serv
 `e2e/` is a small [Playwright](https://playwright.dev) project that drives the real page in a browser:
 desktop Chrome (1280×800) and an iPhone 13 emulated in Chromium; the specs tagged `@phone` (so far the
 install sheet, `install.spec.js`) also run on «Android 360» (Chromium 360×780, touch) and «iPhone WebKit»
-(the iPhone 13 in WebKit). One spec per area – list, search and
-genre chips, the Wo and Wann panels, the three views (the map really loads Leaflet), the rows and the show
+(the iPhone 13 in WebKit). One spec per area – list, the filter line
+and its Wann / Wo / Was sheets (`filters.spec.js`), the three views (the map really loads Leaflet), the rows and the show
 sheet (`rows.spec.js`, `sheet.spec.js`), Mein Plan (`plan.spec.js`), «In meinen Kalender» opening
 `ics/<id>.ics` on an iPhone (`ics.spec.js`; the blob offline and on a Mac, Google Calendar elsewhere, the way
 back when the file is gone or the network drops), old list links going silent, the phone layout of the rows, a spy that the page never touches `navigator.geolocation`, every page loading

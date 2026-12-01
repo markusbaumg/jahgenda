@@ -3,13 +3,6 @@
  * back to the German here. Placeholders {name}; plurals { one, other }; a function where the grammar needs
  * it (prepositions, cases). The README («Languages») explains how to add a string. */
 
-// Cantons that take «im» (im Tessin, im Aargau), Waadt takes «in der», the rest take «in» (in Bern).
-const IM = new Set(["AG", "TG", "TI", "VS", "JU"]);
-const inRegion = (code, name) => `${code === "VD" ? "in der" : IM.has(code) ? "im" : "in"} ${name}`;
-// «A», «A und B», «A, B und C»
-const andList = (parts) =>
-  parts.length < 2 ? parts.join("") : `${parts.slice(0, -1).join(", ")} und ${parts.at(-1)}`;
-
 export default {
   // --- Head, skip links, header ---------------------------------------------------------------------
   "meta.title": "Jahgenda · Reggae-Shows in der Schweiz",
@@ -28,109 +21,62 @@ export default {
   // --- Counts ---------------------------------------------------------------------------------------
   "n.shows": { one: "{n} Show", other: "{n} Shows" },
   "n.showsUnit": { one: " Show", other: " Shows" },
-  "n.festivals": { one: "{n} Festival", other: "{n} Festivals" },
   "n.days": "{n} Tage",
-  "n.cantons": "{n} Kantone",
-  "n.months": "{n} Monate",
-
-  // --- Toolbar, search, chips -----------------------------------------------------------------------
+  // --- Filter line «Suche · Wann · Wo · Was», its sheets, the result line (PLAN §3.1 B–E, S9) --------
+  "filter.search": "Suche",
+  "filter.when": "Wann",
+  "filter.where": "Wo",
+  "filter.what": "Was",
+  // A set control's name: «Wann: Wochenende» (A10).
+  "filter.named": "{name}: {value}",
   "search.label": "Suche",
   "search.placeholder": "Band, Club, Ort …",
-  "search.title": "Nach Band, Club oder Ort suchen",
-  "bar.top": "Zum Anfang",
-  "chips.genre": "Genre",
-  "chips.format": "Format",
-  "chips.left": "Genres nach links scrollen",
-  "chips.right": "Genres nach rechts scrollen",
-  "chips.all": "Alle",
-  "chips.allTitle": "Alle Genres anzeigen ({n})",
-  "chips.onlyTitle": "Nur {name} anzeigen ({n})",
-  "chips.festivalsTitle": "Nur Festivals anzeigen ({n})",
-  "format.festival": "Festival",
-
-  // --- Wo -------------------------------------------------------------------------------------------
-  "where.word": "Wo",
-  "where.aria": "Wo: {label}",
-  "where.all": "alle Orte",
-  "where.titleOn": "Wo: {label} (ändern)",
-  "where.titleOff": "Wo: Kantone wählen",
-  "where.close": "Wo schliessen",
-  "where.cantons": "Kantone (Mehrfachauswahl)",
-  "where.allCantonsTitle": "Alle Kantone anzeigen ({n})",
-  "where.cantonTitle": "{name}: {count} – anklicken zum Ein-/Ausschalten",
-  "region.group.Deutschschweiz": "Deutschschweiz",
-  "region.group.Romandie": "Romandie",
-  "region.group.Ticino": "Ticino",
-  "region.group.Grenznah": "Grenznah",
-
-  // --- Wann -----------------------------------------------------------------------------------------
-  "when.word": "Wann",
-  "when.aria": "Wann: {label}",
-  "when.allUpcoming": "alle kommenden",
-  "when.titleOn": "Wann: {label} (ändern)",
-  "when.titleOff": "Wann: Zeitraum wählen",
-  "when.close": "Wann schliessen",
-  "when.quick": "Schnellauswahl",
-  "quick.today": "Heute",
-  "quick.tomorrow": "Morgen",
-  "quick.weekend": "Dieses Wochenende",
-  "quick.7": "7 Tage",
-  "quick.todayTitle": "Nur heute",
-  "quick.tomorrowTitle": "Nur morgen",
-  "quick.7Title": "Die nächsten 7 Tage",
-  "quick.weekendTitle": "Dieses Wochenende {from}–{to} (Freitag bis Sonntag)",
-  "when.months": "Monate (Mehrfachauswahl)",
-  "when.monthTitle": "{month}: {count}{past} – anklicken zum Ein-/Ausschalten",
-  "when.monthPast": " (vergangen)",
-  "when.countRange": "{count} im Zeitraum",
-  "when.countAll": { one: "1 kommende Show", other: "Alle {n} kommenden Shows" },
-  "when.reset": "Zurücksetzen",
-  "when.resetTitle": "Zeitraum zurücksetzen: alle kommenden Shows",
-  "when.past": "Vergangene einblenden",
-  "when.pastTitle": "Auch Shows anzeigen, die schon vorbei sind",
-
-  // --- Results row, pills, view switch --------------------------------------------------------------
-  "note.short": "KI-gesammelt",
-  "note.long": "Von KI-Agenten gesammelt · beim Veranstalter prüfen",
-  "note.body":
-    "Die Shows werden von KI-Agenten im Netz gesucht und zusammengetragen. Wirf vor der Show kurz einen Blick auf die Seite des Veranstalters – dort sind Datum, Zeit und Ort immer topaktuell.",
-  "note.more": "Mehr unter «Info»",
+  "search.cancel": "Abbrechen",
+  "search.clear": "Suche löschen",
+  "wann.title": "Wann?",
+  "wann.all": "Alle kommenden Shows",
+  "wann.today": "Heute",
+  "wann.weekend": "Dieses Wochenende",
+  "wann.30": "Nächste 30 Tage",
+  // The set control's short value: «Wochenende», never «Dieses Wochenende» (A10).
+  "wann.short.weekend": "Wochenende",
+  "wann.short.30": "30 Tage",
+  "wann.until": "bis {date}",
+  "wann.month": "Monat",
+  "wann.calendar": "Bestimmter Tag? Im Kalender wählen",
+  "wo.title": "Wo?",
+  "wo.all": "Ganze Schweiz",
+  "wo.zuerich": "Zürich",
+  "wo.bern": "Bern & Solothurn",
+  "wo.basel": "Basel & Aargau",
+  "wo.zentral": "Zentralschweiz",
+  "wo.ost": "Ostschweiz",
+  "wo.romandie": "Romandie",
+  "wo.tessin": "Tessin",
+  "was.title": "Was?",
+  "was.art": "Art",
+  "was.stil": "Stil",
+  "was.all": "Alle",
+  "was.show": { one: "{n} Show anzeigen", other: "{n} Shows anzeigen" },
+  // The labels of data/types.json and the style families of data/genres.json (tests/test_contract.py).
+  "type.concert": "Konzert",
+  "type.soundsystem": "Soundsystem & DJ",
+  "type.party": "Party",
+  "type.festival": "Festival",
+  "family.reggae": "Reggae",
+  "family.dub": "Dub",
+  "family.ska": "Ska",
+  "results.reset": "Zurücksetzen",
+  "results.didReset": { one: "{n} Show, Filter zurückgesetzt", other: "{n} Shows, Filter zurückgesetzt" },
   "q.quoted": "«{q}»",
-  "pills.label": "Aktive Filter",
-  "pills.removeTitle": "Filter «{label}» entfernen",
-  "pills.removeAria": "Filter {label} entfernen",
-  "pills.reset": "Alles zurücksetzen",
-  "pills.resetTitle": "Alle Filter zurücksetzen",
-  "results.selection": " für diese Auswahl",
-
-  // --- Empty states, status, past footer ------------------------------------------------------------
-  "empty.none": "Für diese Auswahl gibt es gerade nichts.",
-  "empty.next": "Nächste Show:",
-  "empty.nextTitle": "Show öffnen",
-  "empty.dayIn": "{day} in {city}",
-  "empty.remove": "{label} entfernen",
+  // --- Empty states, status -------------------------------------------------------------------------
+  // «Nichts gefunden für «xyzzy» · Heute · Tessin»
+  "empty.for": "Nichts gefunden für {what}",
   "empty.nothing": "Nichts gefunden",
-  "empty.genre": "Kein {genre}{where}{when}{what}",
-  "empty.quick": "{quick} läuft nichts{what}",
-  "empty.other": "Nichts{where}{when}{what}",
-  "empty.genreFormat": "{genre}-{format}",
-  "empty.q": " zu «{q}»",
-  "empty.inRegion": ({ code, name }) => ` ${inRegion(code, name)}`,
-  // Each canton with its own preposition: «im Tessin und im Aargau», «in der Waadt und im Wallis».
-  "empty.inRegions": ({ regions }) => ` ${andList(regions.map((r) => inRegion(r.code, r.name)))}`,
-  "empty.inCantons": " in {n} Kantonen",
-  "empty.inMonth": " im {month}",
-  "empty.inMonths": " in den gewählten Monaten",
-  "empty.onDay": " am {day}",
-  "empty.fromTo": " vom {from} bis {to}",
-  "empty.when.today": " heute",
-  "empty.when.tomorrow": " morgen",
-  "empty.when.weekend": " dieses Wochenende",
-  "empty.when.7": " in den nächsten 7 Tagen",
-  "empty.quick.today": "Heute",
-  "empty.quick.tomorrow": "Morgen",
-  "empty.quick.weekend": "Dieses Wochenende",
-  "empty.quick.7": "In den nächsten 7 Tagen",
+  "empty.reset": "Filter zurücksetzen",
+  "empty.clearSearch": "Suche löschen",
+  "empty.next": "Nächste Show:",
+  "empty.dayIn": "{day} in {city}",
   "status.loading": "Lade Shows …",
   "status.offline": "Kein Empfang",
   "status.error": "Daten konnten nicht geladen werden",
@@ -140,9 +86,6 @@ export default {
   "status.retryTitle": "Shows nochmals laden",
   "status.noShows": "Noch nichts im Kalender",
   "status.noShowsText": "Sobald der Scraper etwas findet, steht es hier.",
-  "past.show": { one: "{n} vergangene Show anzeigen", other: "{n} vergangene Shows anzeigen" },
-  "past.hide": "Vergangene ausblenden",
-  "past.title": "Auch Shows anzeigen, die schon vorbei sind",
   "link.stale": "Diese Show ist nicht mehr in der Agenda – hier ist alles, was kommt.",
 
   // --- List: month heads, day cells, rows -----------------------------------------------------------
@@ -162,9 +105,6 @@ export default {
   "row.soldOut": "Ausverkauft",
   "row.with": "mit {acts}",
   "row.planned": "in deinem Plan",
-  "row.cantonOnly": "Nur {name} anzeigen ({code})",
-  "row.abroadOnly": "{name}, grenznah – nur diese Shows anzeigen ({code})",
-  "row.abroadOnlyPlain": "{name} – nur diese Shows anzeigen ({code})",
   "fb.saved": "Gespeichert",
   "fb.copied": "Kopiert",
 
@@ -225,7 +165,6 @@ export default {
   // --- The sheet, install, subscribe, toasts ------------------------------------------------------
   "sheet.close": "Schliessen",
   "sub.lead": "Kalender abonnieren:",
-  "sub.leadRegion": ({ code, name }) => `Shows ${inRegion(code, name)} abonnieren:`, // «Shows im Tessin abonnieren:»
   "sub.apple": "Apple/Outlook",
   "sub.google": "Google",
   "sub.copy": "Adresse kopieren",

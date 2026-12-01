@@ -1,27 +1,26 @@
-/* The elements the stores reach into (focus, scrolling, panel sizing) – one list instead of string literals
+/* The elements the stores reach into (focus, scrolling) – one list instead of string literals
  * spread over the stores. Each id / class here is rendered by the component named next to it;
  * tests/test_contract.py (DomContract) fails when a component stops rendering one, so a rename cannot
  * silently break a store's focus or scroll handling. The e2e suite uses the same ids. */
 
 export const ID = {
-  filters: "filters", // FilterBar.svelte – the sticky form (its height is the scroll offset, --panel-top)
+  filters: "filters", // FilterBar.svelte – the sticky filter line (its height is the scroll offset)
   q: "q", // FilterBar.svelte – the search field
-  wherePanel: "where-panel", // WherePanel.svelte
-  whenPanel: "when-panel", // WhenPanel.svelte
-  toggleWhere: "toggle-where", // WhereToggle.svelte
-  toggleWhen: "toggle-when", // WhenToggle.svelte
+  searchOpen: "search-open", // FilterBar.svelte – «Suche»: opens the search field
+  toggleWhen: "toggle-when", // FilterBar.svelte – «Wann»: opens WhenSheet.svelte (the focus after a reset)
+  toggleWhere: "toggle-where", // FilterBar.svelte – «Wo»: opens WhereSheet.svelte
+  toggleWhat: "toggle-what", // FilterBar.svelte – «Was»: opens WhatSheet.svelte
   views: "views", // App.svelte – the region of the tabs
   list: "list", // App.svelte – the list view
   status: "status", // Status.svelte
-  results: "results", // ResultsRow.svelte – the result count
+  results: "results", // ResultLine.svelte – «3 Shows · … · Zurücksetzen», while filtering
   planTitle: "plan-title", // PlanTab.svelte – the heading «Mein Plan» (focus after the last card went)
   undo: "undo", // UndoToast.svelte
-  tabbar: "tabbar", // TabBar.svelte – fixed at the bottom: the fold the panels end above
+  tabbar: "tabbar", // TabBar.svelte – fixed at the bottom
 };
 
 export const CLASS = {
-  resultsRow: "results-row", // ResultsRow.svelte
-  chip: "chip", // WherePanel / WhenPanel / GenreChips
+  resultLine: "result-line", // ResultLine.svelte
   show: "show", // Row.svelte – one row, with data-id = the show's id
   row: "row", // Row.svelte – the row's one button (opens the show sheet)
   planCard: "plan-card", // PlanTab.svelte – one card, with data-id = the show's id

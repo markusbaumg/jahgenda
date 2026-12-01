@@ -220,7 +220,9 @@ class Slogans(unittest.TestCase):
 class TypesJson(unittest.TestCase):
     """data/types.json (PLAN S5 §5.2): the event types of the optional show field `type`, in the shape of
     data/genres.json. Its slugs are the `art=` values of the filter hash (PLAN §6) and the order of the Was
-    sheet. (The check types.json ↔ src/lib/types.js ↔ i18n arrives with the Was sheet, S9.)"""
+    sheet (S9): they must equal TYPES in src/lib/types.js and the i18n keys type.<slug>, whose German labels
+    are the file's labels. The style families of data/genres.json are the `stil=` values and the i18n keys
+    family.<slug>."""
 
     TYPES = json.loads((ROOT / "data" / "types.json").read_text(encoding="utf-8"))
     GENRES = json.loads((ROOT / "data" / "genres.json").read_text(encoding="utf-8"))
@@ -250,6 +252,31 @@ class TypesJson(unittest.TestCase):
         families = [g.get("family") for g in self.GENRES["genres"]]
         self.assertEqual(sorted({f for f in families if f}), ["dub", "reggae", "ska"])
         self.assertEqual([g["slug"] for g in self.GENRES["genres"] if "family" not in g], ["festival"])
+
+    def test_types_js_and_i18n_agree(self):
+        # The page's own list (src/lib/types.js TYPES) and its words (type.<slug> in de / fr / en) follow
+        # the file; the German words are its labels.
+        types_js = (ROOT / "src" / "lib" / "types.js").read_text(encoding="utf-8")
+        m = re.search(r"export const TYPES = \[(.*?)\];", types_js, re.S)
+        self.assertIsNotNone(m, "TYPES not found in src/lib/types.js")
+        slugs = [t["slug"] for t in self.TYPES["types"]]
+        self.assertEqual(re.findall(r'"([a-z]+)"', m.group(1)), slugs, "types.js TYPES vs data/types.json")
+        families = sorted({g["family"] for g in self.GENRES["genres"] if g.get("family")})
+        for lang in ("de", "fr", "en"):
+            table = (ROOT / "src" / "i18n" / f"{lang}.js").read_text(encoding="utf-8")
+            keys = dict(re.findall(r'^\s*"((?:type|family)\.[a-z]+)": "([^"]*)"', table, re.M))
+            self.assertEqual(
+                sorted(k[5:] for k in keys if k.startswith("type.")), sorted(slugs), f"{lang}.js type.<slug>"
+            )
+            self.assertEqual(
+                sorted(k[7:] for k in keys if k.startswith("family.")), families, f"{lang}.js family.<slug>"
+            )
+            if lang == "de":
+                self.assertEqual(
+                    [keys[f"type.{t['slug']}"] for t in self.TYPES["types"]],
+                    [t["label"] for t in self.TYPES["types"]],
+                    "the German type words are the labels of data/types.json",
+                )
 
 
 class ReadmeLayout(unittest.TestCase):

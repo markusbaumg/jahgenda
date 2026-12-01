@@ -33,8 +33,8 @@
 }
 /* Only the list takes part in the cross-fade. The root is opted out: a root transition snapshots the whole
  * page and, pointer-events or not, every tap in those 200 ms lands on <html> (measured in Chromium) – the
- * next chip after a filter tap was lost. Named, only #list is swapped as an image; the bar, chips, pills and
- * panels stay live and tappable while the rows fade. */
+ * next chip after a filter tap was lost. Named, only #list is swapped as an image; the filter line and the
+ * result line stay live and tappable while the rows fade. */
 html {
   view-transition-name: none;
 }
@@ -67,9 +67,7 @@ html {
 /* Preferences (§5). Reduced motion: colour states stay, nothing moves (the duration tokens are 0 ms;
  * what has a fixed duration or loops is switched off here – one block for the whole sheet). */
 @media (prefers-reduced-motion: reduce) {
-  html,
-  .chips,
-  .genres {
+  html {
     scroll-behavior: auto;
   }
   .filters,
@@ -102,10 +100,6 @@ html {
 /* Forced colours (Windows high contrast): a pressed thing gets a solid border, icons follow the text colour
  * (the per-component rules do the chips, pills and the plan button); a planned row keeps its edge. */
 @media (forced-colors: active) {
-  .icon-btn[aria-pressed="true"],
-  .bar[aria-pressed="true"] {
-    border: 3px solid;
-  }
   svg {
     forced-color-adjust: auto;
     fill: currentColor;

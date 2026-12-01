@@ -1,7 +1,17 @@
-// Back button: closes an open panel or sheet – the show sheet too, also over the calendar – and never leaves
+// Back button: closes an open sheet – a filter sheet, the show sheet too, also over the calendar – and never leaves
 // the site with an overlay still open (the reflex on phones). The tabs add no entry (PLAN S7).
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList, tab, openInfo, showSheet, openShow } = require("./helpers");
+const {
+  useFixture,
+  openList,
+  tab,
+  openInfo,
+  showSheet,
+  openShow,
+  openFilter,
+  filterClosed,
+  pickWo,
+} = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
@@ -11,19 +21,23 @@ test.beforeEach(async ({ page }) => {
 
 const onSite = async (page) => expect(page).toHaveURL(/127\.0\.0\.1:\d+\//);
 
-test("Back closes the Wo panel instead of leaving the page", async ({ page }) => {
-  await page.click("#toggle-where");
-  await expect(page.locator("#where-panel")).toBeVisible();
+test("Back closes the Wo sheet instead of leaving the page; a choice in a sheet adds no entry", async ({
+  page,
+}) => {
+  await openFilter(page, "where");
   await page.goBack();
-  await expect(page.locator("#where-panel")).toBeHidden();
+  await expect(page.locator("dialog.sheet-where")).toBeHidden();
   await onSite(page);
   await expect(page.locator("#list .show").first()).toBeVisible();
-  // Closing with × pops the entry again: one Back now leaves (the entry count is back to the start).
-  await page.click("#toggle-when");
-  await expect(page.locator("#when-panel")).toBeVisible();
-  await page.locator("#when-panel .panel-close").click();
-  await expect(page.locator("#when-panel")).toBeHidden();
-  await page.waitForTimeout(200);
+  // A tap on a region closes the sheet and filters; the hash follows the filters on the entry below.
+  await pickWo(page, "bern");
+  await expect(page).toHaveURL(/#wo=bern$/);
+  await expect(page.locator("#list .show")).toHaveCount(2);
+  // Closing with ✕ pops the entry again: one Back now leaves (the entry count is back to the start).
+  const when = await openFilter(page, "when");
+  await when.locator(".sheet-close").click();
+  await filterClosed(page, "when");
+  await expect(page).toHaveURL(/#wo=bern$/);
   await page.goBack();
   await expect(page).toHaveURL("about:blank");
 });

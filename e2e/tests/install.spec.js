@@ -4,7 +4,7 @@
 // it any time; never in the installed app, never on its own on a desktop. Tagged @phone: it also runs on «Android 360» and
 // «iPhone WebKit». The user agent is set per block, so every block means the same on every project.
 const { test, expect } = require("@playwright/test");
-const { useFixture, openList, tab, openInfo, openShow } = require("./helpers");
+const { useFixture, openList, tab, openInfo, openShow, openFilter } = require("./helpers");
 
 const UA = {
   ios18:
@@ -233,9 +233,9 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
   });
 });
 
-// Back closes the sheet and stays on the page – also when the tap that opened it closed a Wo / Wann panel
-// on its way (the panel's entry goes first, then the sheet pushes its own), over the Info sheet (the
-// sheets stack: Back closes only the top one) and on Mein Plan (a tab: no entry of its own).
+// Back closes the sheet and stays on the page – also right after a Wo choice closed its sheet (that sheet's
+// back() goes first, then the install sheet pushes its own), over the Info sheet (the sheets stack: Back
+// closes only the top one) and on Mein Plan (a tab: no entry of its own).
 test.describe("Back", { tag: "@phone" }, () => {
   test.use({ userAgent: UA.ios18 });
   test.beforeEach(async ({ page }) => {
@@ -245,29 +245,32 @@ test.describe("Back", { tag: "@phone" }, () => {
   });
   const onSite = (page) => expect(page).toHaveURL(/127\.0\.0\.1:\d+\//);
   const entry = (page) => page.evaluate(() => (history.state && history.state.overlay) || "");
-  // The sheet's own entry is written once the opening tap (and a panel's back()) is over.
+  // The sheet's own entry is written once the opening tap (and a closing sheet's back()) is over.
   const sheetEntry = (page) => expect.poll(() => entry(page)).toMatch(/^sheet:/);
 
-  test("with Wo open, the «App» pill: the panel closes, Back closes the sheet", async ({ page }) => {
-    await page.click("#toggle-where");
-    await expect(page.locator("#where-panel")).toBeVisible();
+  test("a Wo choice, then at once the «App» pill: Back closes the install sheet", async ({ page }) => {
+    const where = await openFilter(page, "where");
+    // The tap closes the Wo sheet (its back() is on its way) and the pill is tapped straight after.
+    await where.locator('[data-wo="bern"]').click();
     await pill(page).click();
     await expect(sheet(page)).toBeVisible();
-    await expect(page.locator("#where-panel")).toBeHidden();
+    await expect(where).toBeHidden();
     await sheetEntry(page);
+    await expect(page).toHaveURL(/#wo=bern$/);
     await page.goBack();
     await expect(sheet(page)).toBeHidden();
     await onSite(page);
     await expect(page.locator("#list .show").first()).toBeVisible();
+    await expect(page).toHaveURL(/#wo=bern$/);
     await page.goBack(); // nothing left behind: the next Back leaves
     await expect(page).toHaveURL("about:blank");
   });
 
-  test("with Wann open, Info and its «So geht's»: Back closes one sheet at a time", async ({ page }) => {
-    await page.click("#toggle-when");
-    await expect(page.locator("#when-panel")).toBeVisible();
+  test("Wann, then Info and its «So geht's»: Back closes one sheet at a time", async ({ page }) => {
+    await openFilter(page, "when");
+    await page.goBack();
+    await expect(page.locator("dialog.sheet-when")).toBeHidden();
     const info = await openInfo(page);
-    await expect(page.locator("#when-panel")).toBeHidden();
     await sheetEntry(page);
     const infoEntry = await entry(page);
     await info.getByRole("button", { name: "So geht's" }).click();

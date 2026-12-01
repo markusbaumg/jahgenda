@@ -523,10 +523,12 @@ test("the tab bar steps aside while the search field has the focus on a touch sc
   page,
   hasTouch,
 }) => {
-  await page.locator("#q").focus();
+  await page.locator("#search-open").click(); // «Suche»: the field opens with the focus in it
+  await expect(page.locator("#q")).toBeFocused();
   if (hasTouch) await expect(page.locator("#tabbar")).toBeHidden();
   else await expect(page.locator("#tabbar")).toBeVisible();
-  await page.locator("#q").blur();
+  await page.keyboard.press("Enter"); // Enter closes the keyboard
+  await expect(page.locator("#q")).toBeHidden();
   await expect(page.locator("#tabbar")).toBeVisible();
 });
 
