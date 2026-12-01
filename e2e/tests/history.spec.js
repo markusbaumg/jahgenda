@@ -230,7 +230,7 @@ test("Back after «Auf der Karte zeigen» from Kalender or Mein Plan comes back 
   await page.goBack();
   await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
   await expect(sheet).toHaveAccessibleName("Roots Night");
-  await expect(page).toHaveURL(/#view=calendar$/);
+  await expect(page).toHaveURL(/#art=concert,festival&view=calendar$/);
   await overlayEntry(page);
   await page.goBack();
   await expect(sheet).toBeHidden();
@@ -269,7 +269,7 @@ test("Back after «Bestimmter Tag?» brings the Wann sheet back over the list; �
     await expect(when).toBeHidden();
     await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
     await expect(page.locator("#calendar .cal-grid")).toBeVisible();
-    await expect(page).toHaveURL(/#view=calendar$/);
+    await expect(page).toHaveURL(/#art=concert,festival&view=calendar$/);
     const back = page.getByRole("button", { name: "Zurück", exact: true });
     await expect(back).toBeVisible();
     if (how === "Back") await page.goBack();
