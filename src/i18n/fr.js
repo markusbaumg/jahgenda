@@ -263,6 +263,10 @@ export default {
   "info.reloadTitle": "Chercher une nouvelle version et recharger",
   "info.reloading": "Chargement …",
   "end.all": { one: "C'est tout : {n} concert.", other: "C'est tout : {n} concerts." },
+  "end.selection": {
+    one: "C'est tout pour cette sélection : {n} concert.",
+    other: "C'est tout pour cette sélection : {n} concerts.",
+  },
   "end.info": "À propos · Contact",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "À propos de Jahgenda",

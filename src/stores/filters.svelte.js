@@ -27,13 +27,14 @@ import {
   defaultWoWas,
   memoryOf,
   readMemory,
+  keptStil,
   DEFAULT_ART,
   WANN_KINDS,
 } from "../lib/state-hash.js";
 import { TYPES } from "../lib/types.js";
 import { monthFmt, monthNameFmt, weekdayDate, rangeDate, sameDay } from "../lib/dates.js";
 import { regionLabel } from "../lib/regions.js";
-import { t } from "../i18n/core.js";
+import { t, has } from "../i18n/core.js";
 import { quietScroll } from "../lib/scroll.js";
 import { ID, CLASS, byId as el } from "../lib/dom.js";
 import { nav } from "./history.js";
@@ -99,9 +100,12 @@ export function artWords(art, compact = false) {
     });
   return art.map((x) => typeWord(x, compact)).join(" · ");
 }
-/** «Konzert · Festival · Ska»: the Was choice in words (`compact`: the set control's). */
+/** «Konzert · Festival · Ska»: the Was choice in words (`compact`: the set control's). A style without a
+ * word – kept unchecked while the shows load (keptStil) – is not named. */
 export const wasWords = (art, stil, compact = false) =>
-  [artWords(art, compact), stil ? t(`family.${stil}`) : ""].filter(Boolean).join(" · ");
+  [artWords(art, compact), stil && has(`family.${stil}`) ? t(`family.${stil}`) : ""]
+    .filter(Boolean)
+    .join(" · ");
 /** «Soundsystem & DJ, Party»: the types an offer names. */
 export const typeList = (types) => types.map((x) => t(`type.${x}`)).join(", ");
 
@@ -168,6 +172,10 @@ function createFilterUi() {
   });
 
   // --- The hash and the memory ----------------------------------------------------------------------
+  // The style families: data/genres.json's once the data is in; until then not known (null) – a remembered
+  // or linked style is kept as it is (keptStil), so the line names it from the first paint and a Wo or Was
+  // change made while the shows load does not drop it from the memory; readHashOnce checks it.
+  const families = () => (agenda.loadState === "ready" ? agenda.families : null);
   // The filters always name the Art (art=concert,festival, art=all), so the hash is never empty once the
   // data is in.
   const filterParams = () => encodeFilters({ q: f.q, wann: f.wann, wo: f.wo, art: f.art, stil: f.stil });
@@ -196,7 +204,7 @@ function createFilterUi() {
   // The remembered Wo and Was, else the defaults (nothing remembered, or junk in storage).
   function remembered() {
     const s = jah();
-    const m = s ? readMemory(s.get(memoryKey(), null), { families: agenda.families }) : null;
+    const m = s ? readMemory(s.get(memoryKey(), null), { families: families() }) : null;
     home = m || defaultWoWas();
     return home;
   }
@@ -211,7 +219,7 @@ function createFilterUi() {
   // else the defaults.
   function startState() {
     const h = decodeFilters(location.hash, {
-      families: agenda.families,
+      families: families(),
       genreFamily: agenda.genreFamily,
       today: agenda.today,
     });
@@ -220,15 +228,16 @@ function createFilterUi() {
   }
   const readFilterHash = () => assign(startState());
   // Once, when the data is first in: a reloaded or bookmarked filtered view, an old link rewritten, the
-  // remembered Wo and Was (a style is known only now, with data/genres.json). If the visitor already changed
-  // a filter while the shows were loading (typed a search), that stays; only a style the start state names
-  // comes in now, unless the visitor chose one.
+  // remembered Wo and Was (a style is checked only now, against data/genres.json). If the visitor already
+  // changed a filter while the shows were loading (typed a search, picked a Wo or an Art), that stays; the
+  // style kept meanwhile is checked, and a style the start state names comes in if there is none (the Stil
+  // chips wait for the data, so the visitor cannot have chosen one).
   function readHashOnce() {
     if (hashRead) return;
     hashRead = true;
     if (!touchedEarly) return readFilterHash();
     const start = startState();
-    if (!f.stil && start.stil) f.stil = start.stil;
+    f.stil = keptStil(f.stil, agenda.families) || start.stil;
   }
   // Already before the data: the line shows the filters the page starts with from the first paint (no «Was»
   // turning into «Konzert · Festival» a moment later).

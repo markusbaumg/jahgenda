@@ -123,6 +123,14 @@ function legacyWann(wann, today) {
   return "";
 }
 
+// A style family: one of `families` (data/genres.json), else "" (all styles). While the families are not
+// known yet (null: genres.json comes with the shows) a slug-shaped style is kept as it is, so a remembered
+// or linked style is on the line from the first paint and a Wo or Was change made meanwhile keeps it; the
+// filter store checks it again once the data is in.
+const SLUG = /^[a-z]+(-[a-z]+)*$/;
+export const keptStil = (stil, families) =>
+  typeof stil === "string" && (families ? families.includes(stil) : SLUG.test(stil)) ? stil : "";
+
 /**
  * A state hash read back; anything unknown is dropped (a typed or old link never breaks the page). Old
  * links of PLAN §6 come back in the new shape: a hash without art= is every type (art: []), a single
@@ -130,8 +138,9 @@ function legacyWann(wann, today) {
  * a list link, nothing) or names no filter at all (#view=map, #r=25) – the page then shows the remembered
  * filters, else the defaults.
  * @param {string} hash location.hash, with or without "#"
- * @param {{families?: string[], genreFamily?: Record<string, string>, today?: Date}} known the style
- *   families and each genre's family (data/genres.json), and the day the page is on
+ * @param {{families?: string[] | null, genreFamily?: Record<string, string>, today?: Date}} known the style
+ *   families and each genre's family (data/genres.json), and the day the page is on; families null: not
+ *   known yet (the shows are loading) – a stil= is kept as it is (keptStil), to be checked once they are
  * @returns {null | {q: string, wann: string, wo: string, art: string[], stil: string}}
  */
 export function decodeFilters(hash, { families = [], genreFamily = {}, today = todayStart() } = {}) {
@@ -157,7 +166,7 @@ export function decodeFilters(hash, { families = [], genreFamily = {}, today = t
     wann: legacyWann(p.get("wann") || "", today),
     wo: region,
     art,
-    stil: families.includes(stil) ? stil : "",
+    stil: keptStil(stil, families),
   };
 }
 
@@ -179,7 +188,8 @@ export const memoryOf = (s) => ({
  * nothing remembered (null – the page takes the defaults), an unknown region or style is «all», and an Art
  * that is not a list, or names no known type at all, is the default Konzert + Festival.
  * @param {unknown} value what jahStore.get returned
- * @param {{families?: string[]}} known the style families of data/genres.json
+ * @param {{families?: string[] | null}} known the style families of data/genres.json (null: not known yet,
+ *   the style is kept as it is – keptStil)
  * @returns {null | {wo: string, art: string[], stil: string}}
  */
 export function readMemory(value, { families = [] } = {}) {
@@ -189,6 +199,6 @@ export function readMemory(value, { families = [] } = {}) {
   return {
     wo: REGION_SLUGS.includes(wo) ? wo : "",
     art: !Array.isArray(art) || (art.length && !known.length) ? [...DEFAULT_ART] : normalizeArt(known),
-    stil: typeof stil === "string" && families.includes(stil) ? stil : "",
+    stil: keptStil(stil, families),
   };
 }

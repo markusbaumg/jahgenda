@@ -234,6 +234,11 @@ export default {
   "info.reloadTitle": "Nach einer neuen Version schauen und neu laden",
   "info.reloading": "Lädt …",
   "end.all": { one: "Das ist die einzige Show.", other: "Das sind alle {n} Shows." },
+  // The same while the Art leaves shows out («25 weitere Shows: … · Zeigen» follows).
+  "end.selection": {
+    one: "Das ist die einzige Show dieser Auswahl.",
+    other: "Das sind alle {n} Shows dieser Auswahl.",
+  },
   "end.info": "Über Jahgenda · Kontakt",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "Über Jahgenda",

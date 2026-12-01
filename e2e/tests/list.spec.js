@@ -164,13 +164,15 @@ for (const width of [390, 360]) {
   });
 }
 
-// The list end (PLAN §3.1 A, S7): «Das sind alle 5 Shows.», what the Art leaves out (filter-memory.spec.js),
-// one link to the Info sheet, the stamp.
+// The list end (PLAN §3.1 A, S7): «Das sind alle 5 Shows.» – «… dieser Auswahl.» while the Art leaves shows
+// out –, what the Art leaves out (filter-memory.spec.js), one link to the Info sheet, the stamp.
 test("the list end counts the shows and opens Info; Kontakt is a real mailto: link", async ({ page }) => {
   await useFixture(page);
   await openList(page);
   const end = page.locator("#foot");
-  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.byDefault} Shows.`);
+  await expect(end.locator(".end-all")).toHaveText(
+    `Das sind alle ${FIXTURE.byDefault} Shows dieser Auswahl.`,
+  );
   await expect(end.locator("[data-hidden-types]")).toHaveText("1 weitere Show: Soundsystem & DJ · Zeigen");
   // A filter: the count is the shown list's.
   await pickWas(page, { stil: "ska" });
@@ -180,7 +182,13 @@ test("the list end counts the shows and opens Info; Kontakt is a real mailto: li
   await search(page, "Ska Fiesta");
   await expect(end.locator(".end-all")).toHaveText("Das ist die einzige Show.");
   await page.getByRole("button", { name: "Suche löschen" }).click();
-  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.byDefault} Shows.`);
+  await expect(end.locator(".end-all")).toHaveText(
+    `Das sind alle ${FIXTURE.byDefault} Shows dieser Auswahl.`,
+  );
+  // Every type: nothing left out, all of them.
+  await pickWas(page, { art: "" });
+  await expect(end.locator(".end-all")).toHaveText(`Das sind alle ${FIXTURE.upcoming} Shows.`);
+  await expect(end.locator("[data-hidden-types]")).toHaveCount(0);
   const link = end.getByRole("button", { name: "Über Jahgenda · Kontakt" });
   await link.scrollIntoViewIfNeeded();
   await link.click();

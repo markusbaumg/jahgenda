@@ -22,6 +22,7 @@ const {
   results,
   resultLine,
   openFilter,
+  filterClosed,
   pickWann,
   pickWo,
   pickWas,
@@ -210,6 +211,39 @@ test("a search typed while the shows load stays, and the remembered Wo and Was c
   await expect(page.locator("#search-open")).toHaveAccessibleName("Suche: «roots»");
   await expect(what(page).locator(".fl-val")).toHaveText("Konzert · Festival · Reggae");
   await expect(page).toHaveURL(/#q=roots&wo=bern&art=concert,festival&stil=reggae$/);
+});
+
+// The Wo sheet and the Art chips already work while the shows load, before data/genres.json says which
+// styles there are: a change made then is remembered with the remembered style, not without it, and the
+// line names that style from the first paint.
+test("a Wo or Art change while the shows load keeps the remembered style", async ({ page }) => {
+  await useFixture(page);
+  await rememberFilters(page, { v: 1, wo: "bern", art: [], stil: "dub" });
+  let release;
+  const gate = new Promise((r) => (release = r));
+  await page.route("**/data/shows.json", async (route) => {
+    await gate;
+    await route.fallback();
+  });
+  await page.goto("/");
+  await expect(page.locator("#status .skeleton")).toBeVisible();
+  await expect(what(page)).toHaveAccessibleName("Was: Dub");
+  await pickWo(page, "zuerich");
+  expect(await remembered(page)).toEqual({ v: 1, wo: "zuerich", art: [], stil: "dub" });
+  const sheet = await openFilter(page, "what");
+  const chip = sheet.locator('[data-was="art"][data-value="soundsystem"]');
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await sheet.locator(".was-show").click();
+  await filterClosed(page, "what");
+  expect(await remembered(page)).toEqual({ v: 1, wo: "zuerich", art: ["soundsystem"], stil: "dub" });
+  await expect(page.locator("#status .skeleton")).toBeVisible(); // all of it while the shows were loading
+  release();
+  await expect(rows(page)).toHaveCount(1);
+  await expect(rows(page).first()).toContainText("Dub Station");
+  await expect(what(page)).toHaveAccessibleName("Was: Soundsystem & DJ · Dub");
+  await expect(page).toHaveURL(hashIs("#wo=zuerich&art=soundsystem&stil=dub"));
+  expect(await remembered(page)).toEqual({ v: 1, wo: "zuerich", art: ["soundsystem"], stil: "dub" });
 });
 
 test("Zurücksetzen: the defaults, Suche and Wann cleared, the memory gone", async ({ page }) => {

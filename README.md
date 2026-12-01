@@ -190,7 +190,10 @@ short value that ellipsizes («Wochenende», «Bern & …») and is named «Wann
   its title), several at once («mehrere möglich»: a type chip goes in or out, «Alle» is every type, and so are
   none or all four), and Stil: Reggae · Dub · Ska (the families of `data/genres.json`), one at a time. A chip
   applies at once; the gold «81 Shows anzeigen» closes the sheet. The control names the set: «Konzert ·
-  Festival», «Ohne Party» for three of four, «Konzert · Ska» with a style.
+  Festival», «Ohne Party» for three of four, «Konzert · Ska» with a style. It ellipsizes where the line is
+  short: at 100 % text «Konzert · Festival» fits from 390 px in German, 412 px in French and 430 px in
+  English, so many phones show «Konzert · Fes…» («Concert · F…», at 320 px in English just «C…»); the
+  result line under it always names the set in full.
 - **Suche** — word starts over title, venue, town, canton, region and acts; a style word must be whole
   («ska» finds the ska shows, not «Skarra Mucci»); dots, «St.» / «Sankt», accents and the spoken short
   names fold (O.B.F = obf, Züri = Zürich); regions in DE / FR / EN («romandy», «Tessin»).
@@ -198,12 +201,15 @@ short value that ellipsizes («Wochenende», «Bern & …») and is named «Wann
 **What a page starts with** (owner, 2026-12-01). A first visit shows **Konzert + Festival**: Soundsystem &
 DJ and Party are left out, and said so – the Was control reads «Konzert · Festival», the result line «86 Shows
 · Konzert · Festival», and where the list ends (and in the empty state) one quiet line offers the rest: «25
-weitere Shows: Soundsystem & DJ, Party · Zeigen» («Zeigen» = «Alle» in Art, the focus on «Was»). **Wo and
+weitere Shows: Soundsystem & DJ, Party · Zeigen» («Zeigen» = «Alle» in Art, the focus on «Was»); the count
+above it then reads «Das sind alle 86 Shows dieser Auswahl.», not «Das sind alle 86 Shows.». **Wo and
 Was are remembered** in jahStore `filters` (`{ v: 1, wo, art: [...], stil }`, `public/store.js`), written only
 when the visitor changes Wo or Was; **Suche, Wann and the tab are not** (a «Heute» of last week is wrong
 today; the app opens on Liste). A filter link shows exactly what it names and never writes the memory; an
 address with no filter in it – the plain one, the installed app's start, a show link, `#view=map` – takes the
-memory, else the defaults. Junk or another version in storage reads as nothing remembered.
+memory, else the defaults. Junk or another version in storage reads as nothing remembered. A remembered or
+linked style is checked against `data/genres.json` once the data is in; until then it is kept as it is, so
+the line names it from the first paint and a Wo or Art change made while the shows load keeps it.
 
 While a filter is set – the default Art counts – one line under it reads «3 Shows · Fr 4.–So 6. Dez. · Bern &
 Solothurn · Konzert · Festival · Zurücksetzen»; «Zurücksetzen» (not there at the defaults) goes back to the

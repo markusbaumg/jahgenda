@@ -253,6 +253,10 @@ export default {
   "info.reloadTitle": "Check for a new version and reload",
   "info.reloading": "Loading …",
   "end.all": { one: "That's the only show.", other: "That's all {n} shows." },
+  "end.selection": {
+    one: "That's the only show in this selection.",
+    other: "That's all {n} shows in this selection.",
+  },
   "end.info": "About · Contact",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "About Jahgenda",

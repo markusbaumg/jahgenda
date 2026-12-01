@@ -21,6 +21,7 @@ import {
   defaultWoWas,
   memoryOf,
   readMemory,
+  keptStil,
   MEMORY_VERSION,
 } from "../src/lib/state-hash.js";
 import { TYPES } from "../src/lib/types.js";
@@ -253,4 +254,25 @@ test("readMemory: junk is nothing remembered (null → the defaults), unknown pa
   assert.deepEqual(readMemory({ v: 1, art: [] }, KNOWN).art, []);
   // Without data/genres.json (optional for the page) no style is known.
   assert.equal(readMemory({ v: 1, stil: "ska" }).stil, "");
+});
+
+// While the shows load the style families are not known yet (genres.json comes with them): a remembered or
+// linked style is kept as it is, so a Wo or Was change made meanwhile writes it back instead of "" (the
+// filter store checks it once the data is in).
+test("families not known yet (null): a slug-shaped style is kept, anything else is still dropped", () => {
+  assert.equal(readMemory({ v: 1, wo: "bern", art: [], stil: "dub" }, { families: null }).stil, "dub");
+  for (const junk of [7, "", "Dub", "<b>", "dub ", "__proto__", "-dub"])
+    assert.equal(readMemory({ v: 1, stil: junk }, { families: null }).stil, "", JSON.stringify(junk));
+  assert.equal(keptStil("ska", null), "ska");
+  assert.equal(keptStil("ska", []), "");
+  assert.equal(keptStil("ska", ["reggae", "ska"]), "ska");
+  assert.equal(keptStil("techno", ["reggae", "ska"]), "");
+  assert.equal(decodeFilters("#wo=bern&stil=dub", { families: null }).stil, "dub");
+  assert.equal(decodeFilters("#stil=%3Cb%3E", { families: null }).stil, "");
+  // The old genre chip needs data/genres.json either way.
+  assert.equal(decodeFilters("#g=roots", { families: null }).stil, "");
+  // A memory written back during loading (memoryOf) round-trips the kept style.
+  const loading = readMemory({ v: 1, wo: "bern", art: [], stil: "dub" }, { families: null });
+  const m = memoryOf({ ...loading, wo: "zuerich" }); // Wo → Zürich picked while the shows load
+  assert.deepEqual(readMemory(m, KNOWN), { wo: "zuerich", art: [], stil: "dub" });
 });
