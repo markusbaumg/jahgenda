@@ -24,10 +24,10 @@ const TODAY = new Date(ty, tm - 1, td); // local midnight, like the page's own t
 const NOW = new Date(ty, tm - 1, td, 12);
 // Calendar days, not 24-hour steps: a step across the switch to winter time stays on its day.
 const plusDays = (n) => new Date(TODAY.getFullYear(), TODAY.getMonth(), TODAY.getDate() + n);
-// A day in next month, so the histogram always has a second month with a bar.
+// A day in next month, so the Wann sheet always has a second month chip.
 const nextMonth = (day) => new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, day);
-// The month key the page uses for its histogram bars ("YYYY-M", no padding).
-const monthKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}`;
+// A month as the filter hash writes it (wann=YYYY-MM).
+const monthKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
 
 // Set the page's clock (Date, timers) to NOW before the first page load; time then runs on as usual.
 // Once per page: the clock lives in the browser context and survives reloads and navigations.
@@ -67,6 +67,8 @@ function show(date, title, venue, genres, time = "20:30") {
 }
 
 // 6 upcoming shows (ZH 3, BE 2, LU 1; exactly one today; two in next month) + 1 past show (AG).
+// Types (src/lib/types.js): «Dub Station» is a soundsystem (its genre), the rest concerts. Styles: Reggae 3
+// (Roots Night, Rocksteady Social, Next Month Reggae), Dub 1, Ska 3 (rocksteady is Ska).
 function fixtureShows() {
   return [
     show(plusDays(-5), "Vergangene Show", "KIFF", ["dancehall"]),
@@ -80,8 +82,12 @@ function fixtureShows() {
 }
 const FIXTURE = {
   upcoming: 6,
-  perCanton: { ZH: 3, BE: 2, LU: 1 },
-  ska: 2,
+  // The Wo sheet's regions (PLAN §5.3): Zürich, Bern & Solothurn, Zentralschweiz; the rest have none.
+  perRegion: { zuerich: 3, bern: 2, basel: 0, zentral: 1, ost: 0, romandie: 0, tessin: 0 },
+  perType: { concert: 5, soundsystem: 1, party: 0, festival: 0 },
+  perStyle: { reggae: 3, dub: 1, ska: 3 },
+  ska: 3,
+  // The month of «Next Month Reggae» as the hash writes it (wann=YYYY-MM).
   nextMonthKey: monthKey(nextMonth(9)),
 };
 
@@ -145,28 +151,62 @@ function watchErrors(page, origin) {
   return errors;
 }
 
-// The results line («6 Shows · …», «2 Shows für diese Auswahl …»): the live region screen readers hear
-// after every filter change (the footer's copy of it went in plan S2).
+// The hidden status of the filter line (#results-live, role=status, A10): «2 Shows · Dieses Wochenende ·
+// Bern & Solothurn» after each change, «6 Shows, Filter zurückgesetzt» after a reset.
 const results = (page) => page.locator("#results-live");
+// The visible result line under the filter line, only while a filter is set: «2 Shows · … · Zurücksetzen».
+const resultLine = (page) => page.locator("#results");
 
-// The count on a chip («Ska 2») carries its unit as screen-reader text (", 2 Shows"), so the
-// accessible name still contains the visible words. Matches the whole <small>.
-const chipCount = (n) => new RegExp(`^, ${n} Show${n === 1 ? "" : "s"}$`);
-// The active-filter pill of one dimension (q, genre, format, canton, month, range) on the results row.
-const pill = (page, kind, value) =>
-  page.locator(`#results .fpill[data-remove="${kind}"]${value ? `[data-value="${value}"]` : ""}`);
-
-// A chip in the genre row. The row scrolls sideways with scroll-behavior: smooth and scroll-snap, and
-// Playwright's own scroll-into-view races that animation: on CI's wider fonts the click landed between
-// two chips while the row was still moving (a11y.spec, 2026-10-13). A chip left half-visible at the
-// row's edge fails too: mousedown focuses it, the focus scroll moves the row, mouseup lands elsewhere
-// and no click fires – the chip ends up focused but not pressed (CI, iPhone 13). So: scroll the chip to
-// the centre instantly, let the snap settle for two frames, then click like a user.
-async function clickChip(page, selector) {
-  const chip = page.locator(selector);
-  await chip.evaluate((el) => el.scrollIntoView({ inline: "center", block: "nearest", behavior: "instant" }));
-  await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
-  await chip.click();
+// The filter line (PLAN §3.1, S9): «Suche · Wann · Wo · Was». Wann, Wo and Was open a sheet each
+// (dialog.sheet-when / -where / -what on the one Sheet.svelte); resolves with the sheet once it is open and
+// its Back entry is written.
+async function openFilter(page, which) {
+  await page.locator(`#toggle-${which}`).click();
+  const sheet = page.locator(`dialog.sheet-${which}`);
+  await expect(sheet).toBeVisible();
+  await expect
+    .poll(() => page.evaluate(() => (history.state && history.state.overlay) || ""))
+    .toMatch(/^sheet:/);
+  // Where it rests: the slide-up is over (a measurement mid-way reads a box still moving).
+  await sheet.evaluate((d) =>
+    Promise.all(d.getAnimations({ subtree: true }).map((a) => a.finished.catch(() => {}))),
+  );
+  return sheet;
+}
+// Wait until a filter sheet is gone and its Back entry with it (the choice is then on the entry below).
+async function filterClosed(page, which) {
+  await expect(page.locator(`dialog.sheet-${which}`)).toBeHidden();
+  await expect.poll(() => page.evaluate(() => (history.state && history.state.overlay) || "")).toBe("");
+}
+// Wann and Wo: one tap chooses and closes the sheet. `value` is the hash's value ("" = Alle / Ganze Schweiz).
+async function pickWann(page, value) {
+  const sheet = await openFilter(page, "when");
+  await sheet.locator(`[data-wann="${value}"]`).click();
+  await filterClosed(page, "when");
+}
+async function pickWo(page, value) {
+  const sheet = await openFilter(page, "where");
+  await sheet.locator(`[data-wo="${value}"]`).click();
+  await filterClosed(page, "where");
+}
+// Was: a chip applies at once; the gold «N Shows anzeigen» closes the sheet. { art, stil }, "" = Alle.
+async function pickWas(page, choice) {
+  const sheet = await openFilter(page, "what");
+  for (const [key, value] of Object.entries(choice)) {
+    const chip = sheet.locator(`[data-was="${key}"][data-value="${value}"]`);
+    await chip.click();
+    await expect(chip).toHaveAttribute("aria-pressed", "true");
+  }
+  await sheet.locator(".was-show").click();
+  await filterClosed(page, "what");
+}
+// «Suche»: the line becomes the field; Enter puts the search in and closes the keyboard (the field goes).
+async function search(page, text) {
+  await page.locator("#search-open").click();
+  await expect(page.locator("#q")).toBeFocused();
+  await page.locator("#q").fill(text);
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#q")).toBeHidden();
 }
 
 // The tab bar (PLAN S7): Liste · Karte · Kalender · Mein Plan, fixed at the bottom. A tab is a button with
@@ -246,9 +286,13 @@ module.exports = {
   openList,
   watchErrors,
   results,
-  chipCount,
-  pill,
-  clickChip,
+  resultLine,
+  openFilter,
+  filterClosed,
+  pickWann,
+  pickWo,
+  pickWas,
+  search,
   tab,
   openInfo,
   showSheet,
@@ -257,4 +301,6 @@ module.exports = {
   axe,
   show,
   fixtureShows,
+  monthKey,
+  nextMonth,
 };

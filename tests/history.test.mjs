@@ -114,7 +114,7 @@ test("Back while closing from history never pops twice", () => {
     close: () => {
       open = false;
       assert.equal(nav.fromHistory, true);
-      nav.popOverlay(); // what setPanel(null) does – must be a no-op here
+      nav.popOverlay(); // what a close by ✕ does – must be a no-op here
     },
   });
   nav.pushOverlay("where");
@@ -266,4 +266,30 @@ test("a held-back push is dropped when its sheet closes before the back() lands"
   win.land();
   assert.equal(win.index, 0);
   assert.equal(win.entries.length, 2); // the panel's entry, now forward – nothing new pushed
+});
+
+test("whenSettled waits for our own back() to land, and runs at once when none is on its way", () => {
+  const win = fakeWindow({ asyncBack: true });
+  let view = "list";
+  const nav = createNav(win);
+  nav.setView(() => view);
+  nav.start();
+  const ran = [];
+  nav.whenSettled(() => ran.push("now"));
+  assert.deepEqual(ran, ["now"]);
+  // «Bestimmter Tag?» in the Wann sheet (S9): the sheet closes (its entry goes back), then the tab switch
+  // must rewrite the entry under it – not the sheet's own, which the back() is still leaving.
+  nav.pushOverlay("sheet:when", { stack: true });
+  nav.popOverlay("sheet:when");
+  nav.whenSettled(() => {
+    view = "calendar";
+    nav.replaceView("#view=calendar");
+    ran.push("tab");
+  });
+  assert.deepEqual(ran, ["now"]); // still on the sheet's entry
+  win.land();
+  assert.deepEqual(ran, ["now", "tab"]);
+  assert.equal(win.index, 0);
+  assert.deepEqual(win.history.state, { jah: 1, view: "calendar" });
+  assert.equal(win.entries[0].url, "#view=calendar");
 });

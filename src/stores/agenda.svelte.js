@@ -1,22 +1,24 @@
 /* The agenda store (Svelte 5 runes): the shows from data/shows.json with their derived fields, the
- * genre labels, the filters and the visible list. Ported from the IIFE state in app.js (init(),
- * matchesFilters, isVisible). Everything the components render comes from here; the data files stay
- * the scraper's contract (CLAUDE.md), nothing is invented in the browser. */
+ * genre labels and style families, the filters and the visible list. Everything the components render
+ * comes from here; the data files stay the scraper's contract (CLAUDE.md), nothing is invented in the
+ * browser.
+ *
+ * The filters (story S9, PLAN §6): q (search), wann (src/lib/state-hash.js wannRange), wo (a region of
+ * src/lib/regions.js), art (a type of src/lib/types.js) and stil (a style family of data/genres.json).
+ * What they test is precomputed per show at load: _type, _region, _families and the search words _words.
+ * Past shows never show (a running festival is not past). */
 import { parseDay, shortId, venueKey } from "../lib/index.js";
-import { fold, searchText, matchesSearch } from "../lib/search.js";
+import { searchWords, styleWords, parseQuery, matchesSearch } from "../lib/search.js";
 import { todayStart, setTimeFlags, monthStart, addDays } from "../lib/dates.js";
-import { t } from "../i18n/core.js";
+import { wannRange, isoMonth } from "../lib/state-hash.js";
+import { typeOf } from "../lib/types.js";
+import { regionOf } from "../lib/regions.js";
 import { DATA, fetchJson, tryJson } from "../lib/load.js";
 import { stampOf } from "../lib/stamp.js";
 
 // A tab or the installed app that comes back after this long fetches the shows again (App.svelte).
 export const RELOAD_AFTER = 3600e3;
 
-export const FORMAT_LABEL = {
-  get festival() {
-    return t("format.festival");
-  },
-};
 export const isFestival = (s) => Boolean(s._end);
 
 // A range entry (festival-spec.md): end_date after date, else it is a normal show.
@@ -27,8 +29,10 @@ function createAgenda() {
   let shows = $state.raw([]);
   let loadState = $state("loading"); // "loading" | "ready" | "error"
   let loadError = $state(null);
-  let genreOrder = $state.raw([]); // slugs in display order (from data/genres.json)
-  let genreLabel = $state.raw({}); // slug → label
+  let genreLabel = $state.raw({}); // slug → label (data/genres.json)
+  let genreFamily = $state.raw({}); // slug → style family (data/genres.json `family`)
+  let families = $state.raw([]); // the style families in the file's order: reggae, dub, ska
+  let styles = new Set(); // the words of the genre slugs and labels: whole words in the search
   let venueSites = $state.raw({}); // normalised venue name → website/programme URL
   let dataUpdated = $state(0); // Date.parse of data.updated
   let dataSource = $state("");
@@ -42,71 +46,56 @@ function createAgenda() {
   }
   let today = $state.raw(todayStart());
 
-  // Filters: one object, so a later story can bind the toolbar to it and sync it with the hash.
-  const filters = $state({
-    q: "",
-    cantons: new Set(),
-    genre: "",
-    format: "", // "" or "festival"
-    months: new Set(), // "YYYY-M" keys of the Wann panel
-    range: null, // [from, to] of a quick pick
-    showPast: false,
-  });
+  // The filters (PLAN §6): "" = not set.
+  const filters = $state({ q: "", wann: "", wo: "", art: "", stil: "" });
 
   // HEUTE / MORGEN pills only while the data is fresher than 48 h: stale data must not claim a day.
   const isFresh = () => dataUpdated > 0 && Date.now() - dataUpdated < 48 * 3600 * 1000;
 
-  const monthKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}`;
-  // A festival counts for every month and every quick range it touches.
+  // A festival counts for every range it touches. `o` replaces single filters for what-if counts.
   const inRange = (s, o = {}) => {
-    const ms = "months" in o ? o.months : filters.months;
-    const end = s._end || s._day;
-    if (ms.size) {
-      for (let m = monthStart(s._day); m <= end; m = monthStart(addDays(m, 32)))
-        if (ms.has(monthKey(m))) return true;
-      return false;
-    }
-    const [from, to] = "range" in o ? o.range || [] : filters.range || [];
-    return !(from && to) || (s._day <= to && end >= from);
+    const range = wannRange("wann" in o ? o.wann : filters.wann, today);
+    return !range || (s._day <= range[1] && (s._end || s._day) >= range[0]);
   };
 
-  // Every filter except the date range. `o` replaces single filters for what-if counts (countWith).
-  function matchesFilters(s, o = {}) {
-    const q = fold("q" in o ? o.q : filters.q.trim());
-    const cs = "cantons" in o ? o.cantons : filters.cantons;
-    const genre = "genre" in o ? o.genre : filters.genre;
-    const format = "format" in o ? o.format : filters.format;
-    if (cs.size && !cs.has(s.canton)) return false;
-    if (genre && !s.genres.includes(genre)) return false;
-    if (format && !s.genres.includes(format)) return false;
-    return !q || matchesSearch(s, q);
+  // The parsed search, once per query string (the matcher runs for every show and every count).
+  const queries = new Map();
+  function queryOf(q) {
+    const key = q.trim();
+    if (!queries.has(key)) {
+      if (queries.size > 50) queries.clear();
+      queries.set(key, parseQuery(key, styles));
+    }
+    return queries.get(key);
   }
-  const isVisible = (s, o = {}) => (!s._past || filters.showPast) && inRange(s, o) && matchesFilters(s, o);
+
+  // Every filter except Wann. `o` replaces single filters for what-if counts (countWith).
+  function matchesFilters(s, o = {}) {
+    const wo = "wo" in o ? o.wo : filters.wo;
+    const art = "art" in o ? o.art : filters.art;
+    const stil = "stil" in o ? o.stil : filters.stil;
+    if (wo && s._region !== wo) return false;
+    if (art && s._type !== art) return false;
+    if (stil && !s._families.includes(stil)) return false;
+    return matchesSearch(s, queryOf("q" in o ? o.q : filters.q));
+  }
+  const isVisible = (s, o = {}) => !s._past && inRange(s, o) && matchesFilters(s, o);
 
   const visible = $derived(shows.filter((s) => isVisible(s)));
   const filtered = $derived(
-    Boolean(
-      filters.cantons.size ||
-        filters.genre ||
-        filters.format ||
-        filters.q.trim() ||
-        filters.months.size ||
-        filters.range,
-    ),
+    Boolean(filters.q.trim() || filters.wann || filters.wo || filters.art || filters.stil),
   );
-  const pastCount = $derived(shows.filter((s) => s._past).length);
   const hasUpcoming = $derived(shows.some((s) => !s._past));
-
-  // The genres that occur at least once, in the order of data/genres.json (unknown slugs go last,
-  // alphabetically). «Festival» is a format, not a genre (§3.3).
-  const genres = $derived.by(() => {
-    const set = new Set(shows.flatMap((s) => s.genres));
-    const rank = (g) => (genreOrder.includes(g) ? genreOrder.indexOf(g) : genreOrder.length);
-    return [...set].filter((g) => !FORMAT_LABEL[g]).sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-  });
-  const formats = $derived.by(() => {
-    const set = new Set(shows.flatMap((s) => s.genres));
-    return Object.keys(FORMAT_LABEL).filter((f) => set.has(f));
+  // Every month («2026-12») an upcoming show touches, in order: the month chips of the Wann sheet.
+  const months = $derived.by(() => {
+    const out = new Set();
+    for (const s of shows) {
+      if (s._past) continue;
+      const end = s._end || s._day;
+      for (let m = monthStart(s._day < today ? today : s._day); m <= end; m = monthStart(addDays(m, 32)))
+        out.add(isoMonth(m));
+    }
+    return [...out].sort();
   });
 
   const countWith = (o) => shows.filter((s) => isVisible(s, o)).length;
@@ -137,20 +126,22 @@ function createAgenda() {
     try {
       // shows.json is the agenda (an error state without it); genres.json is optional.
       const [data, g] = await Promise.all([fetchJson(DATA.shows), tryJson(DATA.genres)]);
-      try {
-        const order = [];
-        const label = {};
-        for (const item of (g && g.genres) || []) {
-          if (item && typeof item.slug === "string") {
-            order.push(item.slug);
-            label[item.slug] = item.label || item.slug;
-          }
+      const label = {};
+      const family = {};
+      const fams = [];
+      for (const item of (g && Array.isArray(g.genres) && g.genres) || []) {
+        if (!item || typeof item.slug !== "string") continue;
+        label[item.slug] = item.label || item.slug;
+        if (typeof item.family === "string" && item.family) {
+          family[item.slug] = item.family;
+          if (!fams.includes(item.family)) fams.push(item.family);
         }
-        genreOrder = order;
-        genreLabel = label;
-      } catch {
-        /* genres.json is optional for the page; chips then follow the data */
       }
+      genreLabel = label;
+      genreFamily = family;
+      families = fams;
+      styles = styleWords((g && Array.isArray(g.genres) && g.genres) || []);
+      queries.clear();
 
       today = todayStart();
       const list = (data.shows || [])
@@ -162,7 +153,17 @@ function createAgenda() {
           genres: Array.isArray(s.genres) ? s.genres.map((g) => String(g).toLowerCase()) : [],
           acts: Array.isArray(s.acts) ? s.acts.map(String).filter(Boolean) : [],
         }))
-        .map((s) => ({ ...s, _short: shortId(s.id), _hay: searchText(s, genreLabel) }))
+        .map((s) => {
+          const region = regionOf(s);
+          return {
+            ...s,
+            _short: shortId(s.id),
+            _type: typeOf(s),
+            _region: region,
+            _families: [...new Set(s.genres.map((x) => family[x]).filter(Boolean))],
+            _words: searchWords(s, { region, genreLabel: label }),
+          };
+        })
         .sort((a, b) => a._day - b._day || (a.time || "99:99").localeCompare(b.time || "99:99")); // unknown time last
       for (const s of list) setTimeFlags(s, today);
       shows = list;
@@ -204,15 +205,6 @@ function createAgenda() {
     shows = [...shows];
   }
 
-  // The Wo chips toggle one canton / region in the filter. The Set is replaced, not mutated: `filters` is a
-  // $state proxy, a Set inside it is not reactive by itself.
-  function toggleCanton(code) {
-    const next = new Set(filters.cantons);
-    if (next.has(code)) next.delete(code);
-    else next.add(code);
-    filters.cantons = next;
-  }
-
   return {
     get shows() {
       return shows;
@@ -229,17 +221,19 @@ function createAgenda() {
     get loadError() {
       return loadError;
     },
-    get genreOrder() {
-      return genreOrder;
-    },
     get genreLabel() {
       return genreLabel;
     },
-    get genres() {
-      return genres;
+    get genreFamily() {
+      return genreFamily;
     },
-    get formats() {
-      return formats;
+    /** The style families in the order of data/genres.json (the Was sheet's «Stil»). */
+    get families() {
+      return families;
+    },
+    /** Every month («2026-12») an upcoming show touches. */
+    get months() {
+      return months;
     },
     get venueSites() {
       return venueSites;
@@ -263,9 +257,6 @@ function createAgenda() {
     get today() {
       return today;
     },
-    get pastCount() {
-      return pastCount;
-    },
     get hasUpcoming() {
       return hasUpcoming;
     },
@@ -279,7 +270,6 @@ function createAgenda() {
     load,
     reloadIfOld,
     refreshDay,
-    toggleCanton,
   };
 }
 

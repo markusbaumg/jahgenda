@@ -1,16 +1,21 @@
-/* The filter store (story #33 M1): everything the filter bar, the Wo / Wann panels, the results row and
- * the empty state share on top of the agenda store – the open panel, the view, the time dimension (quick
- * picks, months, past shows), the active-filter dimensions with their counts, and the filter state in the
- * URL hash. Ported from the IIFE sections of app.js (activeDims, removeFilter, the Wo / Wann sections,
- * filterParams / readFilterHash / applyStateHash, setPanel, setView). The filter values themselves live in
- * agenda.filters; a Set in there is always replaced, never mutated, so every reader re-runs. */
+/* The filter store (story S9, PLAN §3.1 B–E and §6): what the calm filter line «Suche · Wann · Wo · Was»,
+ * its three sheets, the result line and the empty state share on top of the agenda store.
+ * - The tab (Liste · Karte · Kalender · Mein Plan), in the hash as #view=…, written with replaceState.
+ * - Which sheet of the line is open (Wann / Wo / Was); each sits on the one Sheet.svelte, which pushes its
+ *   own Back entry.
+ * - The words: a set control's short value («Wochenende») and name («Wann: Wochenende»), the result line
+ *   («3 Shows · Fr 4.–So 6. Dez. · Bern & Solothurn») and the hidden status after a change or a reset (A10).
+ * - The filter state in the URL hash (#q=…&wann=…&wo=…&art=…&stil=…&view=…), read once when the data is in
+ *   (old links of §6 rewritten), applied again when such a hash arrives on the open page.
+ * - applyFilter: a change in a view transition, the focus kept, the results in view.
+ * The filter values themselves live in agenda.filters. */
 import { flushSync } from "svelte";
-import { agenda, FORMAT_LABEL } from "./agenda.svelte.js";
+import { agenda } from "./agenda.svelte.js";
 import { parseHash as parseHashLib } from "../lib/index.js";
-import { quickRange, isStateHash, encodeFilters, decodeFilters } from "../lib/state-hash.js";
-import { todayStart, sameDay, monthStart, monthFmt, monthNameFmt, shortMonthFmt, dm } from "../lib/dates.js";
+import { wannRange, isStateHash, encodeFilters, decodeFilters, WANN_KINDS } from "../lib/state-hash.js";
+import { monthFmt, monthNameFmt, weekdayDate, rangeDate, sameDay } from "../lib/dates.js";
+import { regionLabel } from "../lib/regions.js";
 import { t } from "../i18n/core.js";
-import { CANTONS, ABROAD, shortRegion } from "../lib/regions.js";
 import { quietScroll } from "../lib/scroll.js";
 import { ID, CLASS, byId as el } from "../lib/dom.js";
 import { nav } from "./history.js";
@@ -18,60 +23,49 @@ import { nav } from "./history.js";
 // The tabs, in the tab bar's order (PLAN §5.5): Liste · Karte · Kalender · Mein Plan. Written into the hash
 // as #view=map|calendar|plan (nothing for Liste) with replaceState: a tab never adds a Back entry.
 export const VIEWS = ["list", "map", "calendar", "plan"];
+// The sheets of the filter line, with the control that opens each (the focus goes back to it).
+export const SHEETS = { when: ID.toggleWhen, where: ID.toggleWhere, what: ID.toggleWhat };
 
-// --- Labels -----------------------------------------------------------------------------------------
+// --- Words ------------------------------------------------------------------------------------------
 export const nShows = (n) => t("n.shows", { n });
-// A search term as a label (pill, offer, headline): long input is cut so nothing overflows a phone.
+// A search term as a label: long input is cut so nothing overflows a phone.
 const qLabel = (q) => (q.length > 24 ? `${q.slice(0, 22).trimEnd()}…` : q);
-export { dm }; // «16.10.» in the page's locale (lib/dates.js)
-// The histogram's month key «2026-10» – unpadded, the same as in the #wann= hash.
-export const monthKey = (d) => `${d.getFullYear()}-${d.getMonth() + 1}`;
 
-// Quick picks (§7 S3: Heute · Morgen · Wochenende · 7 Tage), one exclusive choice; the badge, the chips
-// and the empty state name the pick rather than its dates.
-// Getters: the words follow the page's language (src/i18n; the empty state's words are empty.*).
-export const QUICK = {
-  get today() {
-    return t("quick.today");
-  },
-  get tomorrow() {
-    return t("quick.tomorrow");
-  },
-  get weekend() {
-    return t("quick.weekend");
-  },
-  get 7() {
-    return t("quick.7");
-  },
-};
-
-// "Oktober 2026" or "Oktober 2026 – Dezember 2026": the months a (sorted) list of shows spans.
-export function monthSpan(visible) {
-  const first = visible[0]._day;
-  const last = visible.reduce(
-    (m, s) => (s._end && s._end > m ? s._end : m),
-    visible[visible.length - 1]._day,
-  );
-  return first.getMonth() === last.getMonth() && first.getFullYear() === last.getFullYear()
-    ? monthFmt.format(first)
-    : `${monthFmt.format(first)} – ${monthFmt.format(last)}`;
+/**
+ * The words of a Wann choice. The word is the one the visitor picked: on a Sunday «Dieses Wochenende» is
+ * that Sunday alone, the same day as «Heute», and still says «Wochenende» (the Sunday case of #85).
+ * - short: the set control's value, never «Dieses Wochenende» (A10): «Heute», «Wochenende», «30 Tage»,
+ *   «Dezember», «Sa 5. Dez.»;
+ * - name: the control's name after «Wann: » (A10): the short value, a month with its year («Dezember
+ *   2026») – it holds the visible words, so what is read matches what is seen;
+ * - spoken: the hidden status: «Heute», «Dieses Wochenende», «Nächste 30 Tage», «Dezember 2026» …;
+ * - dates: the result line: «Heute», «Fr 4.–So 6. Dez.», «bis Di 29. Dez.», «Dezember 2026», «Sa 5. Dez.».
+ */
+export function wannWords(wann, today) {
+  const range = wannRange(wann, today);
+  if (!range) return { short: "", name: "", spoken: "", dates: "" };
+  const [from, to] = range;
+  const span = sameDay(from, to) ? weekdayDate(from) : rangeDate(from, to);
+  const words = (short, name, spoken, dates) => ({ short, name, spoken, dates });
+  if (wann === "today") return words(t("wann.today"), t("wann.today"), t("wann.today"), t("wann.today"));
+  if (wann === "weekend")
+    return words(t("wann.short.weekend"), t("wann.short.weekend"), t("wann.weekend"), span);
+  if (wann === "30")
+    return words(
+      t("wann.short.30"),
+      t("wann.short.30"),
+      t("wann.30"),
+      t("wann.until", { date: weekdayDate(to) }),
+    );
+  if (/^\d{4}-\d{2}$/.test(wann)) {
+    const month = monthFmt.format(from);
+    return words(monthNameFmt.format(from), month, month, month);
+  }
+  return words(span, span, span, span);
 }
-
-// Quick picks as [from, to] and the hash helpers: pure, in src/lib/state-hash.js (tests/state-hash.test.mjs).
-export { quickRange, isStateHash };
-
-// --- Hash helpers -----------------------------------------------------------------------------------
-// Filter state in the URL: #q=…&g=…&f=…&wo=ZH,BE&wann=weekend|today|7|2026-10,2026-11&past=1&view=…
-// The page's view of a hash: a show token never contains "=" (q=… is a filter, not a show).
-export const parseHash = (hash = location.hash) =>
-  parseHashLib(
-    String(hash || "")
-      .replace(/^#/, "")
-      .split("&")
-      .filter((p) => !p.includes("=") || /^(mine|m|view)=/.test(p))
-      .join("&"),
-    VIEWS,
-  );
+// «Konzert · Ska»: the Was choice in words.
+export const wasWords = (art, stil) =>
+  [art ? t(`type.${art}`) : "", stil ? t(`family.${stil}`) : ""].filter(Boolean).join(" · ");
 
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -81,233 +75,42 @@ function createFilterUi() {
   // The tab (PLAN S7): only #view= in the link picks it – nothing is remembered, the app always opens on
   // Liste. «plan» is the Mein-Plan tab (S8, PlanTab.svelte).
   let view = $state(typeof location === "undefined" ? "list" : parseHash().view || "list");
-  let openPanel = $state(null); // "where" | "when" | null
-  // Mein Plan has no filters: no pills, no counts there; the filters stay (in the hash, too).
+  let sheet = $state(""); // "when" | "where" | "what" | ""
+  let didReset = $state(false); // the last change was «Zurücksetzen»: the status says so (A10)
+  // Mein Plan has no filters: no filter line, no result line there; the filters stay (in the hash, too).
   const onPlan = $derived(view === "plan");
-  let pastAuto = false; // past shows were switched on by a choice that reaches into the past
   let filterTouched = false; // the change follows a filter tap (not a deep-link landing)
   let hashRead = false;
 
-  // Every month from the first show (or today) to the last show.
-  const monthList = $derived.by(() => {
-    const shows = agenda.shows;
-    if (!shows.length) return [];
-    const today = agenda.today;
-    const first = monthStart(shows[0]._day < today ? shows[0]._day : today);
-    const lastDay = shows[shows.length - 1]._day;
-    const last = monthStart(lastDay > today ? lastDay : today);
-    const out = [];
-    for (let d = first; d <= last; d = new Date(d.getFullYear(), d.getMonth() + 1, 1)) out.push(d);
-    return out;
+  // --- The words of the line ------------------------------------------------------------------------
+  const wann = $derived(wannWords(f.wann, agenda.today));
+  const was = $derived(wasWords(f.art, f.stil));
+  const wo = $derived(f.wo ? regionLabel(f.wo) : "");
+  const q = $derived(f.q.trim());
+  // The set controls' names: «Wann: Wochenende», «Wo: Bern & Solothurn», «Was: Konzert · Ska» (A10).
+  const named = (name, value) => (value ? t("filter.named", { name, value }) : name);
+  const quotedFull = $derived(q ? t("q.quoted", { q }) : "");
+  const names = $derived({
+    search: named(t("filter.search"), quotedFull),
+    when: named(t("filter.when"), wann.name),
+    where: named(t("filter.where"), wo),
+    what: named(t("filter.what"), was),
   });
-
-  // "Okt" this year, "Jan ’27" in another year. In the histogram the year is only on the first month of
-  // a new year (the labels sit 40 px apart; «Jan ’27 Feb ’27 Mär ’27» ran into each other).
-  function monthLabel(d, i) {
-    const name = shortMonthFmt.format(d).replace(".", "");
-    const year = ` ’${String(d.getFullYear()).slice(2)}`;
-    if (d.getFullYear() === todayStart().getFullYear()) return name;
-    if (i === undefined) return name + year;
-    const prev = monthList[i - 1];
-    return !prev || prev.getFullYear() !== d.getFullYear() ? name + year : name;
-  }
-
-  const rangeActive = () => Boolean(f.months.size || (f.range && f.range[0] && f.range[1]));
-  const quickActive = () => {
-    if (f.months.size || !f.range) return "";
-    const [from, to] = f.range;
-    return (
-      Object.keys(QUICK).find((k) => {
-        const [a, b] = quickRange(k);
-        return sameDay(a, from) && sameDay(b, to);
-      }) || ""
-    );
-  };
-  function rangeLabel() {
-    if (f.months.size) {
-      const picked = monthList.filter((d) => f.months.has(monthKey(d)));
-      return picked.length > 2
-        ? t("n.months", { n: picked.length })
-        : picked.map((d) => monthLabel(d)).join(", ");
-    }
-    const quick = quickActive();
-    if (quick) return QUICK[quick];
-    const [from, to] = f.range;
-    return sameDay(from, to) ? dm(from) : `${dm(from)}–${dm(to)}`;
-  }
-
-  // Past shows follow the choice: a month before this one switches them on, and off again once no such
-  // month is selected any more (unless the visitor switched them on by hand).
-  function syncPast() {
-    const thisMonth = monthStart(todayStart());
-    const reachesPast = [...f.months].some((k) => {
-      const d = monthList.find((m) => monthKey(m) === k);
-      return d && d < thisMonth;
-    });
-    if (reachesPast && !f.showPast) {
-      f.showPast = true;
-      pastAuto = true;
-    } else if (!reachesPast && pastAuto) {
-      f.showPast = false;
-      pastAuto = false;
-    }
-  }
-  function setRange(from, to) {
-    f.months = new Set();
-    f.range = [from, to];
-    syncPast();
-  }
-  function clearRange() {
-    f.range = null;
-    f.months = new Set();
-    syncPast();
-  }
-  function toggleMonth(k) {
-    f.range = null;
-    const next = new Set(f.months);
-    if (next.has(k)) next.delete(k);
-    else next.add(k);
-    f.months = next;
-    syncPast();
-  }
-  function pickQuick(kind) {
-    if (quickActive() === kind) clearRange();
-    else setRange(...quickRange(kind));
-  }
-  function resetWhen() {
-    clearRange();
-    f.showPast = false;
-    pastAuto = false;
-  }
-  function setShowPast(on) {
-    f.showPast = on;
-    pastAuto = false;
-  }
-
-  const toggleCanton = (code) => agenda.toggleCanton(code);
-  const clearCantons = () => (f.cantons = new Set());
-  const setGenre = (g) => (f.genre = g);
-  const setFormat = (v) => (f.format = v);
-
-  // Each active filter as a removable dimension: what it is, how to name it, and what removing it yields.
-  // In a stable order (search, genre, cantons, time) – the pills; the empty state sorts by yield.
-  const dims = $derived.by(() => {
-    if (agenda.loadState !== "ready" || onPlan) return [];
-    const out = [];
-    const countWith = agenda.countWith;
-    const q = f.q.trim();
-    if (q) out.push({ kind: "q", label: t("q.quoted", { q: qLabel(q) }), count: countWith({ q: "" }) });
-    if (f.genre)
-      out.push({
-        kind: "genre",
-        label: agenda.genreLabel[f.genre] || f.genre,
-        count: countWith({ genre: "" }),
-      });
-    if (f.format)
-      out.push({ kind: "format", label: FORMAT_LABEL[f.format], count: countWith({ format: "" }) });
-    for (const c of f.cantons) {
-      const rest = new Set(f.cantons);
-      rest.delete(c);
-      out.push({ kind: "canton", value: c, label: shortRegion(c), count: countWith({ cantons: rest }) });
-    }
-    if (f.months.size)
-      for (const d of monthList.filter((d) => f.months.has(monthKey(d)))) {
-        const rest = new Set(f.months);
-        rest.delete(monthKey(d));
-        out.push({
-          kind: "month",
-          value: monthKey(d),
-          label: monthLabel(d),
-          count: countWith({ months: rest, range: null }),
-        });
-      }
-    else if (f.range)
-      out.push({ kind: "range", label: rangeLabel(), count: countWith({ months: new Set(), range: null }) });
-    return out;
-  });
-
-  // Remove one filter dimension (a pill, or an offer in the empty state).
-  function removeDim(kind, value) {
-    if (kind === "q") f.q = "";
-    if (kind === "genre") setGenre("");
-    if (kind === "format") setFormat("");
-    if (kind === "canton") toggleCanton(value);
-    if (kind === "month") {
-      const next = new Set(f.months);
-      next.delete(value);
-      f.months = next;
-      syncPast();
-    }
-    if (kind === "range") clearRange();
-  }
-  function clearFilters() {
-    f.cantons = new Set();
-    f.q = "";
-    f.genre = "";
-    f.format = "";
-    clearRange();
-  }
-
-  // Headline of the empty state: «Kein Dub im Tessin», «Nichts in Bern am Wochenende», «Nichts zu «xy»» …
-  function emptyHeadline() {
-    const quick = quickActive();
-    const q = f.q.trim();
-    // «Kein Dub», «Kein Festival», «Kein Dub-Festival»
-    const genreWord = f.genre && (agenda.genreLabel[f.genre] || f.genre);
-    const genre = f.format
-      ? genreWord
-        ? t("empty.genreFormat", { genre: genreWord, format: FORMAT_LABEL[f.format] })
-        : FORMAT_LABEL[f.format]
-      : genreWord;
-    const what = q ? t("empty.q", { q: qLabel(q) }) : "";
-    // Where: «im Tessin», «in Bern und in Zürich», «in 4 Kantonen».
-    const codes = [...f.cantons];
-    let where = "";
-    if (codes.length === 1) where = t("empty.inRegion", { code: codes[0], name: shortRegion(codes[0]) });
-    else if (codes.length && codes.length <= 3)
-      where = t("empty.inRegions", { regions: codes.map((code) => ({ code, name: shortRegion(code) })) });
-    else if (codes.length) where = t("empty.inCantons", { n: codes.length });
-    // When: «heute», «am Wochenende», «im November», «in den gewählten Monaten», «vom 16.10. bis 20.10.».
-    let when = "";
-    if (quick) when = t(`empty.when.${quick}`);
-    else if (f.months.size === 1) {
-      const d = monthList.find((m) => f.months.has(monthKey(m)));
-      if (d) when = t("empty.inMonth", { month: monthNameFmt.format(d) });
-    } else if (f.months.size) when = t("empty.inMonths");
-    else if (f.range)
-      when = sameDay(f.range[0], f.range[1])
-        ? t("empty.onDay", { day: dm(f.range[0]) })
-        : t("empty.fromTo", { from: dm(f.range[0]), to: dm(f.range[1]) });
-    if (genre) return t("empty.genre", { genre, where, when, what });
-    if (!where && quick) return t("empty.quick", { quick: t(`empty.quick.${quick}`), what });
-    return where || when || what ? t("empty.other", { where, when, what }) : t("empty.nothing");
-  }
-
-  // «12 Shows · 1 Festival für diese Auswahl · Juli 2027 · Heute» – the live region (#results-live).
-  const resultsText = $derived.by(() => {
-    const visible = agenda.visible;
-    if (agenda.loadState !== "ready" || !visible.length) return "";
-    const rangeNote = rangeActive() ? ` · ${rangeLabel()}` : "";
-    const nFest = visible.filter((s) => Boolean(s._end)).length;
-    const nConc = visible.length - nFest;
-    const festNote = nFest ? `${nConc ? " · " : ""}${t("n.festivals", { n: nFest })}` : "";
-    const concerts = nConc ? nShows(nConc) : "";
-    return `${concerts}${festNote}${agenda.filtered ? t("results.selection") : ""} · ${monthSpan(visible)}${rangeNote}`;
+  // The parts of the result line and the status, after the count: the search, Wann, Wo, Was.
+  const quoted = $derived(q ? t("q.quoted", { q: qLabel(q) }) : "");
+  const resultParts = $derived([quoted, wann.dates, wo, was].filter(Boolean));
+  // The hidden status (A10): «2 Shows · Dieses Wochenende · Bern & Solothurn» after a change, «81 Shows,
+  // Filter zurückgesetzt» after a reset; "" while there is nothing (the empty state speaks for itself).
+  const statusText = $derived.by(() => {
+    const n = agenda.visible.length;
+    if (agenda.loadState !== "ready" || !n || onPlan) return "";
+    if (didReset && !agenda.filtered) return t("results.didReset", { n });
+    return [nShows(n), quoted, wann.spoken, wo, was].filter(Boolean).join(" · ");
   });
 
   // --- The hash -------------------------------------------------------------------------------------
-  function filterParams() {
-    return encodeFilters({
-      q: f.q,
-      genre: f.genre,
-      format: f.format,
-      cantons: f.cantons,
-      months: monthList.map(monthKey).filter((k) => f.months.has(k)),
-      quick: f.range ? quickActive() : "",
-      past: f.showPast && !pastAuto,
-    });
-  }
-  // The filters plus the view (#g=dub&view=map); "" for the plain list without a filter.
+  const filterParams = () => encodeFilters({ q: f.q, wann: f.wann, wo: f.wo, art: f.art, stil: f.stil });
+  // The filters plus the view (#wann=weekend&view=map); "" for the plain list without a filter.
   const stateParams = () => [filterParams(), view !== "list" ? `view=${view}` : ""].filter(Boolean).join("&");
   const stateUrl = () => {
     const p = stateParams();
@@ -324,33 +127,26 @@ function createFilterUi() {
   }
   function readFilterHash() {
     const h = decodeFilters(location.hash, {
-      genres: agenda.genres,
-      formats: agenda.formats,
-      isRegion: (c) => Boolean(CANTONS[c] || ABROAD[c]),
-      monthKeys: monthList.map(monthKey),
+      families: agenda.families,
+      genreFamily: agenda.genreFamily,
+      today: agenda.today,
     });
     if (!h) return;
     f.q = h.q;
-    f.genre = h.genre;
-    f.format = h.format;
-    f.cantons = new Set([...f.cantons, ...h.cantons]);
-    if (h.quick) setRange(...quickRange(h.quick));
-    else if (h.months.length) {
-      f.months = new Set([...f.months, ...h.months]);
-      syncPast();
-    }
-    if (h.past) f.showPast = true;
+    f.wann = h.wann;
+    f.wo = h.wo;
+    f.art = h.art;
+    f.stil = h.stil;
   }
-  // Once, when the data is first in: a reloaded, bookmarked or shared filtered view.
+  // Once, when the data is first in: a reloaded or bookmarked filtered view, an old link rewritten.
   function readHashOnce() {
     if (hashRead) return;
     hashRead = true;
     readFilterHash();
   }
-  // A state hash arriving on the open page – a bookmark or a friend's «Link zu dieser Auswahl» tapped in
-  // this tab, a URL typed over the page, the plain address to start afresh – wins over the filters in
-  // memory, as on load. Show and list links are left to their own handlers.
-  // Returns true when it applies the hash (the change then writes the hash itself, after the swap).
+  // A state hash arriving on the open page – a bookmark tapped in this tab, a URL typed over the page, the
+  // plain address to start afresh – wins over the filters in memory, as on load. Show and list links are
+  // left to their own handlers. Returns true when it applies the hash.
   function applyStateHash() {
     if (agenda.loadState !== "ready") return false;
     const h = location.hash;
@@ -358,8 +154,6 @@ function createFilterUi() {
     if (h.replace(/^#/, "") === stateParams()) return false;
     applyFilter(() => {
       clearFilters();
-      f.showPast = false;
-      pastAuto = false;
       readFilterHash();
       const v = parseHash().view || "list";
       if (v !== view) setView(v);
@@ -367,22 +161,11 @@ function createFilterUi() {
     return true;
   }
 
-  // --- History: the Back button is the history store's (src/stores/history.js). The filter store plugs
-  // in: every entry records the tab (a tab switch itself never pushes one); an open panel is an overlay
-  // (its own entry, Back closes it like Escape and gives the focus back to its toggle); an entry of ours
-  // with another tab – the one under a calendar / map jump – switches to it; an entry the page did not
-  // write applies a state hash (a show or list link is left alone); after every Back – and after our own
-  // history.back() – the hash follows the filters again.
+  // --- History: the Back button is the history store's (src/stores/history.js). Every entry records the
+  // tab (a tab switch itself never pushes one); an entry the page did not write applies a state hash (a
+  // show or list link is left alone); after every Back – and after our own history.back(), when a sheet
+  // closed by a tap – the hash follows the filters again (a choice made in a sheet lived on its entry).
   nav.setView(() => view);
-  for (const name of ["where", "when"])
-    nav.registerOverlay(name, {
-      isOpen: () => openPanel === name,
-      close: () => {
-        const btn = PANELS[name];
-        setPanel(null);
-        el(btn).focus({ preventScroll: true });
-      },
-    });
   nav.on("view", (v) => {
     if (v !== view) setView(v);
   });
@@ -391,54 +174,15 @@ function createFilterUi() {
     return Boolean(location.hash && !isStateHash(location.hash));
   });
   nav.on("settle", () => syncFilterHash());
-  nav.on("ownBack", () => syncFilterHash()); // a filter picked while the panel was open lived on the entry just left
+  nav.on("ownBack", () => syncFilterHash());
 
-  // --- Panels (Wo / Wann): dropdowns under the sticky bar, only one open at a time. ------------------
-  const PANELS = { where: ID.toggleWhere, when: ID.toggleWhen };
-  const PANEL_IDS = { where: ID.wherePanel, when: ID.whenPanel };
-  // The panel's max-height counts from the bar's real bottom edge: at the top of the page the bar is not
-  // stuck yet and sits under the header, so the panel would otherwise run past the fold.
-  function fitPanel() {
-    const form = el(ID.filters);
-    if (!form) return;
-    const bottom = Math.max(0, form.getBoundingClientRect().bottom);
-    form.style.setProperty("--panel-top", `${Math.round(bottom)}px`);
-  }
-  // The panel ends 24 px above the tab bar (S7). On a short screen – a phone held sideways, large text –
-  // with the bar still under the header that leaves no room for a chip: the page first scrolls the bar
-  // up (at most to the top of the window), so the panel opens with room for its chips.
-  const PANEL_ROOM = 160;
-  function makePanelRoom() {
-    const form = el(ID.filters);
-    if (!form) return;
-    const bar = form.getBoundingClientRect();
-    const fold = window.innerHeight - (el(ID.tabbar)?.getBoundingClientRect().height || 0);
-    const missing = PANEL_ROOM - (fold - bar.bottom - 24);
-    if (missing <= 0 || bar.top <= 0) return;
-    quietScroll(500);
-    window.scrollBy({ top: Math.min(missing, bar.top), behavior: "instant" });
-  }
-  function setPanel(name) {
-    const was = openPanel;
-    openPanel = name;
-    flushSync();
-    if (name) {
-      makePanelRoom();
-      fitPanel();
-      nav.pushOverlay(name);
-      // Keyboard and screen-reader users land in the panel, not 12 Tabs away from it.
-      const first = el(PANEL_IDS[name]).querySelector(`.${CLASS.chip}:not([hidden])`);
-      if (first) first.focus({ preventScroll: true });
-    } else if (was) nav.popOverlay();
-  }
-  const togglePanel = (name) => setPanel(openPanel === name ? null : name);
-  // Close and give the focus back to the panel's toggle (×, Escape).
-  function closePanel() {
-    if (!openPanel) return;
-    const btn = PANELS[openPanel];
-    setPanel(null);
-    el(btn).focus();
-  }
+  // --- The sheets of the line -------------------------------------------------------------------------
+  const openSheet = (name) => {
+    if (SHEETS[name]) sheet = name;
+  };
+  const closeSheet = () => {
+    sheet = "";
+  };
 
   // --- Tabs: Liste · Karte · Kalender · Mein Plan (views.setTab is the one way in) ------------------
   function setView(next) {
@@ -453,24 +197,36 @@ function createFilterUi() {
     flushSync();
   }
 
+  // --- Changing the filters -------------------------------------------------------------------------
+  function setFilter(key, value) {
+    if (key in f) f[key] = value || "";
+  }
+  function clearFilters() {
+    f.q = "";
+    f.wann = "";
+    f.wo = "";
+    f.art = "";
+    f.stil = "";
+  }
+
   // --- Scrolling and focus around a filter change ----------------------------------------------------
   const underBar = (elm) =>
     elm.getBoundingClientRect().top + window.scrollY - (el(ID.filters)?.offsetHeight || 0) - 8;
   // No result: the «Nichts gefunden» box takes the list's place and must come into view; else the start
-  // of the results is the results row (count, pills), so a filter can be undone where it was made (on Mein
-  // Plan, which has no results row: the start of the tab). A tab switch runs through here as well.
+  // of the results is the result line (or the list), so a filter can be undone where it was made (on Mein
+  // Plan, which has none: the start of the tab). A tab switch runs through here as well.
   function keepInView() {
     const views = el(ID.views);
     const status = el(ID.status);
-    const row = onPlan ? null : document.querySelector(`.${CLASS.resultsRow}`);
+    const line = onPlan ? null : document.querySelector(`.${CLASS.resultLine}`);
     if (!views || !status) return;
-    const target = views.hidden ? status : row;
+    const target = views.hidden ? status : line;
     if (views.hidden && !status.textContent.trim()) return;
     const top = () => underBar(!target || target.hidden ? views : target);
     if (window.scrollY > top()) {
       quietScroll(1000);
       window.scrollTo({ top: top() });
-      // The bar grows by a row once it sticks: check the target again a moment later.
+      // Fonts or the stuck bar may still move things a moment later: check the target again.
       setTimeout(() => {
         if (window.scrollY > top()) window.scrollTo({ top: top() });
       }, 80);
@@ -478,13 +234,12 @@ function createFilterUi() {
   }
   // Focus (§5): what had the focus inside a region the change rebuilds is found again by its place – the
   // row's data-id (or the calendar day) plus its own tag, classes and data attributes. Gone for good →
-  // #results (tabindex=-1), so a keyboard user never lands on <body> after a filter.
+  // the result line (#results, tabindex=-1) or the views, so a keyboard user never lands on <body>.
   const focusRegions = () => [ID.views, ID.status, ID.results].map(el).filter(Boolean);
   function focusPath(a) {
     const part = (n, withClasses) => {
       let s = n.tagName.toLowerCase();
-      if (withClasses)
-        for (const c of n.classList) if (c !== "fb-on" && !c.startsWith("svelte-")) s += `.${CSS.escape(c)}`;
+      if (withClasses) for (const c of n.classList) if (!c.startsWith("svelte-")) s += `.${CSS.escape(c)}`;
       for (const { name, value } of n.attributes)
         if (name.startsWith("data-")) s += `[${name}="${CSS.escape(value)}"]`;
       return s;
@@ -492,35 +247,35 @@ function createFilterUi() {
     const scope = a.closest("[data-id], [data-day]");
     return (scope && scope !== a ? `${part(scope, false)} ` : "") + part(a, true);
   }
-  let lastFilterAt = 0;
   // A filter change: applied inside a view transition where the browser has one (a cross-fade), else
   // #list dips in opacity; the focus is kept and the results stay in view. `after` runs once the new
-  // DOM is in.
+  // DOM is in. With a sheet open the list is under its scrim: no transition (it would freeze the sheet).
   function applyFilter(mutate, after) {
-    lastFilterAt = Date.now();
     const prev = document.activeElement;
     const path =
       prev && prev !== document.body && focusRegions().some((r) => r.contains(prev)) ? focusPath(prev) : "";
     const swap = () => {
       filterTouched = true;
+      didReset = false;
       mutate();
       flushSync();
       syncFilterHash();
       filterTouched = false;
-      // Only when the focus was really lost (a reset may have put it on the search meanwhile).
+      // Only when the focus was really lost (a reset may have put it on «Wann» meanwhile).
       const lost = !document.activeElement || document.activeElement === document.body;
       if (path && !prev.isConnected && lost) {
         const next = focusRegions()
           .map((r) => r.querySelector(path))
           .find(Boolean);
-        (next || el(ID.results))?.focus({ preventScroll: true });
+        (next || el(ID.results) || el(ID.views))?.focus({ preventScroll: true });
       }
     };
     const settle = () => {
       keepInView();
       if (after) after();
     };
-    if (document.startViewTransition && !reducedMotion()) {
+    const sheetOpen = Boolean(document.querySelector("dialog[open]"));
+    if (document.startViewTransition && !reducedMotion() && !sheetOpen) {
       document.startViewTransition(swap).updateCallbackDone.then(settle, settle);
     } else {
       const list = el(ID.list);
@@ -533,64 +288,79 @@ function createFilterUi() {
       settle();
     }
   }
-  function removeFilter(kind, value) {
-    if (kind === "all") return resetFilters();
-    applyFilter(() => removeDim(kind, value));
+  /** Set one filter («wann», «wo», «art», «stil», «q»); "" clears it. */
+  function pick(key, value, after) {
+    applyFilter(() => setFilter(key, value), after);
   }
-  // «Alles zurücksetzen» – every filter (the view stays).
+  /** «Zurücksetzen» (the result line, the empty state): every filter goes, the view stays; the status says
+   * «81 Shows, Filter zurückgesetzt» and the focus moves to «Wann» (A10). */
   function resetFilters() {
-    applyFilter(clearFilters);
+    applyFilter(() => {
+      clearFilters();
+      didReset = true;
+    });
+    el(ID.toggleWhen)?.focus({ preventScroll: true });
   }
 
   return {
     get view() {
       return view;
     },
-    get openPanel() {
-      return openPanel;
+    /** The open sheet of the filter line: "when" | "where" | "what" | "". */
+    get sheet() {
+      return sheet;
     },
-    /** The Mein-Plan tab is on screen (no filter line, no results row there). */
+    /** The Mein-Plan tab is on screen (no filter line, no result line there). */
     get onPlan() {
       return onPlan;
     },
-    get monthList() {
-      return monthList;
+    /** The words of the Wann choice: { short, spoken, dates } (wannWords). */
+    get wann() {
+      return wann;
     },
-    get dims() {
-      return dims;
+    /** «Konzert · Ska» */
+    get was() {
+      return was;
     },
-    get resultsText() {
-      return resultsText;
+    /** «Bern & Solothurn» */
+    get wo() {
+      return wo;
     },
-    get lastFilterAt() {
-      return lastFilterAt;
+    /** The controls' names: { search, when, where, what } («Wann: Wochenende»). */
+    get names() {
+      return names;
     },
-    monthLabel,
-    rangeActive,
-    quickActive,
-    rangeLabel,
-    pickQuick,
-    toggleMonth,
-    resetWhen,
-    setShowPast,
-    toggleCanton,
-    clearCantons,
-    setGenre,
-    setFormat,
-    emptyHeadline,
+    /** The result line's words after the count: «Fr 4.–So 6. Dez.», «Bern & Solothurn» … */
+    get resultParts() {
+      return resultParts;
+    },
+    /** The hidden status (#results-live). */
+    get statusText() {
+      return statusText;
+    },
+    WANN_KINDS,
+    openSheet,
+    closeSheet,
+    pick,
     applyFilter,
-    removeFilter,
     resetFilters,
     readHashOnce,
     syncFilterHash,
     applyStateHash,
     stateParams,
-    setPanel,
-    togglePanel,
-    closePanel,
-    fitPanel,
     setView,
   };
 }
+
+// The page's view of a hash: a show token never contains "=" (q=… is a filter, not a show).
+export const parseHash = (hash = location.hash) =>
+  parseHashLib(
+    String(hash || "")
+      .replace(/^#/, "")
+      .split("&")
+      .filter((p) => !p.includes("=") || /^(mine|m|view)=/.test(p))
+      .join("&"),
+    VIEWS,
+  );
 
 export const ui = createFilterUi();

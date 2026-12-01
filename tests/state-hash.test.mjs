@@ -1,16 +1,22 @@
-// The filter state in the URL hash (src/lib/state-hash.js), the pure half of the filter store: quick picks
-// on a fixed clock and every filter dimension through hash and back. An old list link (#m=…) is no state
-// hash (src/lib/hash.js dropListLink strips it, tests/lib.test.mjs). Run: make test (node --test).
+// The filter state in the URL hash (src/lib/state-hash.js), the pure half of the filter store (PLAN §6,
+// story S9): the Wann ranges on a fixed clock, every filter through hash and back, and every old link of
+// §6 read into the new shape. An old list link (#m=…) is no state hash (src/lib/hash.js dropListLink strips
+// it, tests/lib.test.mjs). Run: make test (node --test).
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createRequire } from "node:module";
 import {
-  quickRange,
+  wannRange,
+  isWann,
   isStateHash,
   encodeFilters,
   decodeFilters,
-  QUICK_KINDS,
+  WANN_KINDS,
   Q_MAX,
 } from "../src/lib/state-hash.js";
+
+const require = createRequire(import.meta.url);
+const genres = require("../data/genres.json").genres;
 
 const day = (s) => {
   const [y, m, d] = s.split("-").map(Number);
@@ -18,17 +24,22 @@ const day = (s) => {
 };
 const iso = (d) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-const range = (kind, today) => quickRange(kind, day(today)).map(iso);
+const range = (wann, today) => wannRange(wann, day(today)).map(iso);
 
-test("quickRange: Heute, Morgen and 7 Tage", () => {
+test("wannRange: Heute, Nächste 30 Tage (A11), a month, a day; «Alle» and nonsense are no range", () => {
   assert.deepEqual(range("today", "2026-10-13"), ["2026-10-13", "2026-10-13"]);
-  assert.deepEqual(range("tomorrow", "2026-10-31"), ["2026-11-01", "2026-11-01"]); // over a month end
-  assert.deepEqual(range("7", "2026-12-28"), ["2026-12-28", "2027-01-03"]); // over a year end
+  assert.deepEqual(range("30", "2026-11-30"), ["2026-11-30", "2026-12-29"]); // «bis Di 29. Dez.»
+  assert.deepEqual(range("30", "2026-12-28"), ["2026-12-28", "2027-01-26"]); // over a year end
+  assert.deepEqual(range("2026-12", "2026-11-30"), ["2026-12-01", "2026-12-31"]);
+  assert.deepEqual(range("2027-02", "2026-11-30"), ["2027-02-01", "2027-02-28"]);
+  assert.deepEqual(range("2026-12-05", "2026-11-30"), ["2026-12-05", "2026-12-05"]);
+  for (const none of ["", "7", "tomorrow", "2026-13", "2026-02-30", "x"])
+    assert.equal(wannRange(none, day("2026-11-30")), null, none);
 });
 
-test("quickRange: Wochenende on every weekday is the coming (or running) Fri–Sun", () => {
-  // Mon 2026-10-12 … Sun 2026-10-18: Monday to Thursday look ahead, Friday and Saturday start today,
-  // Sunday is that Sunday alone.
+test("wannRange: Dieses Wochenende on every weekday – the coming Fr–So, from Friday on it starts today", () => {
+  // Mon 2026-10-12 … Sun 2026-10-18. On a Sunday it is that Sunday alone, the same day as «Heute»: the
+  // control still shows the word the visitor picked (the Sunday case of #85).
   const want = {
     "2026-10-12": ["2026-10-16", "2026-10-18"], // Mo
     "2026-10-13": ["2026-10-16", "2026-10-18"], // Di
@@ -40,10 +51,18 @@ test("quickRange: Wochenende on every weekday is the coming (or running) Fri–S
   };
   for (const [today, expected] of Object.entries(want))
     assert.deepEqual(range("weekend", today), expected, today);
+  assert.deepEqual(range("weekend", "2026-10-18"), range("today", "2026-10-18"));
+});
+
+test("isWann: the kinds, a real month, a real day", () => {
+  for (const k of WANN_KINDS) assert.ok(isWann(k), k);
+  assert.ok(isWann("2026-12"));
+  assert.ok(isWann("2026-12-05"));
+  for (const no of ["", "7", "tomorrow", "2026-13", "2026-2", "2026-02-30"]) assert.ok(!isWann(no), no);
 });
 
 test("isStateHash: filter parts only, never a list or show link", () => {
-  assert.equal(isStateHash("#q=dub&g=ska"), true);
+  assert.equal(isStateHash("#q=dub&stil=ska"), true);
   assert.equal(isStateHash("q=dub"), true);
   assert.equal(isStateHash("#wann=2026-10,2026-11&past=1"), true);
   assert.equal(isStateHash("#m=abc1234g"), false);
@@ -53,77 +72,79 @@ test("isStateHash: filter parts only, never a list or show link", () => {
   assert.equal(isStateHash(""), false);
 });
 
+// The style families and each genre's family, as the agenda store reads them from data/genres.json.
 const KNOWN = {
-  genres: ["reggae", "ska", "dub"],
-  formats: ["festival", "soundsystem"],
-  isRegion: (c) => ["ZH", "BE", "LU", "D", "F"].includes(c),
-  monthKeys: ["2026-10", "2026-11", "2026-12"],
+  families: [...new Set(genres.map((g) => g.family).filter(Boolean))],
+  genreFamily: Object.fromEntries(genres.filter((g) => g.family).map((g) => [g.slug, g.family])),
+  today: day("2026-11-30"),
 };
+const decode = (h) => decodeFilters(h, KNOWN);
+const EMPTY = { q: "", wann: "", wo: "", art: "", stil: "" };
 
-test("encodeFilters → decodeFilters round trip, every dimension", () => {
-  const state = {
-    q: "  Dub Inc ",
-    genre: "ska",
-    format: "festival",
-    cantons: new Set(["ZH", "D"]),
-    months: ["2026-10", "2026-12"],
-    quick: "weekend", // the months win
-    past: true,
-  };
+test("encodeFilters → decodeFilters round trip, every filter, in the order q, wann, wo, art, stil", () => {
+  const state = { q: "  Dub Inc ", wann: "weekend", wo: "romandie", art: "soundsystem", stil: "dub" };
   const hash = encodeFilters(state);
-  assert.equal(hash, "q=Dub+Inc&g=ska&f=festival&wo=ZH,D&wann=2026-10,2026-12&past=1");
-  assert.deepEqual(decodeFilters(`#${hash}`, KNOWN), {
-    q: "Dub Inc",
-    genre: "ska",
-    format: "festival",
-    cantons: ["ZH", "D"],
-    quick: "",
-    months: ["2026-10", "2026-12"],
-    past: true,
-  });
-  for (const quick of QUICK_KINDS) {
-    const h = encodeFilters({ quick });
-    assert.equal(h, `wann=${quick}`);
-    assert.equal(decodeFilters(h, KNOWN).quick, quick);
-    assert.deepEqual(decodeFilters(h, KNOWN).months, []);
+  assert.equal(hash, "q=Dub+Inc&wann=weekend&wo=romandie&art=soundsystem&stil=dub");
+  assert.deepEqual(decode(`#${hash}`), { ...state, q: "Dub Inc" });
+  for (const wann of [...WANN_KINDS, "2026-12", "2026-12-05"]) {
+    assert.equal(encodeFilters({ wann }), `wann=${wann}`);
+    assert.equal(decode(`wann=${wann}`).wann, wann);
   }
+  for (const wo of ["zuerich", "bern", "basel", "zentral", "ost", "romandie", "tessin"])
+    assert.equal(decode(`#wo=${wo}`).wo, wo);
+  for (const art of ["concert", "soundsystem", "party", "festival"])
+    assert.equal(decode(`#art=${art}`).art, art);
+  for (const stil of ["reggae", "dub", "ska"]) assert.equal(decode(`#stil=${stil}`).stil, stil);
   assert.equal(encodeFilters({}), "");
   assert.equal(encodeFilters({ q: "   " }), "");
-  assert.equal(encodeFilters({ radius: 25, here: true }), ""); // the distance radius is gone (S4)
-  assert.equal(decodeFilters("#q=%26+%3D+%23", KNOWN).q, "& = #"); // escapes come back
+  assert.equal(decode("#q=%26+%3D+%23").q, "& = #"); // escapes come back
 });
 
 test("decodeFilters drops what the page does not know and caps the search", () => {
-  const h = decodeFilters(
-    `#q=${"x".repeat(200)}&g=techno&f=rave&wo=ZH,XX,,be,F&r=30&wann=2025-01,2026-11,nonsense`,
-    KNOWN,
-  );
-  assert.equal(h.q.length, Q_MAX);
-  assert.equal(h.genre, "");
-  assert.equal(h.format, "");
-  assert.deepEqual(h.cantons, ["ZH", "F"]); // codes are case-sensitive, unknown ones go
-  assert.ok(!("radius" in h));
-  assert.deepEqual(h.months, ["2026-11"]);
-  assert.equal(h.past, false);
-  assert.equal(decodeFilters("#past=yes", KNOWN).past, false);
-  assert.equal(decodeFilters("#m=abc1234g", KNOWN), null);
-  assert.equal(decodeFilters("#abc1234", KNOWN), null);
+  const h = decode(`#q=${"x".repeat(200)}&wann=nonsense&wo=mars&art=rave&stil=techno`);
+  assert.deepEqual(h, { ...EMPTY, q: "x".repeat(Q_MAX) });
+  assert.equal(decode("#m=abc1234g"), null);
+  assert.equal(decode("#abc1234"), null);
+  assert.equal(decode(""), null);
 });
 
-// Distance and train are gone (S4): an old link with the radius r= still opens, without it.
-test("an old distance radius (#r=25) is dropped silently", () => {
-  assert.ok(isStateHash("#r=25"));
-  assert.deepEqual(decodeFilters("#r=25", KNOWN), {
-    q: "",
-    genre: "",
-    format: "",
-    cantons: [],
-    quick: "",
-    months: [],
-    past: false,
-  });
-  const h = decodeFilters("#wo=ZH&r=25&wann=weekend", KNOWN);
-  assert.deepEqual(h.cantons, ["ZH"]);
-  assert.equal(h.quick, "weekend");
-  assert.equal(encodeFilters(h), "wo=ZH&wann=weekend");
+// Every old link of PLAN §6: normalised once on load (the store writes it back with replaceState).
+test("old links (PLAN §6): g=, f=, canton lists, wann=7 / tomorrow / month lists, r=, past=", () => {
+  const cases = {
+    "#g=reggae": { stil: "reggae" },
+    "#g=roots": { stil: "reggae" },
+    "#g=dancehall": { stil: "reggae" },
+    "#g=nyabinghi": { stil: "reggae" },
+    "#g=dub": { stil: "dub" },
+    "#g=soundsystem": { art: "soundsystem" },
+    "#g=ska": { stil: "ska" },
+    "#g=rocksteady": { stil: "ska" },
+    "#g=ska-punk": { stil: "ska" },
+    "#g=festival": { art: "festival" },
+    "#f=festival": { art: "festival" },
+    "#g=ska&f=festival": { art: "festival", stil: "ska" },
+    "#wo=ZH": { wo: "zuerich" },
+    "#wo=GE,VD": { wo: "romandie" },
+    "#wo=BE,SO": { wo: "bern" },
+    "#wo=TI,I": { wo: "tessin" },
+    "#wo=D": { wo: "basel" },
+    "#wo=ZH,BE": {}, // two regions: dropped
+    "#wo=XX": {},
+    "#wann=today": { wann: "today" },
+    "#wann=weekend": { wann: "weekend" },
+    "#wann=7": { wann: "30" }, // A11
+    "#wann=tomorrow": { wann: "2026-12-01" },
+    "#wann=2026-12,2027-01": { wann: "2026-12" },
+    "#wann=2026-10,2027-1": { wann: "2027-01" }, // the first month that is not over, padded
+    "#wann=2026-11": { wann: "2026-11" }, // the running month
+    "#wann=2026-10": {}, // over
+    "#wann=2026-11-29": {}, // a day that is over
+    "#r=25": {},
+    "#past=1": {},
+    "#wo=ZH&r=25&wann=weekend&past=1": { wo: "zuerich", wann: "weekend" },
+  };
+  for (const [hash, want] of Object.entries(cases))
+    assert.deepEqual(decode(hash), { ...EMPTY, ...want }, hash);
+  // Rewritten: the store encodes what it read.
+  assert.equal(encodeFilters(decode("#g=roots&wo=GE,VD&wann=7&past=1")), "wann=30&wo=romandie&stil=reggae");
 });

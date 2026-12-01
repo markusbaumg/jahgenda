@@ -68,7 +68,7 @@ jobs:
         run: |
           for day in 2026-10-31 2026-11-29; do
             echo "::group::E2E_TODAY=$day"
-            E2E_TODAY=$day npx playwright test tests/a11y.spec.js tests/views.spec.js tests/when.spec.js tests/rows.spec.js tests/festival.spec.js
+            E2E_TODAY=$day npx playwright test tests/a11y.spec.js tests/views.spec.js tests/filters.spec.js tests/rows.spec.js tests/festival.spec.js
             echo "::endgroup::"
           done
       - name: Upload report and traces

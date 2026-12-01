@@ -1,23 +1,17 @@
 <script>
   /* «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (PLAN A7) – three plain links in the
    * Info sheet (S7) and the Kalender view, built from the feed next to the page (src/lib/calendar.js
-   * feedUrl / webcalUrl). They took over from the subscribe sticker.
-   * `region`: one canton's feed (jahgenda-<code>.ics) instead of all shows. */
+   * feedUrl / webcalUrl). They took over from the subscribe sticker. */
   import { feedUrl, webcalUrl } from "../lib/calendar.js";
   import { copyText } from "../lib/share.js";
   import { live } from "../stores/live.svelte.js";
-  import { shortRegion } from "../lib/regions.js";
   import { t } from "../i18n/i18n.svelte.js";
 
-  let { region = "" } = $props();
-
   const page = () => (typeof location === "undefined" ? "https://jahgenda.ch/" : location.href);
-  const https = $derived(feedUrl(region, page()));
-  const webcal = $derived(webcalUrl(region, page()));
+  const https = $derived(feedUrl("", page()));
+  const webcal = $derived(webcalUrl("", page()));
   const google = $derived(`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(https)}`);
-  const lead = $derived(
-    region ? t("sub.leadRegion", { code: region, name: shortRegion(region) }) : t("sub.lead"),
-  );
+  const lead = $derived(t("sub.lead"));
 
   // The feed address is in no address bar: copied, the button says so; otherwise a prompt shows it.
   let copied = $state(false);

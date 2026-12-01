@@ -18,11 +18,6 @@ a:visited {
   color: var(--green-text);
   text-decoration: none;
 }
-/* The wordmark link in the sticky bar keeps the brand colours (cream «Jah», gold «genda»), visited or not. */
-.mini-brand,
-.mini-brand:visited {
-  color: var(--text);
-}
 .about .authors .heart {
   color: var(--red-text);
 }

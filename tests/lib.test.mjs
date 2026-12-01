@@ -332,12 +332,19 @@ test("isSoldOut: only `sold_out: true` (#98; the validator allows no other value
   assert.equal(isSoldOut(null), false);
 });
 
-test("showType: the tag only when not a concert – the data's type, and end_date is a festival (S8)", () => {
+test("showType: the tag only when not a concert – the data's type, else the title rules (S8, S9)", () => {
   assert.equal(showType(show()), "");
+  assert.equal(showType(show({ title: "K.O.S Crew Dancehall Mood" })), "party", "read from the title (S9)");
+  assert.equal(showType(show({ title: "Famos175 + Bloody Soundsystem" })), "soundsystem");
+  assert.equal(
+    showType({ ...show({ title: "Bloody Soundsystem" }), _type: "concert" }),
+    "",
+    "the stored _type wins",
+  );
   assert.equal(showType(show({ type: "concert" })), "");
   assert.equal(showType(show({ type: "soundsystem" })), "soundsystem");
   assert.equal(showType(show({ type: "party" })), "party");
-  assert.equal(showType(show({ type: "rave" })), "", "an unknown type is no tag");
+  assert.equal(showType(show({ type: "rave" })), "", "an unknown type falls back to the rules: a concert");
   assert.equal(showType(show({ end_date: "2026-10-18" })), "festival");
   assert.equal(showType(show({ end_date: "2026-10-16" })), "", "an end_date on the same day is no range");
   assert.equal(showType({ ...show(), _end: new Date(2026, 9, 18) }), "festival");

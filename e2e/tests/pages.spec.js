@@ -10,13 +10,18 @@ test("index.html: no console errors with the real data", async ({ page, baseURL 
   const errors = watchErrors(page, baseURL);
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
-  await expect(page.locator("#genres .chip").first()).toHaveText("Alle");
+  await expect(page.locator("#toggle-what .fl-val")).toHaveText("Was");
   await settle(page);
-  // Exercise the interactive bits once, still watching the console.
+  // Exercise the interactive bits once, still watching the console: the search and the three sheets.
+  await page.click("#search-open");
   await page.fill("#q", "a");
-  await page.click("#toggle-where");
-  await page.click("#toggle-when");
-  await page.keyboard.press("Escape");
+  await page.keyboard.press("Enter");
+  for (const which of ["when", "where", "what"]) {
+    await page.click(`#toggle-${which}`);
+    await expect(page.locator(`dialog.sheet-${which}`)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(`dialog.sheet-${which}`)).toBeHidden();
+  }
   await appTab(page, "calendar").click();
   await expect(page.locator("#calendar .cal-grid")).toBeVisible();
   expect(errors).toEqual([]);
