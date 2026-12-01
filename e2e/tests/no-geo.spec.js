@@ -2,7 +2,17 @@
 // never touches navigator.geolocation – not on load, not in the Wo sheet, not in the calendar or on the
 // map – and shows no distance, no «Distanz & Zug anzeigen», no SBB and no «you are here». An old link
 // with the distance radius (#r=25) still opens, without it.
-const { test, expect, useFixture, openList, tab, openFilter, filterClosed } = require("./helpers");
+const {
+  test,
+  expect,
+  useFixture,
+  openList,
+  tab,
+  openFilter,
+  filterClosed,
+  FIXTURE,
+  DEFAULT_HASH,
+} = require("./helpers");
 
 // The worst case for a silent auto-locate: the browser already allows the position.
 test.use({ geolocation: { latitude: 46.9481, longitude: 7.4474 }, permissions: ["geolocation"] });
@@ -75,16 +85,18 @@ test("an old link with the distance radius (#r=25) is dropped silently", async (
   await expect(page.locator("#list .show")).toHaveCount(2); // the canton still applies, as its region
   await expect(page.locator("#toggle-where .fl-val")).toHaveText("Bern & Solothurn");
   await expect(page.locator("#results")).not.toContainText(/km|Umkreis/);
-  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#wo=bern");
+  // A filter link without art= is every type, and the address now says so.
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe("#wo=bern&art=all");
   await expect(page.locator(".link-note")).toBeHidden(); // no «Show nicht mehr in der Agenda»
   expect(await geoCalls(page)).toEqual([]);
 });
 
+// Nothing but the radius is no filter link: the page opens as on a first visit (Konzert + Festival).
 test("a link with nothing but the old radius (#r=25) opens the plain list", async ({ page }) => {
   await page.goto("/#r=25");
   await expect(page.locator("#list .show").first()).toBeVisible();
-  await expect(page.locator("#list .show")).toHaveCount(6); // nothing filtered
-  await expect.poll(() => page.evaluate(() => location.hash)).toBe("");
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault); // only the first visit's Art
+  await expect.poll(() => page.evaluate(() => location.hash)).toBe(DEFAULT_HASH);
   await expect(page.locator(".link-note")).toBeHidden();
   expect(await geoCalls(page)).toEqual([]);
 });

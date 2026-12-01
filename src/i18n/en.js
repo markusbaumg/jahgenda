@@ -11,7 +11,7 @@ export default {
   "manifest.description": "Upcoming reggae, dub and ska shows in Switzerland.",
   "skip.agenda": "Skip to the shows",
   "skip.footer": "Skip to the bottom",
-  "header.home": "Back to the top: all shows, no filters",
+  "header.home": "Back to the top of the agenda",
   "header.country": "Switzerland",
   "lang.label": "Language",
   "lang.self": "Show the page in English",
@@ -54,6 +54,8 @@ export default {
   "was.art": "Type",
   "was.stil": "Style",
   "was.all": "All",
+  "was.several": "several at once",
+  "was.without": "All but {type}",
   "was.show": { one: "Show {n} show", other: "Show {n} shows" },
   "type.concert": "Concert",
   "type.soundsystem": "Sound system & DJ",
@@ -65,6 +67,9 @@ export default {
   "results.reset": "Reset",
   "results.didReset": { one: "{n} show, filters reset", other: "{n} shows, filters reset" },
   "q.quoted": "“{q}”",
+  "hidden.more": { one: "{n} more show: {types}", other: "{n} more shows: {types}" },
+  "hidden.show": "Show them",
+  "hidden.showLabel": "Show them: {types}",
   // --- Empty states, status -------------------------------------------------------------------------
   "empty.for": "Nothing found for {what}",
   "empty.nothing": "Nothing found",
@@ -248,6 +253,10 @@ export default {
   "info.reloadTitle": "Check for a new version and reload",
   "info.reloading": "Loading …",
   "end.all": { one: "That's the only show.", other: "That's all {n} shows." },
+  "end.selection": {
+    one: "That's the only show in this selection.",
+    other: "That's all {n} shows in this selection.",
+  },
   "end.info": "About · Contact",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "About Jahgenda",

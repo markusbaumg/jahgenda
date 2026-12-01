@@ -123,12 +123,17 @@ test("a festival without acts says «Line-up folgt», in the row and in the shee
   await expect(sheet.locator(".lineup-soon")).toHaveText("Line-up folgt");
 });
 
+// Festival is in the first visit's Art (Konzert + Festival, 2026-12-01): Konzert out leaves the festivals.
 test("Was → Festival filters to the festivals and back (S9)", async ({ page }) => {
+  await expect(page.locator("#list .show")).toHaveCount(3);
   const sheet = await openFilter(page, "what");
   const chip = sheet.locator('[data-was="art"][data-value="festival"]');
+  const concert = sheet.locator('[data-was="art"][data-value="concert"]');
   await expect(chip.locator("small")).toHaveText(", 2 Shows");
-  await expect(chip).toHaveAttribute("aria-pressed", "false");
-  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+  await expect(concert).toHaveAttribute("aria-pressed", "true");
+  await concert.click();
+  await expect(concert).toHaveAttribute("aria-pressed", "false");
   await expect(chip).toHaveAttribute("aria-pressed", "true");
   await sheet.locator(".was-show").click();
   await expect(page.locator("#list .show")).toHaveCount(2);

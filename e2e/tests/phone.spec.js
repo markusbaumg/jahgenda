@@ -119,12 +119,17 @@ test("at 320 px: a long title takes two lines at most, the acts one; nothing rea
 
 // The hit span of a control: the vertical run of points at its centre that elementFromPoint hands to it
 // (the drawn box may stay 32–36 px; the invisible extension has to make up the rest). A control out of
-// sight (a sheet's lower options at 200 % text) is first scrolled to the middle of its scroller.
+// sight or partly under something fixed (a sheet's lower options at 200 % text, Kalender's › half under
+// the tab bar on a 375×667 screen at 200 %, where the result line sits above the month since the default
+// Art of 2026-12-01) is first scrolled to the middle of its scroller.
 const hitSpan = (locator) =>
   locator.evaluate((el) => {
     let r = el.getBoundingClientRect();
-    const mid = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    if (!(mid && (mid === el || el.contains(mid)))) {
+    const own = (y) => {
+      const e = document.elementFromPoint(r.left + r.width / 2, y);
+      return e && (e === el || el.contains(e));
+    };
+    if (![r.top + 1, r.top + r.height / 2, r.bottom - 1].every(own)) {
       el.scrollIntoView({ block: "center", behavior: "instant" });
       r = el.getBoundingClientRect();
     }

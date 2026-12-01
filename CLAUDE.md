@@ -130,6 +130,19 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   a sheet that leads to another tab («Auf der Karte zeigen» → Karte, Wann «Bestimmter Tag?» → Kalender) is a step,
   not a tab switch: Back / the «‹ Zurück» pill on that tab brings that sheet back over the tab, row and calendar day it
   came from; the next Back closes it, the one after leaves. Tab-bar taps still never add a Back entry.
+- **Filter defaults and memory (owner, 2026-12-01, dictated):** «For the filter, set the default filters to
+  concert and festival. Additionally, remember the settings in the local storage from all the filters except for
+  the keyword search and the variant. I don't know. Come up with an idea of what we could do or not.» Left out by
+  default: «SoundSystem/Party». Built as: Art is a set (several types at once, «Alle» = every type); a first
+  visit shows Konzert + Festival; **Wo and Was are remembered** (jahStore `filters`, `{ v: 1, wo, art, stil }`),
+  written only when the visitor changes Wo or Was; «the variant» was read as **Wann** – Suche and Wann are
+  never remembered, nor the tab (the app opens on Liste). A filter link shows the sender's view and never writes
+  the memory; an address without a filter is the memory, else the defaults; «Zurücksetzen» = the defaults, the
+  memory removed. The hash always names the Art (`art=concert,festival`, `art=all`); a link without `art=` is
+  every type, as old links always meant. What the default hides is named (the Was control, the result line)
+  and offered at the list end and in the empty state («25 weitere Shows: Soundsystem & DJ, Party · Zeigen»).
+  Trade-off, accepted: soundsystem nights are core to the scene, and about a quarter of the upcoming shows
+  (25 of 111 on 2026-12-01) are now one tap away – revisit if visitors miss them.
 - **Mischpult (owners' console, story #55):** `mischpult.html` is the second Vite entry (`src/mischpult/`) and the
   one tool for the owners: tabs Status (heartbeat + watchdog verdict), Läufe (the run log), Aussortiert (dropped
   candidates, deduped across runs, «Gehört rein»), Quellen & Venues, Prompt & Regeln, Genres — each by

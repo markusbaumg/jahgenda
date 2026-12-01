@@ -12,7 +12,7 @@ export default {
   "manifest.description": "Kommende Reggae-, Dub- und Ska-Shows in der Schweiz.",
   "skip.agenda": "Zur Agenda",
   "skip.footer": "Zum Seitenende",
-  "header.home": "Zum Anfang: Agenda ohne Filter",
+  "header.home": "Zum Anfang der Agenda",
   "header.country": "Schweiz",
   "lang.label": "Sprache",
   "lang.self": "Seite auf Deutsch anzeigen",
@@ -57,6 +57,9 @@ export default {
   "was.art": "Art",
   "was.stil": "Stil",
   "was.all": "Alle",
+  // Art takes several types at once (owner 2026-12-01); three of four are named by the one left out.
+  "was.several": "mehrere möglich",
+  "was.without": "Ohne {type}",
   "was.show": { one: "{n} Show anzeigen", other: "{n} Shows anzeigen" },
   // The labels of data/types.json and the style families of data/genres.json (tests/test_contract.py).
   "type.concert": "Konzert",
@@ -69,6 +72,10 @@ export default {
   "results.reset": "Zurücksetzen",
   "results.didReset": { one: "{n} Show, Filter zurückgesetzt", other: "{n} Shows, Filter zurückgesetzt" },
   "q.quoted": "«{q}»",
+  // The shows only the Art hides, at the list end and in the empty state (HiddenTypes.svelte).
+  "hidden.more": { one: "{n} weitere Show: {types}", other: "{n} weitere Shows: {types}" },
+  "hidden.show": "Zeigen",
+  "hidden.showLabel": "Zeigen: {types}",
   // --- Empty states, status -------------------------------------------------------------------------
   // «Nichts gefunden für «xyzzy» · Heute · Tessin»
   "empty.for": "Nichts gefunden für {what}",
@@ -227,6 +234,11 @@ export default {
   "info.reloadTitle": "Nach einer neuen Version schauen und neu laden",
   "info.reloading": "Lädt …",
   "end.all": { one: "Das ist die einzige Show.", other: "Das sind alle {n} Shows." },
+  // The same while the Art leaves shows out («25 weitere Shows: … · Zeigen» follows).
+  "end.selection": {
+    one: "Das ist die einzige Show dieser Auswahl.",
+    other: "Das sind alle {n} Shows dieser Auswahl.",
+  },
   "end.info": "Über Jahgenda · Kontakt",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "Über Jahgenda",

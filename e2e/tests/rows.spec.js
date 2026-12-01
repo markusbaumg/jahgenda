@@ -14,6 +14,8 @@ const {
   openList,
   showSheet,
   seedPlan,
+  ALL_TYPES,
+  rememberFilters,
   pressTab,
   oneOfEachType,
   openFilter,
@@ -99,11 +101,11 @@ test("one tab stop per row: a button named by title, time, venue and town; no ac
   await useFixture(page);
   await openList(page);
   const rows = page.locator("#list .show");
-  await expect(rows).toHaveCount(FIXTURE.upcoming);
+  await expect(rows).toHaveCount(FIXTURE.byDefault);
   const stops = await rows.evaluateAll((els) =>
     els.map((li) => li.querySelectorAll("a[href], button, input, select, textarea, [tabindex]").length),
   );
-  expect(stops).toEqual(Array(FIXTURE.upcoming).fill(1));
+  expect(stops).toEqual(Array(FIXTURE.byDefault).fill(1));
   const first = rows.first().locator("button.row");
   await expect(first).toHaveAccessibleName("Roots Night, 20:30, Dachstock, Bern");
   await expect(page.locator("#list .actions, #list .act, #list .star, #list .canton, #list a")).toHaveCount(
@@ -138,13 +140,13 @@ test("a planned row: gold edge and ✓ (a marker, hidden from screen readers), �
   page,
 }) => {
   await useFixture(page);
-  await seedPlan(page, { [`${iso(plusDays(3))}-dub-station-zurich`]: "going" });
+  await seedPlan(page, { [`${iso(plusDays(10))}-ska-fiesta-luzern`]: "going" });
   await openList(page);
   const row = page.locator("#list .show.planned");
   await expect(row).toHaveCount(1);
   await expect(row.locator(".row-check")).toHaveText(/✓/);
   await expect(row.locator(".row-check")).toHaveAttribute("aria-hidden", "true");
-  await expect(row.locator("button.row")).toHaveAccessibleName(/^Dub Station, .+, in deinem Plan$/);
+  await expect(row.locator("button.row")).toHaveAccessibleName(/^Ska Fiesta, .+, in deinem Plan$/);
   const edge = await row
     .locator("button.row")
     .evaluate((b) => getComputedStyle(b, "::before").backgroundColor);
@@ -152,10 +154,12 @@ test("a planned row: gold edge and ✓ (a marker, hidden from screen readers), �
   await expect(page.locator("#list .show:not(.planned) .row-check")).toHaveCount(0);
 });
 
+// A visitor who chose «Alle» in Was: the soundsystem night is on the list (the first visit leaves it out).
 test("a soundsystem night gets its tag and the acts line «mit A, B +2» in --muted; a concert no tag", async ({
   page,
 }) => {
   await useFixture(page, { extra: [DUBTOPIA] });
+  await rememberFilters(page, ALL_TYPES);
   await openList(page);
   const row = page.locator(`#list .show[data-id="${DUBTOPIA.id}"]`);
   await expect(row.locator(".kind.soundsystem")).toHaveText("Soundsystem");
@@ -175,12 +179,13 @@ test("a soundsystem night gets its tag and the acts line «mit A, B +2» in --mu
 
 // One show of each type (helpers.js oneOfEachType, S11, PLAN §5.2): the type word leads the row's meta line
 // and its spoken name – never for a concert –, the sheet's date line says it too, and under Was each type
-// counts one and picks exactly its show.
+// counts one and picks exactly its show. The visitor chose «Alle» in Was, so all four are on the list.
 test("one show of each type: its tag in the row, its name and the sheet; one each under Was", async ({
   page,
 }) => {
   const types = oneOfEachType();
   await useFixture(page, { shows: Object.values(types) });
+  await rememberFilters(page, ALL_TYPES);
   await openList(page);
   const row = (k) => page.locator(`#list .show[data-id="${types[k].id}"]`);
   await expect(row("concert").locator(".kind")).toHaveCount(0);

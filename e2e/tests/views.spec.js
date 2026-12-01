@@ -16,6 +16,9 @@ const {
   scrollToEnd,
   noShowThisMonth,
   openFilter,
+  FIXTURE,
+  inArt,
+  DEFAULT_HASH,
 } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
@@ -34,14 +37,23 @@ const weekdayDate = (d) =>
   `${de({ weekday: "short" }, d).replace(".", "")} ${de({ day: "numeric", month: "short" }, d)}`;
 const nShows = (n) => `${n} Show${n === 1 ? "" : "s"}`;
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-// The fixture's upcoming shows in the month `step` months from today (none of them runs over days).
-const upcomingIn = (step) => {
+// The fixture's upcoming shows in the month `step` months from today (none of them runs over days), under
+// an Art: Kalender follows the filters, so by default the first visit's Konzert + Festival; [] every type,
+// as a link without art= has it.
+const upcomingIn = (step, art) => {
   const m = monthOf(step);
   return fixtureShows().filter((s) => {
     const d = new Date(`${s.date}T12:00`);
-    return s.date >= iso(TODAY) && d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth();
+    return (
+      s.date >= iso(TODAY) &&
+      d.getFullYear() === m.getFullYear() &&
+      d.getMonth() === m.getMonth() &&
+      inArt(art)(s)
+    );
   });
 };
+// The address of a tab at the defaults: «#art=concert,festival&view=calendar».
+const viewHash = (view) => new RegExp(`${DEFAULT_HASH}&view=${view}$`);
 const cal = (page) => page.locator("#calendar");
 const onMonth = (page) => page.locator("#calendar .cal-month:not([inert])");
 // A real load with this hash (a fresh start, not a hash change on the page that is open).
@@ -83,7 +95,7 @@ test("Kalender: a Mo–So grid of the month of the next show, with that month's 
   await expect(cal(page).locator(".cal-day .show")).toHaveCount(n);
 
   await tab(page, "list").click();
-  await expect(page.locator("#list .show")).toHaveCount(fixtureShows().length - 1); // one is past
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault); // one is past, one no Art of it
   await expect(cal(page)).toBeHidden();
 });
 
@@ -127,7 +139,7 @@ test("Kalender: a tapped day filters the rows; «✕ Ganzer Monat» brings the m
   // The picked day is the calendar's own: Liste is untouched.
   await today.click();
   await tab(page, "list").click();
-  await expect(page.locator("#list .show")).toHaveCount(fixtureShows().length - 1);
+  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.byDefault);
 });
 
 test("Kalender: ‹ ›, the ←/→ keys and a swipe (scrollLeft) change the month", async ({ page }) => {
@@ -237,15 +249,16 @@ test("Kalender: an empty month says so and offers the next show", async ({ page 
   await expect(cal(page).locator(".cal-day .show .row")).toContainText("Spring Skank");
 });
 
+// A link without art= is every type: Kalender counts all of them.
 test("Kalender ignores a Wann set on Liste; back on Liste it is still set", async ({ page }) => {
   await load(page, "#wann=today");
   await expect(page.locator("#list .show")).toHaveCount(1);
   await tab(page, "calendar").click();
   // No Wann here: the grid is the «when».
   await expect(page.locator("#toggle-when")).toBeHidden();
-  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(0).length);
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(0, []).length);
   await cal(page).locator('[data-cal="1"]').click();
-  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(1).length);
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(1, []).length);
   await expect(page).toHaveURL(/wann=today/);
   await tab(page, "list").click();
   await expect(page.locator("#toggle-when")).toBeVisible();
@@ -260,10 +273,12 @@ test("on Kalender the result line counts Kalender's shows, without the Liste Wan
   await tab(page, "calendar").click();
   await expect(page.locator("#results")).toHaveText("2 Shows · «Rote» · Zurücksetzen");
   await expect(page.locator("#results-live")).toHaveText("2 Shows · «Rote»");
-  // «Zurücksetzen» here clears every filter (the Liste Wann too); the focus goes to «Wo», «Wann» is hidden.
+  // «Zurücksetzen» here goes back to the defaults (the Liste Wann cleared too); the focus goes to «Wo», «Wann»
+  // is hidden.
   await page.locator("#results [data-reset]").click();
   await expect(page.locator("#toggle-where")).toBeFocused();
-  await expect(page).toHaveURL(/#view=calendar$/);
+  await expect(page).toHaveURL(viewHash("calendar"));
+  await expect(page.locator("#results-live")).toHaveText(`${FIXTURE.byDefault} Shows, Filter zurückgesetzt`);
 });
 
 test("offline or stale, the line above the Kalender rows says so (A15)", async ({ page, context }) => {
@@ -460,7 +475,7 @@ test("«Auf der Karte zeigen» in a show sheet opens Karte on that venue", async
   await go.click();
   await expect(sheet).toBeHidden();
   await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
-  await expect(page).toHaveURL(/#view=map$/);
+  await expect(page).toHaveURL(viewHash("map"));
   await leaflet(page);
   // Centred on the venue, close enough for its pin to stand alone (the pin's tip is the spot).
   const pin = map(page).locator('.pin-icon[aria-label^="Dachstock"]');
@@ -532,7 +547,7 @@ test("offline the map says so and leads back to the list", async ({ page, contex
 test("a reload keeps the tab; a fresh start opens on Liste", async ({ page }) => {
   await tab(page, "calendar").click();
   await expect(page.locator("#calendar")).toBeVisible();
-  await expect(page).toHaveURL(/#view=calendar$/);
+  await expect(page).toHaveURL(viewHash("calendar"));
   await page.reload();
   await expect(page.locator("#calendar .cal-grid")).toBeVisible();
   await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
@@ -599,7 +614,7 @@ test("the tab bar: Liste · Karte · Kalender · Mein Plan, named, on screen on 
 test("switching tabs adds no history entry; the tab is in the address", async ({ page }) => {
   const entries = await page.evaluate(() => history.length);
   for (const name of ["calendar", "map", "plan", "list", "calendar"]) await tab(page, name).click();
-  await expect(page).toHaveURL(/#view=calendar$/);
+  await expect(page).toHaveURL(viewHash("calendar"));
   expect(await page.evaluate(() => history.length)).toBe(entries);
   await tab(page, "list").click();
   await expect(page).not.toHaveURL(/view=/);

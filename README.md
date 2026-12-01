@@ -68,13 +68,13 @@ src/components/DayGroup.svelte         One <section class="day"> per date: the s
 src/components/Row.svelte              One show: one <button> (title / [TYPE] time · venue, town, crest / acts / ›) that opens the show sheet; gold edge + ✓ when planned.
 src/components/Toast.svelte            The note toast («In deinem Plan ✓ …», «Link kopiert», the link when copying failed), role=status; on the page and inside the show sheet.
 src/components/Status.svelte           Loading skeleton, error state with retry, empty states.
-src/components/ListEnd.svelte          The list end: «Das sind alle {n} Shows.», «Über Jahgenda · Kontakt ›» (opens the Info sheet), the stamp line.
+src/components/ListEnd.svelte          The list end: «Das sind alle {n} Shows.», what the Art leaves out («Zeigen»), «Über Jahgenda · Kontakt ›» (opens the Info sheet), the stamp line.
 src/components/info/InfoSheet.svelte   The Info sheet: install card or «Du nutzt die App ✓», «Über Jahgenda», feed links, contact mail, language switch, stamp.
 src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (the Info sheet, the feed of all shows).
 src/components/festival/               The festival line-up in the show sheet (by day, «Tag offen», «Line-up folgt») and the card styles.
 src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list, the stamp; the quiet reload after 1 h.
-src/stores/filters.svelte.js           Filter UI state: which sheet is open, the tab (#view=), the words of the line (values, names, result line, status), the URL hash.
-src/components/filters/                The filter line «Suche · Wann · Wo · Was», the Wann / Wo / Was sheets, the result line, the empty state, URL glue.
+src/stores/filters.svelte.js           Filter UI state: which sheet is open, the tab (#view=), the words of the line (values, names, result line, status), the URL hash, the remembered Wo and Was.
+src/components/filters/                The filter line «Suche · Wann · Wo · Was», the Wann / Wo / Was sheets, the result line, the empty state, the hidden-types offer (HiddenTypes.svelte), URL glue.
 src/stores/reveal.svelte.js            Deep links #<short>: open the show sheet (the token leaves the address), the stale-link note.
 src/components/list/                   The stale-link note (LinkNote) and the list styles.
 src/stores/plan.svelte.js              Mein Plan: the plan (jahStore «marks», any value counts), plan / unplan / undo, pruning after a good load («marks.missing»), the first-plan toast.
@@ -106,7 +106,7 @@ src/lib/scroll.js                      … scrolls the page makes itself (deep l
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, the row a sheet returns to); a contract test checks components render them.
 src/lib/share.js                       … copy to the clipboard (1 s timeout) and the one «Teilen» (navigator.share, else copy text + link); a test guards that nothing else shares.
-src/lib/state-hash.js                  … the pure half of the filter store: the Wann ranges, the #q=…&wann=…&wo=…&art=…&stil=… hash, old links.
+src/lib/state-hash.js                  … the pure half of the filter store: the Wann ranges, the Art set and its defaults, the #q=…&wann=…&wo=…&art=…&stil=… hash, old links, the remembered Wo and Was.
 src/lib/load.js                        … the one fetch helper (data/*.json paths, raw.githubusercontent.com) for the agenda and the Mischpult.
 src/lib/health.js / drops.js           … Mischpult: the watchdog verdict (mirrors check_freshness.py), the dropped-candidate dedupe
                                        and the «Gehört rein» issue link.
@@ -116,7 +116,7 @@ src/i18n/i18n.svelte.js                … the runes store: first-visit choice, 
 src/i18n/de.js / fr.js / en.js         … the message tables: German is the source, French and English translate it.
 src/components/LangSwitch.svelte       The DE · FR · EN switch in the Info sheet (44 px targets).
 public/                                Static files, copied as they are into dist/ (img/, fonts, robots.txt, the pages below).
-public/store.js                        Client storage abstraction (marks = Mein Plan, marks.missing, install, lang) — localStorage today, swappable later; drops old keys (view too).
+public/store.js                        Client storage abstraction (marks = Mein Plan, marks.missing, install, lang, filters = Wo and Was) — localStorage today, swappable later; drops old keys (view too).
 src/sw.js                              Service worker source (vite-plugin-pwa injectManifest → dist/sw.js): shell precache, data network-first (4 s).
 src/stores/pwa.svelte.js               PWA glue: worker registration, new versions applied by themselves (untouched page / background), the «Neue Version» state and «Neu laden» (Info); the manifest is in vite.config.js.
 src/components/pwa/UpdateToast.svelte  The «Neue Version von Jahgenda · Aktualisieren» toast.
@@ -187,18 +187,40 @@ short value that ellipsizes («Wochenende», «Bern & …») and is named «Wann
   never hidden. There is no distance or train feature (cut on 2026-11-30): the page never asks for the
   position (`tests/no-geo.test.mjs` and `e2e/tests/no-geo.spec.js` guard this).
 - **Was** — Art: Konzert · Soundsystem & DJ · Party · Festival (`src/lib/types.js`: the show's `type`, else
-  its title) and Stil: Reggae · Dub · Ska (the families of `data/genres.json`). A chip applies at once; the
-  gold «81 Shows anzeigen» closes the sheet.
+  its title), several at once («mehrere möglich»: a type chip goes in or out, «Alle» is every type, and so are
+  none or all four), and Stil: Reggae · Dub · Ska (the families of `data/genres.json`), one at a time. A chip
+  applies at once; the gold «81 Shows anzeigen» closes the sheet. The control names the set: «Konzert ·
+  Festival», «Ohne Party» for three of four, «Konzert · Ska» with a style. It ellipsizes where the line is
+  short: at 100 % text «Konzert · Festival» fits from 390 px in German, 412 px in French and 430 px in
+  English, so many phones show «Konzert · Fes…» («Concert · F…», at 320 px in English just «C…»); the
+  result line under it always names the set in full.
 - **Suche** — word starts over title, venue, town, canton, region and acts; a style word must be whole
   («ska» finds the ska shows, not «Skarra Mucci»); dots, «St.» / «Sankt», accents and the spoken short
   names fold (O.B.F = obf, Züri = Zürich); regions in DE / FR / EN («romandy», «Tessin»).
 
-While a filter is set, one line under it reads «3 Shows · Fr 4.–So 6. Dez. · Bern & Solothurn ·
-Zurücksetzen» (the focus goes to «Wann» after a reset), and a hidden status speaks each change. When nothing
-matches: «Nichts gefunden für …», «Filter zurücksetzen» (or «Suche löschen» for a search alone) and the next
-show under every filter but Wann. The filters live in the URL hash (`#q=…&wann=weekend&wo=bern&art=party&stil=ska`,
-written with replaceState), so a filtered view survives a reload; old links (`g=`, `f=`, canton lists
-`wo=GE,VD`, `wann=7`, month lists, `r=`, `past=`) are rewritten once (PLAN §6). Links: `#<short hash>` (a
+**What a page starts with** (owner, 2026-12-01). A first visit shows **Konzert + Festival**: Soundsystem &
+DJ and Party are left out, and said so – the Was control reads «Konzert · Festival», the result line «86 Shows
+· Konzert · Festival», and where the list ends (and in the empty state) one quiet line offers the rest: «25
+weitere Shows: Soundsystem & DJ, Party · Zeigen» («Zeigen» = «Alle» in Art, the focus on «Was»); the count
+above it then reads «Das sind alle 86 Shows dieser Auswahl.», not «Das sind alle 86 Shows.». **Wo and
+Was are remembered** in jahStore `filters` (`{ v: 1, wo, art: [...], stil }`, `public/store.js`), written only
+when the visitor changes Wo or Was; **Suche, Wann and the tab are not** (a «Heute» of last week is wrong
+today; the app opens on Liste). A filter link shows exactly what it names and never writes the memory; an
+address with no filter in it – the plain one, the installed app's start, a show link, `#view=map` – takes the
+memory, else the defaults. Junk or another version in storage reads as nothing remembered. A remembered or
+linked style is checked against `data/genres.json` once the data is in; until then it is kept as it is, so
+the line names it from the first paint and a Wo or Art change made while the shows load keeps it.
+
+While a filter is set – the default Art counts – one line under it reads «3 Shows · Fr 4.–So 6. Dez. · Bern &
+Solothurn · Konzert · Festival · Zurücksetzen»; «Zurücksetzen» (not there at the defaults) goes back to the
+defaults, clears Suche and Wann, forgets the remembered Wo and Was, and puts the focus on «Wann». A hidden
+status speaks each change. When nothing matches: «Nichts gefunden für …», «Filter zurücksetzen» (or «Suche
+löschen» for a search alone) and the next show under every filter but Wann. The filters live in the URL hash
+(`#q=…&wann=weekend&wo=bern&art=concert,festival&stil=ska`, written with replaceState), so a filtered view
+survives a reload. The hash always names the Art – `art=concert,festival` for the defaults, `art=all` for
+every type – so a link shows the same to everyone, whatever they remember. Old links keep their meaning: one
+without `art=` is every type (as it always was), a single `art=concert` a set of one, and `g=`, `f=`, canton
+lists `wo=GE,VD`, `wann=7`, month lists, `r=`, `past=` are rewritten once (PLAN §6). Links: `#<short hash>` (a
 show), `#view=calendar|map|plan` and an old list link `#m=…` / `#mine=…` — combinable with `&`, parsed by one
 `parseHash()`; a stale show link says that the show is gone instead of silently showing everything, an old list
 link is stripped from the address bar without a word (sharing is cut, 2026-11-30).
@@ -523,7 +545,8 @@ spec runs on five projects: desktop Chrome (1280×800), an iPhone 13 emulated in
 WebKit at 200 % text – the A18 release setup, the `textScale` option of `e2e/tests/helpers.js`). Where an
 engine lacks what a check needs (CDP in WebKit, a download event for a calendar file, routing past the
 service worker) the test says so and runs where it can. One spec per area – list, the filter line
-and its Wann / Wo / Was sheets (`filters.spec.js`), the three views (the map really loads Leaflet), the rows and the show
+and its Wann / Wo / Was sheets (`filters.spec.js`), the defaults and the remembered Wo and Was
+(`filter-memory.spec.js`), the three views (the map really loads Leaflet), the rows and the show
 sheet (`rows.spec.js`, `sheet.spec.js`), Mein Plan (`plan.spec.js`), «In meinen Kalender» opening
 `ics/<id>.ics` on an iPhone (`ics.spec.js`; the blob offline and on a Mac, Google Calendar elsewhere, the way
 back when the file is gone or the network drops), the installed app (`standalone.spec.js`: safe-area insets

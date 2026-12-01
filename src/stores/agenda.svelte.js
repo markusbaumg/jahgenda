@@ -4,8 +4,12 @@
  * browser.
  *
  * The filters (story S9, PLAN §6): q (search), wann (src/lib/state-hash.js wannRange), wo (a region of
- * src/lib/regions.js), art (a type of src/lib/types.js) and stil (a style family of data/genres.json).
+ * src/lib/regions.js), art (a set of types of src/lib/types.js, [] = every type; owner 2026-12-01) and
+ * stil (a style family of data/genres.json). Which values they start with – a link's, the remembered ones
+ * or the defaults (Konzert + Festival) – is the filter store's (src/stores/filters.svelte.js).
  * What they test is precomputed per show at load: _type, _region, _families and the search words _words.
+ * hiddenByArt: the shows that every other filter lets through and only the Art hides – the list end and the
+ * empty state offer them («23 weitere Shows: Soundsystem & DJ, Party · Zeigen»).
  * Past shows never show (a running festival is not past). Wann does not apply on Kalender (S10, PLAN §5.5:
  * the grid is the «when»): there `wann` is "" for the visible set, every count and `filtered`, while
  * filters.wann – Liste's, in the hash – stays as it is. */
@@ -13,7 +17,7 @@ import { parseDay, shortId, venueKey } from "../lib/index.js";
 import { searchWords, styleWords, parseQuery, matchesSearch } from "../lib/search.js";
 import { todayStart, setTimeFlags, monthStart, addDays } from "../lib/dates.js";
 import { wannRange, isoMonth } from "../lib/state-hash.js";
-import { typeOf } from "../lib/types.js";
+import { typeOf, TYPES } from "../lib/types.js";
 import { regionOf } from "../lib/regions.js";
 import { DATA, fetchJson, tryJson } from "../lib/load.js";
 import { stampOf } from "../lib/stamp.js";
@@ -48,8 +52,9 @@ function createAgenda() {
   }
   let today = $state.raw(todayStart());
 
-  // The filters (PLAN §6): "" = not set.
-  const filters = $state({ q: "", wann: "", wo: "", art: "", stil: "" });
+  // The filters (PLAN §6): "" = not set; art [] = every type. The filter store sets them before the first
+  // rows are drawn.
+  const filters = $state({ q: "", wann: "", wo: "", art: [], stil: "" });
 
   // HEUTE / MORGEN pills only while the data is fresher than 48 h: stale data must not claim a day.
   const isFresh = () => dataUpdated > 0 && Date.now() - dataUpdated < 48 * 3600 * 1000;
@@ -80,14 +85,29 @@ function createAgenda() {
     const art = "art" in o ? o.art : filters.art;
     const stil = "stil" in o ? o.stil : filters.stil;
     if (wo && s._region !== wo) return false;
-    if (art && s._type !== art) return false;
+    if (art.length && !art.includes(s._type)) return false;
     if (stil && !s._families.includes(stil)) return false;
     return matchesSearch(s, queryOf("q" in o ? o.q : filters.q));
   }
   const isVisible = (s, o = {}) => !s._past && inRange(s, o) && matchesFilters(s, o);
 
   const visible = $derived(shows.filter((s) => isVisible(s)));
-  const filtered = $derived(Boolean(filters.q.trim() || wann() || filters.wo || filters.art || filters.stil));
+  const filtered = $derived(
+    Boolean(filters.q.trim() || wann() || filters.wo || filters.art.length || filters.stil),
+  );
+  // The shows only the Art hides (every other filter lets them through), and their types in TYPES order.
+  const hiddenByArt = $derived.by(() => {
+    const art = filters.art;
+    if (!art.length) return { n: 0, types: [] };
+    const types = new Set();
+    let n = 0;
+    for (const s of shows)
+      if (!art.includes(s._type) && isVisible(s, { art: [] })) {
+        n++;
+        types.add(s._type);
+      }
+    return { n, types: TYPES.filter((t) => types.has(t)) };
+  });
   const hasUpcoming = $derived(shows.some((s) => !s._past));
   // Every month («2026-12») an upcoming show touches, in order: the month chips of the Wann sheet.
   const months = $derived.by(() => {
@@ -217,6 +237,10 @@ function createAgenda() {
     },
     get filtered() {
       return filtered;
+    },
+    /** { n, types }: the shows only the Art hides, and their types («Soundsystem & DJ, Party · Zeigen»). */
+    get hiddenByArt() {
+      return hiddenByArt;
     },
     /** The Wann in force: filters.wann, "" on Kalender. */
     get wann() {

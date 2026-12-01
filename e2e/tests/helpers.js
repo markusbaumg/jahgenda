@@ -4,6 +4,7 @@
 const base = require("@playwright/test");
 const { expect } = base;
 const { default: AxeBuilder } = require("@axe-core/playwright");
+const { typeOf, TYPES } = require("../../src/lib/types.js");
 
 // Every spec takes `test` and `expect` from here. `textScale` is a project option (playwright.config.js): the
 // «iPhone SE WebKit» project sets 2, and every page of its context is then at 200 % text from the first paint
@@ -103,6 +104,8 @@ function show(date, title, venue, genres, time = "20:30") {
 // 6 upcoming shows (ZH 3, BE 2, LU 1; exactly one today; two in next month) + 1 past show (AG).
 // Types (src/lib/types.js): «Dub Station» is a soundsystem (its genre), the rest concerts. Styles: Reggae 3
 // (Roots Night, Rocksteady Social, Next Month Reggae), Dub 1, Ska 3 (rocksteady is Ska).
+// A first visit shows Konzert + Festival only (owner, 2026-12-01: DEFAULT_ART): 5 of the 6, «Dub Station»
+// is left out (FIXTURE.byDefault, perRegionByDefault) – one tap away in Was, or «Zeigen» at the list end.
 function fixtureShows() {
   return [
     show(plusDays(-5), "Vergangene Show", "KIFF", ["dancehall"]),
@@ -116,6 +119,9 @@ function fixtureShows() {
 }
 const FIXTURE = {
   upcoming: 6,
+  // Under the first visit's Art (Konzert + Festival): all but «Dub Station».
+  byDefault: 5,
+  perRegionByDefault: { zuerich: 2, bern: 2, basel: 0, zentral: 1, ost: 0, romandie: 0, tessin: 0 },
   // The Wo sheet's regions (PLAN §5.3): Zürich, Bern & Solothurn, Zentralschweiz; the rest have none.
   perRegion: { zuerich: 3, bern: 2, basel: 0, zentral: 1, ost: 0, romandie: 0, tessin: 0 },
   perType: { concert: 5, soundsystem: 1, party: 0, festival: 0 },
@@ -124,6 +130,40 @@ const FIXTURE = {
   // The month of «Next Month Reggae» as the hash writes it (wann=YYYY-MM).
   nextMonthKey: monthKey(nextMonth(9)),
 };
+
+// --- The filters a page starts with (owner, 2026-12-01) ------------------------------------------------
+// The first visit's Art: Konzert + Festival; the hash of the plain list says so (it always names the Art).
+const DEFAULT_ART = ["concert", "festival"];
+const DEFAULT_HASH = "#art=concert,festival";
+// Whether a show is listed under an Art (a list of types; [] = every type), by the page's own type rules.
+const inArt =
+  (art = DEFAULT_ART) =>
+  (s) =>
+    !art.length || art.includes(typeOf(s));
+// The remembered Wo and Was in jahStore «filters» (public/store.js), as the page writes them.
+const ALL_TYPES = { v: 1, wo: "", art: [], stil: "" }; // a visitor who chose «Alle» in Art
+// Put a memory in place before the first load of the page – once per tab, so a reload reads what the page
+// itself wrote since. `memory` is stored as JSON; a string goes in as it is (junk for the tolerance test).
+async function rememberFilters(page, memory) {
+  await page.addInitScript(
+    (m) => {
+      try {
+        if (sessionStorage.getItem("e2e.filters")) return;
+        sessionStorage.setItem("e2e.filters", "1");
+        localStorage.setItem("jahgenda.filters", m);
+      } catch {
+        /* about:blank, private mode */
+      }
+    },
+    typeof memory === "string" ? memory : JSON.stringify(memory),
+  );
+}
+// What the page remembered (null: nothing).
+const remembered = (page) =>
+  page.evaluate(() => {
+    const raw = localStorage.getItem("jahgenda.filters");
+    return raw === null ? null : JSON.parse(raw);
+  });
 
 // Three more fixtures for the phone matrix (S11), each `shows` or `extra` for useFixture:
 // - noShowThisMonth(): the base fixture's two shows of next month alone – none this month, past or coming,
@@ -216,7 +256,7 @@ function watchErrors(page, origin) {
 }
 
 // The hidden status of the filter line (#results-live, role=status, A10): «2 Shows · Dieses Wochenende ·
-// Bern & Solothurn» after each change, «6 Shows, Filter zurückgesetzt» after a reset.
+// Bern & Solothurn · Konzert · Festival» after each change, «5 Shows, Filter zurückgesetzt» after a reset.
 const results = (page) => page.locator("#results-live");
 // The visible result line under the filter line, only while a filter is set: «2 Shows · … · Zurücksetzen».
 const resultLine = (page) => page.locator("#results");
@@ -253,16 +293,38 @@ async function pickWo(page, value) {
   await sheet.locator(`[data-wo="${value}"]`).click();
   await filterClosed(page, "where");
 }
-// Was: a chip applies at once; the gold «N Shows anzeigen» closes the sheet. { art, stil }, "" = Alle.
+// Was: a chip applies at once; the gold «N Shows anzeigen» closes the sheet. { art, stil }: stil one style
+// ("" = Alle); art the set of types to end up with – a list, one type, or "" / [] for «Alle» – reached by
+// tapping the type chips that differ (they toggle since 2026-12-01).
 async function pickWas(page, choice) {
   const sheet = await openFilter(page, "what");
   for (const [key, value] of Object.entries(choice)) {
+    if (key === "art") {
+      await setArt(sheet, value);
+      continue;
+    }
     const chip = sheet.locator(`[data-was="${key}"][data-value="${value}"]`);
     await chip.click();
     await expect(chip).toHaveAttribute("aria-pressed", "true");
   }
   await sheet.locator(".was-show").click();
   await filterClosed(page, "what");
+}
+async function setArt(sheet, value) {
+  const want = Array.isArray(value) ? value : value ? [value] : [];
+  const chip = (v) => sheet.locator(`[data-was="art"][data-value="${v}"]`);
+  if (!want.length) {
+    await chip("").click();
+    await expect(chip("")).toHaveAttribute("aria-pressed", "true");
+    return;
+  }
+  for (const type of TYPES) {
+    const on = (await chip(type).getAttribute("aria-pressed")) === "true";
+    if (on === want.includes(type)) continue;
+    await chip(type).click();
+    await expect(chip(type)).toHaveAttribute("aria-pressed", String(!on));
+  }
+  await expect(chip("")).toHaveAttribute("aria-pressed", "false");
 }
 // «Suche»: the line becomes the field; Enter puts the search in and closes the keyboard (the field goes).
 async function search(page, text) {
@@ -430,6 +492,12 @@ module.exports = {
   useClock,
   useFixture,
   openList,
+  DEFAULT_ART,
+  DEFAULT_HASH,
+  inArt,
+  ALL_TYPES,
+  rememberFilters,
+  remembered,
   watchErrors,
   results,
   resultLine,
