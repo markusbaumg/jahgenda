@@ -294,3 +294,8 @@ Setting: **Search suggestions automatically: yes**
 - Lloyd Parks — rocksteady, reggae, roots · Rototom 2025
 - The Magnetics — ska, rocksteady · Rototom 2024
 - Nattyflo — reggae · Reggae Jam 2026, Summerjam 2026
+- The Suicide Machines — ska-punk, found via Club Vaudeville
+- K-Man & The 45s — ska, found via Dynamo
+- Mahom — dub, found via Château Rouge
+- Organic Sound System — soundsystem, dub, found via Château Rouge
+- Mike Love — reggae, found via Mühle Hunziken
