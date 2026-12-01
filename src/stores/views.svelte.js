@@ -12,6 +12,8 @@
  *   there, not combined, and still set back on Liste (calShows). `shown`: the shows the tab on screen draws.
  * - Karte (S10): a pin opens the venue sheet with that venue's rows (VenueSheet.svelte), a row there the
  *   show sheet on top of it; «Auf der Karte zeigen» in a show sheet opens Karte on that venue (showOnMap).
+ *   That show keeps its pin while Karte is on screen, also when the filters leave it out (a Kalender row
+ *   under a Liste Wann, a Mein Plan card under any filter): the link never opens a map without its pin.
  * - Mein Plan is a tab of its own (S8, src/components/plan/PlanTab.svelte). */
 import { flushSync } from "svelte";
 import { agenda } from "./agenda.svelte.js";
@@ -34,20 +36,28 @@ export const hasPosition = (s) => Boolean(s) && typeof s.lat === "number" && typ
 function createViews() {
   // Kalender: the upcoming shows under every filter but Wann (agenda.matchesFilters leaves Wann out).
   const calShows = $derived(agenda.shows.filter((s) => !s._past && agenda.matchesFilters(s)));
-  const shown = $derived(ui.view === "calendar" ? calShows : agenda.visible);
+
+  // «Auf der Karte zeigen»: { show } – a new object per ask; MapView centres on the show's venue once per
+  // object. It holds while Karte is on screen (start() lets it go on another tab).
+  let mapFocus = $state.raw(null);
+  // The asked-for show when the filters leave it out: Karte draws its pin all the same.
+  const mapExtra = $derived.by(() => {
+    const s = ui.view === "map" && mapFocus ? mapFocus.show : null;
+    return s && !agenda.visible.some((x) => x.id === s.id) ? s : null;
+  });
+  const shown = $derived(
+    ui.view === "calendar" ? calShows : mapExtra ? [...agenda.visible, mapExtra] : agenda.visible,
+  );
 
   // The venue sheet: { title, city, canton, items } of the pin that was tapped; the pin gets the focus back
   // (asked when the sheet opens and again when it closes: a plan made meanwhile redraws the pins).
   let venue = $state.raw(null);
   let venueOpen = $state(false);
   let venuePin = () => null;
-  // «Auf der Karte zeigen»: the spot the map centres on ({ lat, lon }); MapView takes it once it has drawn.
-  let mapFocus = $state.raw(null);
 
   // The tab bar (and the offline map's «Zur Liste»): switch, or back to the top.
   function setTab(next) {
     if (!VIEWS.includes(next)) return;
-    if (next !== "map") mapFocus = null; // a spot asked for while the map could not draw goes stale
     if (next === ui.view) {
       quietScroll(1000);
       window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
@@ -68,7 +78,7 @@ function createViews() {
         setTab("map");
         window.scrollTo({ top: 0 });
       }
-      mapFocus = { lat: s.lat, lon: s.lon };
+      mapFocus = { show: s };
     });
   }
 
@@ -80,6 +90,9 @@ function createViews() {
     $effect.root(() => {
       $effect(() => {
         document.documentElement.dataset.tab = ui.view;
+        // Another tab (however it came: the tab bar, a hash, Back): «Auf der Karte zeigen» is done. Only the
+        // tab is read here – the ask itself lands before the tab switch it starts has run.
+        if (ui.view !== "map") mapFocus = null;
       });
     });
   }
@@ -97,7 +110,8 @@ function createViews() {
     get calShows() {
       return calShows;
     },
-    /** The shows the tab on screen draws (Kalender: calShows; Liste and Karte: agenda.visible). */
+    /** The shows the tab on screen draws (Kalender: calShows; Liste: agenda.visible; Karte: agenda.visible
+     * and the show «Auf der Karte zeigen» asked for). */
     get shown() {
       return shown;
     },
@@ -122,12 +136,9 @@ function createViews() {
     closeVenue() {
       venueOpen = false;
     },
-    /** The spot «Auf der Karte zeigen» asked for (null when none); MapView clears it once it is there. */
+    /** «Auf der Karte zeigen»: { show } while Karte is on screen after it (null when none). */
     get mapFocus() {
       return mapFocus;
-    },
-    clearMapFocus() {
-      mapFocus = null;
     },
     setTab,
     showOnMap,

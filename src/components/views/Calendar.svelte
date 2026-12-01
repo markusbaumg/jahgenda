@@ -2,17 +2,20 @@
   /* Kalender (PLAN §3.1 H, §5.5, story S10): a date picker that filters the rows below it.
    * - A Mo–So grid of 44 px cells per month: one gold dot on a day with shows, Sa / So in red, a ring on
    *   today, past days (and the neighbouring months' days) muted and not focusable. A day with no show can
-   *   still be picked; it says so.
+   *   still be picked; it says so. The weekday heads have two letters in every language («Mo Tu We»,
+   *   «lu ma me»): three («Mon», «lun») run into each other on a 375 px phone at 200 % text (A18).
    * - The months sit side by side in a horizontal scroll-snap track: the swipe is the browser's own (native
    *   momentum on the iPhone, a trackpad swipe on a desktop), no gesture code. ‹ › and the ←/→ keys change
-   *   the month too. Only the month on screen can be reached: the others are inert.
+   *   the month too. Only the month on screen can be reached: the others are inert. The title is a polite
+   *   live region: a screen reader hears the new month, however it changed.
    * - It opens on the month of the next show it lists (a running festival: this month), never on an empty
    *   one; the months run from this one to the last month with a show.
    * - `shows`: Search, Wo and Was apply, Wann does not (views.calShows) – a Wann set on Liste is ignored
    *   here and still set back on Liste. The picked day is the calendar's own: it never reaches Liste.
    * - Below the grid: the stale / offline line (A15), the scope – «Sa 12. Dez. · 5 Shows · ✕ Ganzer Monat»
-   *   for a picked day, else the month – and its rows (DayGroup, the list's anatomy). An empty month says so
-   *   and offers the next show: «Keine Shows im Januar – nächste: Fr 12. Feb. ›». */
+   *   for a picked day, else the month – and its rows (DayGroup, the list's anatomy). «✕ Ganzer Monat» hands
+   *   the focus back to the day it unpicks (it removes itself). An empty month says so and offers the next
+   *   show: «Keine Shows im Januar – nächste: Fr 12. Feb. ›». */
   import DayGroup from "../DayGroup.svelte";
   import { tick, untrack } from "svelte";
   import { agenda } from "../../stores/agenda.svelte.js";
@@ -44,8 +47,8 @@
   let picked = $state(""); // the picked day (YYYY-MM-DD), "" = the whole month
 
   const dayKey = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
-  // Mo … So in the page's language (2024-01-01 was a Monday).
-  const weekdays = $derived(Array.from({ length: 7 }, (_, i) => dow(new Date(2024, 0, 1 + i))));
+  // Mo … So in the page's language, two letters (2024-01-01 was a Monday): «Mo Di», «Mo Tu», «lu ma».
+  const weekdays = $derived(Array.from({ length: 7 }, (_, i) => dow(new Date(2024, 0, 1 + i)).slice(0, 2)));
   const today = $derived(agenda.today || todayStart());
   const todayKey = $derived(dayKey(today));
 
@@ -181,6 +184,13 @@
     await tick();
     bringUp();
   }
+  // «✕ Ganzer Monat» goes with the picked day: the focus goes back to that day, never to <body>.
+  async function wholeMonth() {
+    const day = picked;
+    picked = "";
+    await tick();
+    track?.querySelector(`[data-day="${day}"]`)?.focus({ preventScroll: true });
+  }
   // On a phone the picked day's rows start below the fold: bring the first one up – no further than the
   // scope line under the filter line, so the grid stays on screen to pick the next day.
   function bringUp() {
@@ -229,7 +239,9 @@
           disabled={idx <= 0}
           onclick={() => go(idx - 1)}><span aria-hidden="true">&lsaquo;</span></button
         >
-        <h2 class="cal-title" tabindex="-1" bind:this={title}>{monthFmt.format(month)}</h2>
+        <h2 class="cal-title" tabindex="-1" aria-live="polite" aria-atomic="true" bind:this={title}>
+          {monthFmt.format(month)}
+        </h2>
         <button
           type="button"
           class="cal-nav"
@@ -282,7 +294,7 @@
         {#if picked}
           <span id="cal-scope">{weekdayDate(parseDay(picked))} · {nShows(rows.length)}</span>
           <span aria-hidden="true">·</span>
-          <button type="button" class="linkish cal-whole" onclick={() => (picked = "")}
+          <button type="button" class="linkish cal-whole" onclick={wholeMonth}
             ><span aria-hidden="true">✕&nbsp;</span>{t("cal.wholeMonth")}</button
           >
         {:else if monthShows.length}

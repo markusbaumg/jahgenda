@@ -6,7 +6,9 @@
  * The filters (story S9, PLAN §6): q (search), wann (src/lib/state-hash.js wannRange), wo (a region of
  * src/lib/regions.js), art (a type of src/lib/types.js) and stil (a style family of data/genres.json).
  * What they test is precomputed per show at load: _type, _region, _families and the search words _words.
- * Past shows never show (a running festival is not past). */
+ * Past shows never show (a running festival is not past). Wann does not apply on Kalender (S10, PLAN §5.5:
+ * the grid is the «when»): there `wann` is "" for the visible set, every count and `filtered`, while
+ * filters.wann – Liste's, in the hash – stays as it is. */
 import { parseDay, shortId, venueKey } from "../lib/index.js";
 import { searchWords, styleWords, parseQuery, matchesSearch } from "../lib/search.js";
 import { todayStart, setTimeFlags, monthStart, addDays } from "../lib/dates.js";
@@ -52,9 +54,12 @@ function createAgenda() {
   // HEUTE / MORGEN pills only while the data is fresher than 48 h: stale data must not claim a day.
   const isFresh = () => dataUpdated > 0 && Date.now() - dataUpdated < 48 * 3600 * 1000;
 
+  // Whether Wann applies: not on Kalender (the filter store, which knows the tab, sets the test).
+  let wannApplies = () => true;
+  const wann = () => (wannApplies() ? filters.wann : "");
   // A festival counts for every range it touches. `o` replaces single filters for what-if counts.
   const inRange = (s, o = {}) => {
-    const range = wannRange("wann" in o ? o.wann : filters.wann, today);
+    const range = wannRange("wann" in o ? o.wann : wann(), today);
     return !range || (s._day <= range[1] && (s._end || s._day) >= range[0]);
   };
 
@@ -82,9 +87,7 @@ function createAgenda() {
   const isVisible = (s, o = {}) => !s._past && inRange(s, o) && matchesFilters(s, o);
 
   const visible = $derived(shows.filter((s) => isVisible(s)));
-  const filtered = $derived(
-    Boolean(filters.q.trim() || filters.wann || filters.wo || filters.art || filters.stil),
-  );
+  const filtered = $derived(Boolean(filters.q.trim() || wann() || filters.wo || filters.art || filters.stil));
   const hasUpcoming = $derived(shows.some((s) => !s._past));
   // Every month («2026-12») an upcoming show touches, in order: the month chips of the Wann sheet.
   const months = $derived.by(() => {
@@ -214,6 +217,14 @@ function createAgenda() {
     },
     get filtered() {
       return filtered;
+    },
+    /** The Wann in force: filters.wann, "" on Kalender. */
+    get wann() {
+      return wann();
+    },
+    /** `fn()` says whether Wann applies (the filter store: not on Kalender). */
+    setWannApplies(fn) {
+      wannApplies = fn;
     },
     get loadState() {
       return loadState;

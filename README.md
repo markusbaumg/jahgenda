@@ -222,14 +222,16 @@ the calendar feeds, the contact address and the language switch sit in the Info 
 grid of 44 px days per month – a gold dot on a day with shows, Sa / So in red, a ring on today, past days muted
 and not focusable – with the months side by side in a horizontal scroll-snap track (the swipe is the
 browser's own; ‹ › and ←/→ too). It opens on the month of the next show; Search, Wo and Was apply, Wann does
-not (a Wann set on Liste is ignored there and still set back on Liste). Under the grid: the stale / offline
+not (a Wann set on Liste is ignored there – in the result line and its count too – and still set back on
+Liste). Under the grid: the stale / offline
 line, then the month's rows, or a tapped day's («Sa 12. Dez. · 5 Shows · ✕ Ganzer Monat»); an empty month
 says so and offers the next show. **Karte** has no header: the map fills the room between the filter line
 and the tab bar, so the page never scrolls under it. It loads Leaflet 1.9.4 and OpenStreetMap tiles on first
 open only – offline «Die Karte braucht Internet. Die Liste geht auch offline.» with [Zur Liste] –, is fitted
 to the filtered pins (max zoom 12) and shows one striped pin per venue (gold centre = festival, star = in Mein
 Plan); a pin opens the venue sheet with that venue's rows, a row the show sheet on top. «Auf der Karte
-zeigen» in a show sheet opens Karte on that venue. Nothing jumps between tabs.
+zeigen» in a show sheet opens Karte on that venue, with its pin even when the filters leave the show out (a
+Kalender row under a Liste Wann, a Mein Plan card). Nothing jumps between tabs.
 
 **Motion and performance** (`design/ui-revamp.md` §4): every duration is a token (`--t-1` … `--t-4`,
 `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top

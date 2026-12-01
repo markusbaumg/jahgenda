@@ -144,8 +144,13 @@ test("the filter line, its sheets, the tabs and the calendar's › and days have
   // A set search: «ska» and its ✕.
   await search(page, "ska");
   expect(await hitSpan(page.locator(".fl-clear"))).toBeGreaterThanOrEqual(HIT);
+  // The calendar without the search, so it opens on today's month (it opens on the next show it lists).
+  await page.locator(".fl-clear").click();
+  await expect(page.locator("#search-open")).toBeVisible();
   await tab(page, "calendar").click();
   expect(await hitSpan(page.locator('#calendar [data-cal="1"]'))).toBeGreaterThanOrEqual(HIT);
+  // Today in the grid's last rows (a month's end) sits under the tab bar at 390×664: measured in the open.
   const today = page.locator("#calendar .cal-month:not([inert]) .cal-cell.today");
+  await today.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
   expect(await hitSpan(today)).toBeGreaterThanOrEqual(HIT);
 });

@@ -11,6 +11,7 @@ const {
   openShow,
   show,
   fixtureShows,
+  seedPlan,
 } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
@@ -60,14 +61,18 @@ test("Kalender: a Mo–So grid of the month of the next show, with that month's 
   const days = [...new Set(upcomingIn(0).map((s) => s.date))];
   await expect(month.locator(".cal-cell.has")).toHaveCount(days.length);
   for (const d of days) await expect(month.locator(`[data-day="${d}"] .cal-dot`)).toHaveCount(1);
-  // Past days are muted text, not buttons; the buttons in red are Saturdays and Sundays.
+  // Past days are muted text, not buttons; the buttons in red are the month's coming Saturdays and Sundays
+  // (on its last weekdays none is left: the heads Sa / So are red all the same).
   await expect(month.locator(".cal-cell.past")).toHaveCount(TODAY.getDate() - 1);
   await expect(month.locator("button.cal-cell.past, button.cal-cell.other")).toHaveCount(0);
+  await expect(cal(page).locator(".cal-dow.we")).toHaveText(["Sa", "So"]);
+  const weekend = [];
+  for (let d = new Date(TODAY); d.getMonth() === TODAY.getMonth(); d.setDate(d.getDate() + 1))
+    if (d.getDay() === 0 || d.getDay() === 6) weekend.push(iso(d));
   const red = await month
     .locator("button.cal-cell.weekend")
     .evaluateAll((els) => els.map((e) => e.dataset.day));
-  expect(red.length).toBeGreaterThan(0);
-  for (const d of red) expect([0, 6], d).toContain(new Date(`${d}T12:00`).getDay());
+  expect(red).toEqual(weekend);
   // No day picked: the rows of the month on screen.
   const n = upcomingIn(0).length;
   await expect(cal(page).locator(".cal-scope")).toHaveText(`${de({ month: "long" }, TODAY)} · ${nShows(n)}`);
@@ -79,6 +84,9 @@ test("Kalender: a Mo–So grid of the month of the next show, with that month's 
 });
 
 test("Kalender: a tapped day filters the rows; «✕ Ganzer Monat» brings the month back", async ({ page }) => {
+  // The rows come up at once: a click while they are still sliding up lands on a moving page, where
+  // Playwright's scroll-into-view retries swipe the month track along (a finger cannot).
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await tab(page, "calendar").click();
   const month = onMonth(page);
   const today = month.locator(`[data-day="${iso(TODAY)}"]`);
@@ -110,6 +118,7 @@ test("Kalender: a tapped day filters the rows; «✕ Ganzer Monat» brings the m
   await today.click();
   await cal(page).locator(".cal-whole").click();
   await expect(month.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(today).toBeFocused(); // the button went with the picked day: the focus is back on that day
   await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(0).length);
   // The picked day is the calendar's own: Liste is untouched.
   await today.click();
@@ -127,6 +136,8 @@ test("Kalender: ‹ ›, the ←/→ keys and a swipe (scrollLeft) change the mo
     expect
       .poll(() => track.evaluate((t, s) => Math.abs(t.scrollLeft - s * t.clientWidth), step))
       .toBeLessThan(2);
+  // The title is a polite live region: a screen reader hears the new month, however it changed.
+  await expect(title).toHaveAttribute("aria-live", "polite");
   // The months run from this one to the last one with a show (the fixture's: next month).
   await expect(prev).toBeDisabled();
   await next.click();
@@ -213,6 +224,19 @@ test("Kalender ignores a Wann set on Liste; back on Liste it is still set", asyn
   await expect(page.locator("#toggle-when")).toBeVisible();
   await expect(page.locator("#list .show")).toHaveCount(1);
   await expect(page).toHaveURL(/wann=today/);
+});
+
+// The result line and the hidden status follow: on Kalender they count its shows and leave the Wann out.
+test("on Kalender the result line counts Kalender's shows, without the Liste Wann", async ({ page }) => {
+  await load(page, "#wann=today&q=Rote");
+  await expect(page.locator("#status")).toContainText("Nichts gefunden für «Rote» · Heute");
+  await tab(page, "calendar").click();
+  await expect(page.locator("#results")).toHaveText("2 Shows · «Rote» · Zurücksetzen");
+  await expect(page.locator("#results-live")).toHaveText("2 Shows · «Rote»");
+  // «Zurücksetzen» here clears every filter (the Liste Wann too); the focus goes to «Wo», «Wann» is hidden.
+  await page.locator("#results [data-reset]").click();
+  await expect(page.locator("#toggle-where")).toBeFocused();
+  await expect(page).toHaveURL(/#view=calendar$/);
 });
 
 test("offline or stale, the line above the Kalender rows says so (A15)", async ({ page, context }) => {
@@ -419,6 +443,50 @@ test("«Auf der Karte zeigen» in a show sheet opens Karte on that venue", async
   const box = await pin.boundingBox();
   expect(Math.abs(box.x + box.width / 2 - (frame.x + frame.width / 2))).toBeLessThan(20);
   expect(Math.abs(box.y + box.height - (frame.y + frame.height / 2))).toBeLessThan(20);
+});
+
+// Kalender ignores a Liste Wann and Mein Plan every filter: «Auf der Karte zeigen» from there still finds the
+// venue's pin on the map (drawn for the show asked for, as long as Karte is on screen).
+test("«Auf der Karte zeigen» shows the venue's pin also when the filters leave the show out", async ({
+  page,
+}) => {
+  const frame = async () => {
+    await leaflet(page);
+    const pin = map(page).locator('.pin-icon[aria-label^="Rote Fabrik"]');
+    await expect(pin).toBeVisible();
+    await expect.poll(() => tileZoom(page)).toBe(15);
+    const f = await map(page).boundingBox();
+    const b = await pin.boundingBox();
+    expect(
+      b.x >= f.x && b.x + b.width <= f.x + f.width && b.y >= f.y && b.y + b.height <= f.y + f.height,
+    ).toBe(true);
+  };
+  // Wann «Heute» on Liste (Roots Night at the Dachstock), a Kalender row next month at the Rote Fabrik.
+  await load(page, "#wann=today");
+  await tab(page, "calendar").click();
+  await cal(page).locator('[data-cal="1"]').click();
+  await cal(page).locator(".cal-day .show .row", { hasText: "Next Month Ska" }).click();
+  await showSheet(page).locator('[data-act="map"]').click();
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await frame();
+  await expect(map(page).locator(".pin-icon")).toHaveCount(2); // the Dachstock (Heute) and the Rote Fabrik
+  // Another tab lets it go: back on Karte only the filtered pin is left.
+  await tab(page, "list").click();
+  await tab(page, "map").click();
+  await expect(map(page).locator(".pin-icon")).toHaveCount(1);
+  await expect(map(page).locator('.pin-icon[aria-label^="Dachstock"]')).toHaveCount(1);
+
+  // Mein Plan under a search that finds nothing: the card's sheet leads to a map with its pin, not to
+  // «Nichts gefunden».
+  const ska = fixtureShows().find((s) => s.title === "Next Month Ska").id;
+  await seedPlan(page, { [ska]: "going" });
+  await load(page, "#q=zzzznotfound&view=plan");
+  await page.locator(`.plan-card[data-id="${ska}"] .card-open`).click();
+  await showSheet(page).locator('[data-act="map"]').click();
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await frame();
+  await expect(map(page).locator(".pin-icon")).toHaveCount(1);
+  await expect(page.locator("#status")).toBeHidden();
 });
 
 test("offline the map says so and leads back to the list", async ({ page, context }) => {

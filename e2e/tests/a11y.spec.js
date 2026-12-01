@@ -180,6 +180,11 @@ test("picking a day keeps the focus on it and marks it pressed; ←/→ take the
   await expect(target).toBeFocused();
   await expect(target).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator('#calendar [aria-pressed="true"]')).toHaveCount(1);
+  // «✕ Ganzer Monat» goes with the picked day: the focus goes back to that day, never to <body>.
+  await page.locator("#calendar .cal-whole").focus();
+  await page.keyboard.press("Enter");
+  await expect(target).toHaveAttribute("aria-pressed", "false");
+  await expect(target).toBeFocused();
   // Another month: the focus moves to its first day (the old month turns inert and would drop it).
   await page.keyboard.press("ArrowRight");
   await expect(calMonth(page).locator("button.cal-cell").first()).toBeFocused();
@@ -193,6 +198,51 @@ test("picking a day keeps the focus on it and marks it pressed; ←/→ take the
   await expect(page.locator("#calendar .cal-track")).toBeInViewport({ ratio: 0.5 });
   await expect(page.locator("#calendar .cal-day .show").first()).toBeInViewport();
 });
+
+// A18's release setup (iPhone SE, 375×667, 200 % text; tagged @phone, so WebKit too): the weekday heads of
+// the grid stay apart in every language («MON TUE», «LUN MAR» ran into each other), the day numbers stay in
+// their cells, nothing reaches past the right edge.
+for (const lang of ["de", "fr", "en"]) {
+  test(
+    `375×667 at 200 % text: the calendar's weekday heads and days stay apart (${lang})`,
+    {
+      tag: "@phone",
+    },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 667 });
+      await page.goto(`/?lang=${lang}#view=calendar`);
+      await expect(calMonth(page).locator(".cal-cell")).toHaveCount(42);
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      await page.waitForTimeout(100);
+      const bad = await page.evaluate(() => {
+        const text = (e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect();
+        };
+        const out = [];
+        const heads = [...document.querySelectorAll("#calendar .cal-dow")];
+        heads.forEach((h, i) => {
+          const box = h.getBoundingClientRect();
+          const t = text(h);
+          if (t.left < box.left - 0.5 || t.right > box.right + 0.5)
+            out.push(`${h.textContent} out of its column`);
+          if (i && text(heads[i - 1]).right > t.left + 0.5)
+            out.push(`${heads[i - 1].textContent}|${h.textContent}`);
+        });
+        for (const c of document.querySelectorAll("#calendar .cal-month:not([inert]) .cal-cell")) {
+          const box = c.getBoundingClientRect();
+          const t = text(c.querySelector(".cal-num"));
+          if (t.left < box.left - 0.5 || t.right > box.right + 0.5)
+            out.push(`day ${c.textContent} out of its cell`);
+        }
+        return out;
+      });
+      expect(bad, "the calendar grid at 200 %").toEqual([]);
+      expect(await clippedAtRight(page), "the calendar cut off at the right edge at 200 %").toEqual([]);
+    },
+  );
+}
 
 test("375×667 at 200 % text: the venue sheet's ✕ stays on screen, its rows scroll inside", async ({
   page,

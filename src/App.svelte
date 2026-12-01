@@ -119,7 +119,7 @@
       {/if}
     </div>
     <Calendar shows={views.calShows} active={hasRows && views.current === "calendar"} />
-    <MapView shows={agenda.visible} marks={plan.marks} active={hasRows && views.current === "map"} />
+    <MapView shows={views.shown} marks={plan.marks} active={hasRows && views.current === "map"} />
     <div id="plan" hidden={!onPlan}>
       {#if agenda.loadState === "ready" && onPlan}<PlanTab />{/if}
     </div>

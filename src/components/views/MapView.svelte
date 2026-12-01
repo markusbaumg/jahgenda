@@ -9,17 +9,18 @@
    *   zooms in).
    * - A pin opens the venue sheet with that venue's rows (VenueSheet.svelte); a row there opens the show
    *   sheet on top of it. No jump to the list, no legend, no «you are here».
-   * - «Auf der Karte zeigen» in a show sheet opens this tab centred on that venue (views.showOnMap).
+   * - «Auf der Karte zeigen» in a show sheet opens this tab centred on that venue (views.showOnMap); that
+   *   show has its pin even when the filters leave it out (views.shown).
    * - Offline (or when Leaflet cannot be fetched): «Die Karte braucht Internet. Die Liste geht auch
    *   offline.» with [Zur Liste]. Leaflet owns the DOM inside #map. */
-  import { onMount, untrack } from "svelte";
+  import { onMount } from "svelte";
   import { isFestival } from "../../stores/agenda.svelte.js";
   import { views, hasPosition, LEAFLET, LEAFLET_SRI } from "../../stores/views.svelte.js";
   import { nShows } from "../../stores/filters.svelte.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   let {
-    shows, // the filtered shows (the same the list shows)
+    shows, // the filtered shows (the same the list shows), and the one «Auf der Karte zeigen» asked for
     active = false, // the map is the view on screen
     marks = {}, // { id: value } – Mein Plan (any value counts as planned)
   } = $props();
@@ -77,6 +78,7 @@
   let pins = []; // { lat, lon, marker, shows } – every venue pin of the current render, clustered by zoom
   let pinSignature = ""; // the grouping of the last layoutPins(): unchanged → the layers stay
   let fitted = ""; // the pins the view was last fitted to: the same ones again → the visitor's view stays
+  let centred = null; // the last «Auf der Karte zeigen» the view was centred on (views.mapFocus)
 
   // Pins that would sit on top of each other at the current zoom (the whole Mittelland at the start view
   // of a portrait phone: 57 pins in a 160 px patch, 42 of them unreachable) are folded into one cluster
@@ -250,9 +252,9 @@
     // «Auf der Karte zeigen»: that venue, close enough for its pin to stand alone; else every filtered pin
     // – when they are other pins than last time.
     const key = points.map((p) => p.join()).join(";");
-    if (focus) {
-      map.setView([focus.lat, focus.lon], 15, { animate: false });
-      untrack(() => views.clearMapFocus());
+    if (focus && focus !== centred && hasPosition(focus.show)) {
+      map.setView([focus.show.lat, focus.show.lon], 15, { animate: false });
+      centred = focus;
     } else if (key !== fitted) {
       if (points.length) map.fitBounds(points, { padding: [40, 40], maxZoom: 12, animate: false });
       else map.setView([46.8, 8.2], 7, { animate: false });

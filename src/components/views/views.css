@@ -78,7 +78,12 @@
 .cal-dows {
   margin: var(--s-3) 0 var(--s-1);
 }
+/* Two letters in every language (Calendar.svelte); still too wide (huge text on a narrow phone), a head is
+ * cut at its end instead of running into the next one. */
 .cal-dow {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
   text-align: center;
   font-size: var(--fs-0);
   font-weight: 700;
