@@ -3,6 +3,105 @@
   "runs": [
     {
       "skill": "harvest-bands",
+      "at": "2026-12-01T07:12:57+01:00",
+      "runner": "cloud",
+      "added": 35,
+      "total": 392,
+      "failed_sources": [
+        "No Logo Festival (2027 line-up not announced yet; 2024/2025 not online)",
+        "Plein-les-Watts (2027 page has no line-up; archive not tried)",
+        "Afro-Pfingsten (2027 programme not out yet)",
+        "Ruhr Reggae Summer (site has videos only, no text line-up)",
+        "Rototom Sunsplash 2026 (not in the music archive yet)",
+        "Summerjam artists-2024 page (404)",
+        "Wikipedia API rate-limited (HTTP 429) – genre sources taken from web search (reggaeville, label, press pages)"
+      ],
+      "dropped": [
+        {
+          "title": "Walshy Fire",
+          "why": "Major Lazer MC, EDM/dancehall/soca blend – reggae not clearly the main genre (in doubt: out)"
+        },
+        {
+          "title": "Fayan",
+          "why": "German hip-hop (criteria.md)"
+        },
+        {
+          "title": "Bobbyezz",
+          "why": "Hip-hop (criteria.md)"
+        },
+        {
+          "title": "Heľenine oči",
+          "why": "Rock/folk/metal band with some ska and reggae – ska does not clearly shape the sound (criteria.md)"
+        },
+        {
+          "title": "Shengen Clan",
+          "why": "Alborosie's backing band, plays only with him (already Included)"
+        },
+        {
+          "title": "Black Soil",
+          "why": "Dean Fraser's band at Reeds 2026 – no source on the band itself"
+        },
+        {
+          "title": "Lisa Dainjah",
+          "why": "No reliable source on genre found"
+        },
+        {
+          "title": "Maahjesty",
+          "why": "No reliable source on genre found"
+        },
+        {
+          "title": "Conscious Culture",
+          "why": "No reliable source on genre found"
+        },
+        {
+          "title": "Etobasi",
+          "why": "No reliable source on genre found"
+        },
+        {
+          "title": "Ngoni",
+          "why": "No reliable source on genre found (ambiguous name)"
+        },
+        {
+          "title": "Sista Carmen",
+          "why": "No reliable source on genre found"
+        },
+        {
+          "title": "Skampararas",
+          "why": "No reliable source on genre found"
+        },
+        {
+          "title": "Morgana Souljah",
+          "why": "Only an auto-generated profile found (in doubt: out)"
+        },
+        {
+          "title": "Traktorkestar",
+          "why": "Balkan brass (criteria.md)"
+        },
+        {
+          "title": "Shantel & Bucovina",
+          "why": "Balkan beats (criteria.md)"
+        },
+        {
+          "title": "Bantu",
+          "why": "Afrobeat (criteria.md)"
+        },
+        {
+          "title": "Newn Afrobeat",
+          "why": "Afrobeat (criteria.md)"
+        },
+        {
+          "title": "Salatiel",
+          "why": "Afropop (criteria.md)"
+        }
+      ],
+      "notes": [
+        "Existing artists matched on line-ups got their festivals appended (7 entries).",
+        "New line-ups seen: Summerjam 2027 (first act: Chronixx), Mighty Sounds 2027 (ska/reggae), Reeds Festival 2024–2026 now readable.",
+        "Not researched yet (next run): ~150 Rototom 2024/2025 side-stage names (Dancehall, Dub Academy, Jumping, Jamkunda stages, batucadas, DJs) and New York Ska-Jazz Ensemble (no billing in the last three editions found)."
+      ]
+    },
+    {
+      "skill": "harvest-bands",
       "at": "2026-11-30T16:25:15+01:00",
       "runner": "cloud",
       "added": 44,
