@@ -32,7 +32,6 @@
     todayStart,
   } from "../../lib/dates.js";
   import { pad2, parseDay } from "../../lib/text.js";
-  import { quietScroll } from "../../lib/scroll.js";
   import { ID } from "../../lib/dom.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
@@ -213,7 +212,6 @@
     const room = scope.getBoundingClientRect().top - (line ? line.getBoundingClientRect().bottom : 0) - 8;
     const by = Math.min(lack, room);
     if (by <= 0) return;
-    quietScroll(1500);
     window.scrollBy({ top: by, behavior: reduce() ? "auto" : "smooth" });
   }
 

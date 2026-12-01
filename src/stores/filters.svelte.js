@@ -35,7 +35,6 @@ import { TYPES } from "../lib/types.js";
 import { monthFmt, monthNameFmt, weekdayDate, rangeDate, sameDay } from "../lib/dates.js";
 import { regionLabel } from "../lib/regions.js";
 import { t, has } from "../i18n/core.js";
-import { quietScroll } from "../lib/scroll.js";
 import { ID, CLASS, byId as el } from "../lib/dom.js";
 import { nav } from "./history.js";
 
@@ -316,7 +315,6 @@ function createFilterUi() {
     if (views.hidden && !status.textContent.trim()) return;
     const top = () => underBar(!target || target.hidden ? views : target);
     if (window.scrollY > top()) {
-      quietScroll(1000);
       window.scrollTo({ top: top() });
       // Fonts or the stuck bar may still move things a moment later: check the target again.
       setTimeout(() => {

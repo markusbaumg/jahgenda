@@ -1,5 +1,17 @@
 # Jahgenda UI Revamp — «Soundsystem Swiss»
 
+> **Superseded where it conflicts (30.11.2026, the redesign S1–S13, owner: «the UX is broken … too many
+> features»).** What still holds: the look – tokens and colour jobs (§2), the display face, the tricolour,
+> the motion tokens and gestures (§4) and the accessibility rules (§5). What is replaced: the constraints
+> (the page is Svelte 5 + Vite since #33), the filter bar with chips and pills (§3.2–3.4: now one line
+> «Suche · Wann · Wo · Was» with sheets), the row with its inline actions and the ★ / Interessiert / Ich gehe
+> states (§3.6, S4, S5: one tap opens the show sheet; «Mein Plan»), «≈ 4 km» and every distance (§1), the
+> install banner (§3.9: the install sheet and the «App» pill), the footer with About (§3.10: the Info sheet),
+> the view switch and the calendar pills (§3.11–3.12: the tab bar, the Kalender as a date picker) and the
+> festival ghost rows and genre chips (§3.7). The current state is README «What it is», «Filters», «Views»,
+> «Install on iPhone» and «Mein Plan»; the reversed decisions are CLAUDE.md «Redesign decisions (owners,
+> 2026-11-30)». The list look of 1.12.2026 (show cards, no hairlines) replaces §3.5–3.6's divider lines.
+
 Status: design spec, implementation-ready. Date: 2026-10-12. Scope: index.html, style.css, app.js (log.html shares style.css and must keep rendering). Constraints that do not move: no framework, no build step, one HTML / one CSS / one JS, dense scannable agenda, mobile first, LCP = first row text, offline-first PWA.
 
 Basis: five expert reviews and three judges. Consensus: Direction 1 (Soundsystem Swiss) is the skin, Direction 2 (Selecta-Bar & Abfahrtstafel) supplies the story backlog and the time dimension, Direction 3 supplies the mobile measurements and performance budget, Direction 5 the motion system, Direction 4 the accessibility rules that act as definition of done on every story.
