@@ -1,13 +1,14 @@
-// The calendar feeds after the subscribe sticker (PLAN A7): the Info sheet and the Kalender view offer three
-// plain links, «Apple/Outlook · Google · Adresse kopieren», built from the feed next to the page; «Adresse
-// kopieren» puts the https feed address on the clipboard. Desktop: the clipboard is read back in Chromium.
+// The calendar feeds after the subscribe sticker (PLAN A7): the Info sheet offers three plain links,
+// «Apple/Outlook · Google · Adresse kopieren», built from the feed next to the page; «Adresse kopieren» puts
+// the https feed address on the clipboard. Desktop: the clipboard is read back in Chromium. The Kalender tab
+// is a date picker since S10: the one feed entry lives in Info.
 const { test, expect } = require("@playwright/test");
 const { useFixture, openList, tab, openInfo } = require("./helpers");
 
 const google = (feed) => `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed)}`;
 const webcal = (feed) => feed.replace(/^https?:/, "webcal:");
 
-test("the Info sheet and the Kalender offer Apple/Outlook · Google · Adresse kopieren", async ({
+test("the Info sheet offers Apple/Outlook · Google · Adresse kopieren", async ({
   page,
   context,
   isMobile,
@@ -31,24 +32,19 @@ test("the Info sheet and the Kalender offer Apple/Outlook · Google · Adresse k
   await expect(copy).toHaveText("Adresse kopieren", { timeout: 4000 });
   await info.locator(".sheet-close").click();
   await expect(info).toBeHidden();
-
-  await tab(page, "calendar").click();
-  const cal = page.locator("#calendar .cal-subscribe");
-  await expect(cal).toHaveText("Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren");
-  await expect(cal.locator('[data-sub="apple"]')).toHaveAttribute("href", webcal(feed));
-  await expect(cal.locator('[data-sub="google"]')).toHaveAttribute("href", google(feed));
 });
 
-// The canton filter is gone (S9): with a region chosen the Kalender still offers the feed of all shows.
-test("with a region chosen, the Kalender keeps the feed of all shows", async ({ page }) => {
+// The canton filter is gone (S9): with a region chosen, Info still offers the feed of all shows.
+test("the Kalender tab has no feed links: the one feed entry is in Info, all shows", async ({ page }) => {
   await useFixture(page);
   await page.goto("/#wo=bern");
   await expect(page.locator("#list .show").first()).toBeVisible();
   await tab(page, "calendar").click();
-  const cal = page.locator("#calendar .cal-subscribe");
+  await expect(page.locator("#calendar .cal-grid")).toBeVisible();
+  await expect(page.locator("#calendar [data-sub], #calendar .cal-subscribe")).toHaveCount(0);
+  const info = await openInfo(page);
   const feed = new URL("jahgenda.ics", page.url()).href;
-  await expect(cal).toHaveText("Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren");
-  await expect(cal.locator('[data-sub="apple"]')).toHaveAttribute("href", webcal(feed));
-  await expect(cal.locator('[data-sub="google"]')).toHaveAttribute("href", google(feed));
-  await expect(page.locator("#calendar")).not.toContainText("jahgenda-BE");
+  await expect(info.locator('.info-sub [data-sub="apple"]')).toHaveAttribute("href", webcal(feed));
+  await expect(info.locator('.info-sub [data-sub="google"]')).toHaveAttribute("href", google(feed));
+  await expect(info.locator(".info-sub")).not.toContainText("jahgenda-BE");
 });

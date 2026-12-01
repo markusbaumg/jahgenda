@@ -65,8 +65,7 @@ body::after {
 
 /* Tabular numerals wherever a date or time appears. */
 .row-meta time,
-.cal-num,
-.popup-shows time {
+.cal-num {
   font-variant-numeric: tabular-nums;
 }
 

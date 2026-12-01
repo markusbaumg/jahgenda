@@ -106,7 +106,7 @@ html {
   }
   .stripe span,
   .show.planned .row::before,
-  .cal-dots i,
+  .cal-dot,
   .pin-icon {
     forced-color-adjust: none;
   }

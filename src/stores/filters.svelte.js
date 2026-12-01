@@ -82,8 +82,13 @@ function createFilterUi() {
   let filterTouched = false; // the change follows a filter tap (not a deep-link landing)
   let hashRead = false;
 
+  // Kalender ignores a Wann set on Liste (S10): its count, the result line and the status leave it out.
+  // (A derived: a switch between the other tabs leaves the visible set alone.)
+  const onCalendar = $derived(view === "calendar");
+  agenda.setWannApplies(() => !onCalendar);
+
   // --- The words of the line ------------------------------------------------------------------------
-  const wann = $derived(wannWords(f.wann, agenda.today));
+  const wann = $derived(wannWords(agenda.wann, agenda.today));
   const was = $derived(wasWords(f.art, f.stil));
   const wo = $derived(f.wo ? regionLabel(f.wo) : "");
   const q = $derived(f.q.trim());
@@ -293,13 +298,14 @@ function createFilterUi() {
     applyFilter(() => setFilter(key, value), after);
   }
   /** «Zurücksetzen» (the result line, the empty state): every filter goes, the view stays; the status says
-   * «81 Shows, Filter zurückgesetzt» and the focus moves to «Wann» (A10). */
+   * «81 Shows, Filter zurückgesetzt» and the focus moves to «Wann» (A10) – to «Wo» on Kalender, which
+   * hides «Wann». */
   function resetFilters() {
     applyFilter(() => {
       clearFilters();
       didReset = true;
     });
-    el(ID.toggleWhen)?.focus({ preventScroll: true });
+    el(onCalendar ? ID.toggleWhere : ID.toggleWhen)?.focus({ preventScroll: true });
   }
 
   return {

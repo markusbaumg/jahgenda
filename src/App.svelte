@@ -33,9 +33,10 @@
   import { pwa } from "./stores/pwa.svelte.js";
   import { install } from "./stores/install.svelte.js";
 
-  // M4: the calendar and the map; S7: the tabs (src/stores/views.svelte.js).
+  // M4: the calendar and the map; S7: the tabs (src/stores/views.svelte.js); S10: a map pin's venue sheet.
   import Calendar from "./components/views/Calendar.svelte";
   import MapView from "./components/views/MapView.svelte";
+  import VenueSheet from "./components/sheet/VenueSheet.svelte";
   import { views } from "./stores/views.svelte.js";
   // M6: the Back button and scroll restoration, live regions.
   import { tick } from "svelte";
@@ -54,7 +55,8 @@
   install.start();
   pwa.start();
 
-  const hasRows = $derived(agenda.loadState === "ready" && agenda.visible.length > 0);
+  // Kalender draws its own set (Wann does not apply there, S10): views.shown is what the tab on screen draws.
+  const hasRows = $derived(agenda.loadState === "ready" && views.shown.length > 0);
   // Mein Plan has no filters: its cards show whatever the filters say (S8).
   const onPlan = $derived(views.current === "plan");
 
@@ -107,8 +109,8 @@
     tabindex="-1"
     hidden={agenda.loadState === "error" || (agenda.loadState === "ready" && !hasRows && !onPlan)}
   >
-    <!-- Only the active view keeps its rows: the calendar's day list and the map's «Ohne Standort» list
-         reuse the row ids, and #id links must find the list row. -->
+    <!-- Only the active view keeps its rows: the calendar's rows reuse the row ids, and #id links must find
+         the list row. -->
     <div id="list" hidden={views.current !== "list"}>
       {#if hasRows && views.current === "list"}
         <!-- Stale or offline data: one muted line above the first month (src/lib/stamp.js, A15). -->
@@ -116,8 +118,8 @@
         <ShowList shows={agenda.visible} />
       {/if}
     </div>
-    <Calendar shows={agenda.visible} marks={plan.marks} active={hasRows && views.current === "calendar"} />
-    <MapView shows={agenda.visible} marks={plan.marks} active={hasRows && views.current === "map"} />
+    <Calendar shows={views.calShows} active={hasRows && views.current === "calendar"} />
+    <MapView shows={views.shown} marks={plan.marks} active={hasRows && views.current === "map"} />
     <div id="plan" hidden={!onPlan}>
       {#if agenda.loadState === "ready" && onPlan}<PlanTab />{/if}
     </div>
@@ -138,3 +140,4 @@
 <ShowSheet />
 <InfoSheet />
 <InstallSheet />
+<VenueSheet />

@@ -1,7 +1,7 @@
 <script>
   /* The show sheet (PLAN §3.1 F, story S8) on the one sheet (Sheet.svelte): everything a show offers, with
-   * words. A row, a Mein-Plan card's title, a calendar pill, a map popup and a #<short> link open it
-   * (src/stores/showsheet.svelte.js).
+   * words. A row (in the list, the calendar or a map pin's venue sheet), a Mein-Plan card's title and a
+   * #<short> link open it (src/stores/showsheet.svelte.js).
    * - Labelled by the show's title, which takes the first focus; above it the date line «SA 5. DEZ. · 23:00
    *   · SOUNDSYSTEM» with HEUTE / MORGEN while the data is fresh (LÄUFT for a running festival).
    * - Venue and town with the crest, all acts (a festival: its line-up by day, Lineup.svelte), the styles.
@@ -13,10 +13,12 @@
    * - «Infos beim Veranstalter ↗» only when it is not the Tickets address (A2), then the one «Teilen»
    *   (src/lib/share.js, §0.5): the share sheet, or the link copied – «Link kopiert» only when that worked,
    *   else the link shown to copy by hand.
+   * - «Auf der Karte zeigen ›» (S10) for a show with a position: Karte opens centred on its venue
+   *   (views.showOnMap) – not over the venue sheet, which a map pin opened: that venue is on screen already.
    * - The footnote, with «Stand 26. Nov. –» in front while the data is stale or offline (A15).
    * Toasts show inside the sheet (the page under it is inert). On close the focus goes back to what opened
-   * it – the row, the card's title or the pill that was tapped (showSheet.opener: WebKit focuses none of
-   * them on a tap) –, or – after a #<short> link – to the show's row on the tab on screen. */
+   * it – the row or the card's title that was tapped (showSheet.opener: WebKit focuses none of them on a
+   * tap) –, or – after a #<short> link – to the show's row on the tab on screen. */
   import Sheet from "./Sheet.svelte";
   import Toast from "../Toast.svelte";
   import Lineup from "../festival/Lineup.svelte";
@@ -30,6 +32,7 @@
   import { addDays, sameDay, weekdayDate, rangeDate } from "../../lib/dates.js";
   import { calendarHref, addToCalendar } from "../../lib/actions.js";
   import { shareShow } from "../../lib/share.js";
+  import { views, hasPosition } from "../../stores/views.svelte.js";
   import { rowOf } from "../../lib/dom.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
@@ -49,6 +52,8 @@
   // «Infos beim Veranstalter» only next to Tickets, and only when it leads somewhere else (A2).
   const organiser = $derived(Boolean(url && tickets && url !== tickets));
   const calHref = $derived(s ? calendarHref(s) : "");
+  // Over the venue sheet the venue is on the map already.
+  const onMap = $derived(hasPosition(s) && !views.venueOpen);
   const genres = $derived(
     s ? s.genres.filter((g) => g !== "festival").map((g) => agenda.genreLabel[g] || g) : [],
   );
@@ -186,6 +191,13 @@
             ></button
           >
         </li>
+        {#if onMap}
+          <li>
+            <button type="button" class="show-link" data-act="map" onclick={() => views.showOnMap(s)}
+              ><span>{t("sheet.onMap")}</span><span class="go" aria-hidden="true">›</span></button
+            >
+          </li>
+        {/if}
       </ul>
       <p class="show-note">{stand}{t("sheet.note")}</p>
     </div>

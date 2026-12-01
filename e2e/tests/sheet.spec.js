@@ -84,9 +84,8 @@ test("@phone a tap and Enter open it, named by the title, which has the first fo
 
 // WebKit focuses no button on a tap: it focuses the nearest focusable container, #views (tabindex=-1, the
 // skip link's target). The focus must still go back to what was tapped, and #views never wears the ring.
-test("@phone on every tab the focus goes back to what was tapped – a calendar day's row or pill, a Mein-Plan card's title – and #views never wears the ring", async ({
+test("@phone on every tab the focus goes back to what was tapped – a row under the calendar, a Mein-Plan card's title – and #views never wears the ring", async ({
   page,
-  isMobile,
 }) => {
   const roots = `${iso(TODAY)}-roots-night-bern`;
   await useFixture(page);
@@ -100,12 +99,9 @@ test("@phone on every tab the focus goes back to what was tapped – a calendar 
     await expect(sheet).toBeHidden();
   };
 
-  // The calendar: today's show in the day list below the grid (phones) or its pill in the grid (desktop) –
-  // by a tap, and by a #<short> link.
+  // The calendar: today's show in the rows under the grid – by a tap, and by a #<short> link.
   await tab(page, "calendar").click();
-  const day = isMobile
-    ? page.locator(`#calendar .cal-day .show[data-id="${roots}"] button.row`)
-    : page.locator(`#calendar .cal-cell .pill[data-id="${roots}"]`);
+  const day = page.locator(`#calendar .cal-day .show[data-id="${roots}"] button.row`);
   await day.click();
   await close();
   await expect(day).toBeFocused();

@@ -16,10 +16,11 @@
   const what = $derived(
     [q ? t("q.quoted", { q }) : "", ui.wann.spoken, ui.wo, ui.was].filter(Boolean).join(" · "),
   );
-  const onlySearch = $derived(Boolean(q) && !f.wann && !f.wo && !f.art && !f.stil);
+  // agenda.wann: the Wann in force ("" on Kalender, which ignores a Liste Wann).
+  const onlySearch = $derived(Boolean(q) && !agenda.wann && !f.wo && !f.art && !f.stil);
   // The next show under every filter but Wann: from the start of the Wann range on, else the first one.
   const next = $derived.by(() => {
-    const from = (wannRange(f.wann, agenda.today) || [agenda.today])[0];
+    const from = (wannRange(agenda.wann, agenda.today) || [agenda.today])[0];
     const match = agenda.shows.filter((s) => !s._past && agenda.matchesFilters(s));
     return match.find((s) => (s._end || s._day) >= from) || match[0] || null;
   });

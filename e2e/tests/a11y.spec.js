@@ -121,52 +121,200 @@ test("Wann, Wo, Was and Mein Plan announce what is set; a reset never drops the 
   await expect(what).toHaveAccessibleName("Was: Ska");
 });
 
-test("other-month days in the calendar are not focusable; a tap on one turns the month", async ({ page }) => {
+// --- Kalender, the date picker, and Karte's venue sheet (S10) ----------------------------------------------
+const { TODAY, show } = require("./helpers");
+const de = (o, d) => new Intl.DateTimeFormat("de-CH", o).format(d);
+const calMonth = (page) => page.locator("#calendar .cal-month:not([inert])");
+// A show three months ahead: the month before it has none (an empty month to look at).
+const later = new Date(TODAY.getFullYear(), TODAY.getMonth() + 3, 5);
+const laterShow = () => show(later, "Spring Skank", "Dachstock", ["ska"]);
+// Karte with one pin left (Dachstock), opened by a fresh load in place of the list's entry.
+async function dachstockMap(page) {
+  await page.evaluate(() => location.replace("#q=Dachstock&view=map"));
+  await page.reload();
+  await expect(page.locator("#map.leaflet-container")).toBeVisible({ timeout: 20_000 }); // Leaflet: the net
+  return page.locator("#map .pin-icon");
+}
+
+// Only the coming days of the month on screen are buttons: past days and the neighbouring months' days are
+// text the screen reader skips, and the other months of the swipe track are inert – Tab never walks into them.
+test("calendar days: only the coming ones are tab stops, each named with its date and its shows", async ({
+  page,
+}) => {
   await tab(page, "calendar").click();
-  const others = page.locator("#calendar .cal-cell.other");
-  // A month from a Monday to a Sunday (February 2027) has no other-month days: the next one has.
-  if ((await others.count()) === 0) await page.locator('#calendar [data-cal="1"]').click();
-  await expect(others.first()).toBeVisible();
-  // Their day number is no button, only text the screen reader skips. (A show on such a day keeps its
-  // pill: that is a link to the show, not the day.)
-  await expect(page.locator("#calendar .cal-cell.other button.cal-num")).toHaveCount(0);
-  for (const num of await others.locator(".cal-num").all()) {
-    await expect(num).toHaveAttribute("aria-hidden", "true");
-    expect(await num.evaluate((e) => e.tabIndex)).toBe(-1);
+  const month = calMonth(page);
+  await expect(month.locator(".cal-cell")).toHaveCount(42);
+  const dead = month.locator(".cal-cell.other, .cal-cell.past");
+  expect(await dead.count()).toBeGreaterThanOrEqual(11); // six weeks of cells, at most 31 days
+  for (const c of await dead.all()) {
+    await expect(c).toHaveAttribute("aria-hidden", "true");
+    expect(await c.evaluate((e) => [e.tagName, e.tabIndex])).toEqual(["SPAN", -1]);
   }
-  const title = await page.locator("#calendar .cal-title").textContent();
-  await others.first().locator(".cal-num").click(); // on the day, not on a show pill in its cell
-  await expect(page.locator("#calendar .cal-title")).not.toHaveText(title);
+  // Today: «Mittwoch, 14. Oktober, 1 Show», the current date, a toggle (aria-pressed).
+  const today = month.locator(".cal-cell.today");
+  await expect(today).toHaveAccessibleName(
+    `${de({ weekday: "long", day: "numeric", month: "long" }, TODAY)}, 1 Show`,
+  );
+  await expect(today).toHaveAttribute("aria-current", "date");
+  await expect(today).toHaveAttribute("aria-pressed", "false");
+  // The month is a named group; the dots are decoration (the name carries the count, 1.4.1).
+  await expect(month).toHaveAttribute("role", "group");
+  await expect(month).toHaveAccessibleName(de({ month: "long", year: "numeric" }, TODAY));
+  await expect(month.locator(".cal-dot").first()).toHaveAttribute("aria-hidden", "true");
+  // Tab from the last day leaves the grid, never into next month's days.
+  await month.locator("button.cal-cell").last().focus();
+  await page.keyboard.press("Tab");
+  expect(await page.evaluate(() => Boolean(document.activeElement.closest(".cal-track")))).toBe(false);
 });
 
-test("choosing a calendar day keeps the focus on it and marks it pressed; the grid stays on screen", async ({
+test("picking a day keeps the focus on it and marks it pressed; ←/→ take the focus along; on the phone the rows come up", async ({
   page,
   isMobile,
 }) => {
   await tab(page, "calendar").click();
-  const today = page.locator("#calendar .cal-cell.today .cal-num");
-  await expect(today).toHaveAttribute("aria-pressed", "true"); // today is the preselected day
-  // Another day of this month: three days ahead, or the last one left – on the month's last day, the day
-  // before (the grid only has buttons for this month's days).
-  const ahead = page.locator("#calendar .cal-cell:not(.other):not(.past):not(.today) .cal-num");
-  const left = await ahead.count();
-  const next = left
-    ? ahead.nth(Math.min(2, left - 1))
-    : page.locator("#calendar .cal-cell.past:not(.other) .cal-num").last();
-  const day = await next.evaluate((b) => b.closest("[data-day]").dataset.day);
-  await next.focus();
+  await expect(calMonth(page).locator(".cal-cell")).toHaveCount(42);
+  const days = calMonth(page).locator("button.cal-cell");
+  const target = days.nth(Math.min(2, (await days.count()) - 1));
+  await target.focus();
   await page.keyboard.press("Enter");
-  // The grid is rebuilt on every selection: the focus must land on the new button for the same day.
-  const chosen = page.locator(`#calendar [data-day="${day}"] .cal-num`);
-  await expect(chosen).toBeFocused();
-  await expect(chosen).toHaveAttribute("aria-pressed", "true");
-  await expect(page.locator('#calendar .cal-num[aria-pressed="true"]')).toHaveCount(1);
+  await expect(target).toBeFocused();
+  await expect(target).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator('#calendar [aria-pressed="true"]')).toHaveCount(1);
+  // «✕ Ganzer Monat» goes with the picked day: the focus goes back to that day, never to <body>.
+  await page.locator("#calendar .cal-whole").focus();
+  await page.keyboard.press("Enter");
+  await expect(target).toHaveAttribute("aria-pressed", "false");
+  await expect(target).toBeFocused();
+  // Another month: the focus moves to its first day (the old month turns inert and would drop it).
+  await page.keyboard.press("ArrowRight");
+  await expect(calMonth(page).locator("button.cal-cell").first()).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(calMonth(page).locator("button.cal-cell").first()).toBeFocused();
   if (!isMobile) return;
-  // The phone lists the day under the grid: after a tap the grid is still there to pick the next day.
-  await page.locator("#calendar .cal-cell.today").tap();
-  await page.waitForTimeout(600);
-  await expect(page.locator("#calendar .cal-grid")).toBeInViewport({ ratio: 0.5 });
+  // The phone lists the day under the grid: after a tap its first row comes up, the grid stays to pick the
+  // next day.
+  await calMonth(page).locator(".cal-cell.today").tap();
+  await page.waitForTimeout(800);
+  await expect(page.locator("#calendar .cal-track")).toBeInViewport({ ratio: 0.5 });
   await expect(page.locator("#calendar .cal-day .show").first()).toBeInViewport();
+});
+
+// A18's release setup (iPhone SE, 375×667, 200 % text; tagged @phone, so WebKit too): the weekday heads of
+// the grid stay apart in every language («MON TUE», «LUN MAR» ran into each other), the day numbers stay in
+// their cells, nothing reaches past the right edge.
+for (const lang of ["de", "fr", "en"]) {
+  test(
+    `375×667 at 200 % text: the calendar's weekday heads and days stay apart (${lang})`,
+    {
+      tag: "@phone",
+    },
+    async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 667 });
+      await page.goto(`/?lang=${lang}#view=calendar`);
+      await expect(calMonth(page).locator(".cal-cell")).toHaveCount(42);
+      await page.addStyleTag({ content: "html { font-size: 200% }" });
+      await page.waitForTimeout(100);
+      const bad = await page.evaluate(() => {
+        const text = (e) => {
+          const r = document.createRange();
+          r.selectNodeContents(e);
+          return r.getBoundingClientRect();
+        };
+        const out = [];
+        const heads = [...document.querySelectorAll("#calendar .cal-dow")];
+        heads.forEach((h, i) => {
+          const box = h.getBoundingClientRect();
+          const t = text(h);
+          if (t.left < box.left - 0.5 || t.right > box.right + 0.5)
+            out.push(`${h.textContent} out of its column`);
+          if (i && text(heads[i - 1]).right > t.left + 0.5)
+            out.push(`${heads[i - 1].textContent}|${h.textContent}`);
+        });
+        for (const c of document.querySelectorAll("#calendar .cal-month:not([inert]) .cal-cell")) {
+          const box = c.getBoundingClientRect();
+          const t = text(c.querySelector(".cal-num"));
+          if (t.left < box.left - 0.5 || t.right > box.right + 0.5)
+            out.push(`day ${c.textContent} out of its cell`);
+        }
+        return out;
+      });
+      expect(bad, "the calendar grid at 200 %").toEqual([]);
+      expect(await clippedAtRight(page), "the calendar cut off at the right edge at 200 %").toEqual([]);
+    },
+  );
+}
+
+test("375×667 at 200 % text: the venue sheet's ✕ stays on screen, its rows scroll inside", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" }); // measured where it rests, not mid-slide
+  await page.setViewportSize({ width: 375, height: 667 });
+  const more = [20, 22, 24].map((d, i) =>
+    show(new Date(TODAY.getFullYear(), TODAY.getMonth() + 1, d), `Dachstock Nacht ${i + 1}`, "Dachstock", [
+      "dub",
+    ]),
+  );
+  await useFixture(page, { extra: more });
+  const pin = await dachstockMap(page);
+  await page.addStyleTag({ content: "html { font-size: 200% }" });
+  await pin.click();
+  const venue = page.locator("dialog.sheet-venue");
+  await expect(venue).toBeVisible();
+  await expect(venue.locator(".show")).toHaveCount(5);
+  const onScreen = async (loc) => {
+    const b = await loc.boundingBox();
+    return Boolean(b && b.x >= -0.5 && b.y >= -0.5 && b.x + b.width <= 375.5 && b.y + b.height <= 667.5);
+  };
+  const close = venue.locator(".sheet-close");
+  expect(await onScreen(close), "✕ on screen").toBe(true);
+  const panel = await venue.locator(".sheet-panel").boundingBox();
+  expect(panel.y).toBeGreaterThanOrEqual(0);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(667 + 1);
+  const body = venue.locator(".sheet-body");
+  const [scrollH, clientH] = await body.evaluate((b) => [b.scrollHeight, b.clientHeight]);
+  expect(scrollH, "the rows scroll inside the sheet").toBeGreaterThan(clientH);
+  await body.evaluate((b) => (b.scrollTop = b.scrollHeight));
+  await expect(venue.locator(".show").last()).toBeInViewport();
+  expect(await onScreen(close), "✕ on screen").toBe(true);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+});
+
+test.describe("axe on Kalender and Karte (S10)", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await useFixture(page, { extra: [laterShow()] });
+    await page.reload();
+  });
+
+  // An empty month says so in words, not by the missing dots alone (WCAG 1.4.1).
+  test("an empty month, a picked day", async ({ page }) => {
+    await tab(page, "calendar").click();
+    await page.locator('#calendar [data-cal="1"]').click();
+    await page.locator('#calendar [data-cal="1"]').click();
+    await expect(calMonth(page).locator(".cal-dot")).toHaveCount(0);
+    await expect(page.locator("#calendar .cal-scope")).toContainText(
+      `Keine Shows im ${de({ month: "long" }, new Date(TODAY.getFullYear(), TODAY.getMonth() + 2, 1))}`,
+    );
+    await expect(calMonth(page).locator("button.cal-cell").first()).not.toHaveAccessibleName(/Show/);
+    await axe(page, "an empty month in the calendar");
+    await page.locator("#calendar .cal-next-show").click();
+    await expect(page.locator('#calendar [aria-pressed="true"]')).toHaveCount(1);
+    await expect(page.locator("#calendar .cal-day .show")).toHaveCount(1);
+    await axe(page, "a picked day in the calendar");
+  });
+
+  test("the venue sheet, and the show sheet on top of it", async ({ page }) => {
+    const pin = await dachstockMap(page);
+    await pin.click();
+    const venue = page.locator("dialog.sheet-venue");
+    await expect(venue).toBeVisible();
+    await expect(venue).toHaveAccessibleName("Dachstock");
+    await expect(venue.locator(".sheet-title")).toBeFocused();
+    await axe(page, "the venue sheet");
+    await venue.locator(".show .row").first().click();
+    await expect(page.locator("dialog.sheet-show")).toBeVisible();
+    await axe(page, "the show sheet over the venue sheet");
+  });
 });
 
 // Elements whose box reaches past the right edge of the viewport. body has overflow-x: clip (a safety

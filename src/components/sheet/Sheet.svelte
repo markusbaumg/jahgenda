@@ -18,7 +18,8 @@
    *   page's outside-click handlers never see them) and the sheet closes on the click, the tap's last
    *   event – so nothing under it is ever activated by the tap that closes the sheet.
    * - The title gets the focus first and labels the dialog; on close the focus goes back to what opened it:
-   *   the control `opener()` names (the show sheet: the row, card title or pill that was tapped), else
+   *   the control `opener()` names (the show sheet: the row or card title that was tapped; the venue sheet:
+   *   the map pin – asked again on close when the one it named was redrawn meanwhile), else
    *   whatever had the focus before (also after a sheet that opened on its own), else to what
    *   `fallbackFocus()` names (the show sheet of a #<short> link: the show's row, scrolled into view).
    *   WebKit (Safari, every iPhone browser) focuses no button on a click – the nearest focusable container
@@ -111,6 +112,11 @@
       pushTimer = 0;
     } else if (!backClosed) nav.popOverlay(entry);
     backClosed = false;
+    // Redrawn while the sheet was open (a map pin, after a plan made in a show sheet on top): ask again.
+    if (opener && !opener.isConnected) {
+      const again = openedBy();
+      if (again && again.isConnected) opener = again;
+    }
     const fromOpener = Boolean(opener && opener.isConnected && typeof opener.focus === "function");
     const back = fromOpener ? opener : fallbackFocus();
     opener = null;

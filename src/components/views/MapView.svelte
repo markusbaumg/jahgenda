@@ -1,22 +1,26 @@
 <script>
-  /* Karte: Leaflet + OpenStreetMap, fetched from unpkg (pinned by SRI) only when the map is first opened.
-   * One striped pin per venue (rooms of one house share a pin), pins that would overlap at the current
-   * zoom fold into a cluster badge, a popup lists the venue's shows and opens their show sheet.
-   * Offline (or when Leaflet cannot be fetched) «Karte braucht Netz» points to the list. Under the map: the
-   * legend and the shows without a position. Ported from app.js renderMap() / layoutPins() /
-   * loadLeaflet(). Leaflet owns the DOM inside #map; Svelte renders #map-rest. */
-  import DayGroup from "../DayGroup.svelte";
+  /* Karte (PLAN §3.1 I, §5.5, story S10): Leaflet + OpenStreetMap, fetched from unpkg (pinned by SRI) only
+   * when the map is first opened.
+   * - The map fills the room between the filter line and the tab bar (no header on this tab, views.css): the
+   *   page never scrolls under it, so a one-finger drag can never trap you; the tab bar is the way out.
+   * - It is fitted to the filtered pins (max zoom 12) whenever they change – not when only a pin's look does
+   *   (a plan made in a show sheet over the map keeps the visitor's zoom). One striped pin per venue (rooms of
+   *   one house share a pin), pins that would overlap at the current zoom fold into a cluster badge (a tap
+   *   zooms in).
+   * - A pin opens the venue sheet with that venue's rows (VenueSheet.svelte); a row there opens the show
+   *   sheet on top of it. No jump to the list, no legend, no «you are here».
+   * - «Auf der Karte zeigen» in a show sheet opens this tab centred on that venue (views.showOnMap); that
+   *   show has its pin even when the filters leave it out (views.shown).
+   * - Offline (or when Leaflet cannot be fetched): «Die Karte braucht Internet. Die Liste geht auch
+   *   offline.» with [Zur Liste]. Leaflet owns the DOM inside #map. */
   import { onMount } from "svelte";
   import { isFestival } from "../../stores/agenda.svelte.js";
-  import { views, LEAFLET, LEAFLET_SRI } from "../../stores/views.svelte.js";
-  import { escape } from "../../lib/index.js";
-  import { CANTONS } from "../../lib/regions.js";
-  import { dow, dm } from "../../lib/dates.js";
+  import { views, hasPosition, LEAFLET, LEAFLET_SRI } from "../../stores/views.svelte.js";
   import { nShows } from "../../stores/filters.svelte.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   let {
-    shows, // the filtered shows (the same the list shows)
+    shows, // the filtered shows (the same the list shows), and the one «Auf der Karte zeigen» asked for
     active = false, // the map is the view on screen
     marks = {}, // { id: value } – Mein Plan (any value counts as planned)
   } = $props();
@@ -25,11 +29,7 @@
   let online = $state(typeof navigator === "undefined" || navigator.onLine !== false);
   let leafletReady = $state(typeof window !== "undefined" && Boolean(window.L));
 
-  const hasPos = (s) => typeof s.lat === "number" && typeof s.lon === "number";
-  const shortDate = (d) => `${dow(d)} ${dm(d)}`;
-  const touch = typeof matchMedia === "function" && matchMedia("(hover: none)").matches; // zoom bottom right, popups sized for a thumb
-  const rest = $derived(shows.filter((s) => !hasPos(s)));
-  const anyFestival = $derived(shows.some(isFestival));
+  const touch = typeof matchMedia === "function" && matchMedia("(hover: none)").matches; // zoom bottom right
   // Two venues closer than ~120 m (the rooms of one house) share a pin. At that scale a flat-earth
   // approximation is plenty: one degree of latitude is 111.2 km, a degree of longitude shrinks with cos(lat).
   const samePlace = (a, b) =>
@@ -41,7 +41,7 @@
     if (window.L) return Promise.resolve();
     if (leafletLoading) return leafletLoading;
     leafletLoading = new Promise((resolve, reject) => {
-      // Wait for the stylesheet as well, so the first popup is not unstyled.
+      // Wait for the stylesheet as well, so the first pins are not unstyled.
       const cssReady = new Promise((done) => {
         const css = document.createElement("link");
         css.rel = "stylesheet";
@@ -65,19 +65,20 @@
     return leafletLoading;
   }
 
-  // «Karte braucht Netz» (§3.12): offline, or Leaflet could not be fetched – with the way to the list.
+  // «Die Karte braucht Internet» (§3.1 I): offline, or Leaflet could not be fetched – with the way to the list.
+  // Markup inside #map (Leaflet takes the element over once it is in), «Zur Liste» handled by onclick below.
   const offlineNote = () =>
-    `<p class="map-note offline"><strong>${t("map.offlineTitle")}</strong>${t("map.offlineText", {
-      list: `<a href="#" data-view-link="list">${t("map.offlineList")}</a>`,
-    })}</p>`;
+    `<div class="map-note offline"><p>${t("map.offline")}</p>` +
+    `<button type="button" class="sheet-btn" data-view-link="list">${t("map.toList")}</button></div>`;
 
   // --- The map ----------------------------------------------------------------------------------
   let map = null;
   let markerLayer = null;
   let clusterLayer = null;
   let pins = []; // { lat, lon, marker, shows } – every venue pin of the current render, clustered by zoom
-  let pinSignature = ""; // the grouping of the last layoutPins(): unchanged → the layers (and an open popup) stay
-  let popupPin = null;
+  let pinSignature = ""; // the grouping of the last layoutPins(): unchanged → the layers stay
+  let fitted = ""; // the pins the view was last fitted to: the same ones again → the visitor's view stays
+  let centred = null; // the last «Auf der Karte zeigen» the view was centred on (views.mapFocus)
 
   // Pins that would sit on top of each other at the current zoom (the whole Mittelland at the start view
   // of a portrait phone: 57 pins in a 160 px patch, 42 of them unreachable) are folded into one cluster
@@ -112,7 +113,7 @@
       const cluster = L.marker([lat, lon], {
         icon: L.divIcon({
           className: "cluster-icon",
-          html: `<span><b>${n}</b></span>`, // the shows, as on the pins and in the legend
+          html: `<span><b>${n}</b></span>`, // the shows, as on the pins
           iconSize: [44, 44],
           iconAnchor: [22, 40], // sits on its spot like a pin, so pin heads and badges share one height
         }),
@@ -137,7 +138,7 @@
     // Half zoom steps: the start view fits the country one notch closer on a portrait phone.
     map = L.map(mapEl, { scrollWheelZoom: false, zoomControl: false, zoomSnap: 0.5 });
     // Leaflet's own controls get German tooltips. On touch screens the zoom buttons sit bottom right,
-    // where no popup is ever panned underneath them (popups open at the top left).
+    // in the thumb's reach.
     L.control
       .zoom({
         zoomInTitle: t("map.zoomIn"),
@@ -162,35 +163,6 @@
       .addTo(map);
     markerLayer = L.layerGroup().addTo(map);
     map.on("zoomend", layoutPins);
-    // Leaflet stops clicks inside popups from bubbling up to the page, so the show links are handled on
-    // the popup element itself (bound once per popup). Keyboard: the focus moves into the popup (first
-    // show), Escape closes it, the pin gets it back.
-    map.on("popupopen", (e) => {
-      const popup = e.popup.getElement();
-      popupPin = e.popup._source && e.popup._source.getElement ? e.popup._source.getElement() : null;
-      if (!popup) return;
-      const close = popup.querySelector(".leaflet-popup-close-button");
-      if (close) {
-        close.title = t("close");
-        close.setAttribute("aria-label", t("close"));
-      }
-      const first = popup.querySelector("a[data-id]");
-      if (first && popupPin && popupPin.contains(document.activeElement))
-        first.focus({ preventScroll: true });
-      if (popup.dataset.bound) return;
-      popup.dataset.bound = "1";
-      popup.addEventListener("click", (ev) => {
-        const a = ev.target.closest("a[data-id]");
-        if (!a) return;
-        ev.preventDefault();
-        map.closePopup();
-        views.goToShow(a.dataset.id);
-      });
-    });
-    map.on("popupclose", () => {
-      if (popupPin && popupPin.isConnected && mapEl.contains(document.activeElement)) popupPin.focus();
-      popupPin = null;
-    });
   }
 
   // Google-Maps-style pins, filled with the red/gold/green stripes. Centre by role (§3.12): dark dot =
@@ -198,8 +170,7 @@
   let pinSeq = 0;
   const PIN_PATH = "M14 1C7 1 1.5 6.5 1.5 13.5c0 9.5 12.5 25 12.5 25s12.5-15.5 12.5-25C26.5 6.5 21 1 14 1z";
   const STAR = "M14 7.6l1.9 3.9 4.3.6-3.1 3 .7 4.3-3.8-2-3.8 2 .7-4.3-3.1-3 4.3-.6z";
-  // The pin as SVG markup: the map's markers and the legend draw the very same shape.
-  function pinSvg(kind, id, width = 28, height = 40) {
+  function pinSvg(kind, id) {
     const centre =
       kind === "going"
         ? `<circle cx="14" cy="13.5" r="7.5" fill="#14110e"/><path d="${STAR}" fill="#f2b632"/>`
@@ -207,7 +178,7 @@
           ? `<circle cx="14" cy="13.5" r="6.5" fill="#14110e"/><circle cx="14" cy="13.5" r="4" fill="#f2b632"/>`
           : `<circle cx="14" cy="13.5" r="5.5" fill="#14110e"/>`;
     return (
-      `<svg viewBox="0 0 28 40" width="${width}" height="${height}" aria-hidden="true">` +
+      `<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true">` +
       `<clipPath id="${id}"><path d="${PIN_PATH}"/></clipPath>` +
       `<g clip-path="url(#${id})"><rect x="0" y="0" width="28" height="12" fill="#d8342f"/>` +
       `<rect x="0" y="12" width="28" height="9" fill="#f2b632"/><rect x="0" y="21" width="28" height="20" fill="#1e8f4e"/></g>` +
@@ -220,20 +191,10 @@
       html: pinSvg(kind, `pin${++pinSeq}`) + (count > 1 ? `<b>${count}</b>` : ""),
       iconSize: [28, 40],
       iconAnchor: [14, 39],
-      popupAnchor: [0, -34],
     });
   }
-  // Legend icons: mini pins (14 x 20), so no legend entry looks like a cluster badge.
-  const legendPin = (kind) => pinSvg(kind, `legend-pin-${kind}`, 14, 20);
-  const showList = (items) =>
-    `<ul class="popup-shows">${items
-      .map(
-        (x) =>
-          `<li><a href="#${x._short}" data-id="${escape(x.id)}" title="${t("map.jump")}"><time>${shortDate(x._day)}</time> ${escape(x.title)}</a></li>`,
-      )
-      .join("")}</ul>`;
 
-  function renderMap(visible, marks) {
+  function renderMap(visible, marks, focus) {
     const L = window.L;
     if (!map) createMap();
     markerLayer.clearLayers();
@@ -241,11 +202,10 @@
     pinSignature = "";
     const pinKind = (items) =>
       items.some((x) => marks[x.id]) ? "going" : items.some(isFestival) ? "festival" : "venue";
-    // One marker per venue; its popup lists the venue's shows. Venues at (almost) the same spot – the
-    // rooms of one house, like the Reitschule in Bern – share one pin, otherwise the lower pin could never
-    // be tapped.
+    // One pin per venue; venues at (almost) the same spot – the rooms of one house, like the Reitschule
+    // in Bern – share one pin, otherwise the lower pin could never be tapped.
     const venues = new Map();
-    for (const s of visible.filter(hasPos)) {
+    for (const s of visible.filter(hasPosition)) {
       const key = `${s.venue}|${s.city}`;
       if (!venues.has(key)) venues.set(key, { s, items: [] });
       venues.get(key).items.push(s);
@@ -257,9 +217,8 @@
       else places.push({ s: v.s, venues: [v] });
     }
     const points = [];
-    const swiss = [];
     for (const { s, venues: vs } of places) {
-      const items = vs.flatMap((v) => v.items);
+      const items = vs.flatMap((v) => v.items).sort((a, b) => a._day - b._day);
       const names = vs.map((v) => v.s.venue).join(", ");
       const title = t("map.pinTitle", { names, city: s.city, count: nShows(items.length) });
       const marker = L.marker([s.lat, s.lon], {
@@ -267,47 +226,49 @@
         riseOnHover: true,
         zIndexOffset: items.length * 10, // the busier pin on top where pins still overlap
         title,
-      }).bindPopup(
-        vs.length === 1
-          ? `<strong>${escape(s.venue)}</strong> · ${escape(s.city)}${showList(items)}`
-          : `<strong>${escape(s.city)}</strong>` +
-              vs
-                .map(
-                  (v) =>
-                    `<p class="popup-venue"><strong>${escape(v.s.venue)}</strong></p>${showList(v.items)}`,
-                )
-                .join(""),
-        // Leaflet's default popup (300 px + margins + ×) is wider than the map on a phone: the wrapper
-        // (content + 2 × 14 px margin + 2 px) stays one gutter inside the frame on both sides, and the
-        // auto-pan padding never asks for more room than that. On a pointer screen the zoom control sits
-        // top left, so a tall popup keeps clear of it.
-        {
-          maxWidth: Math.min(320, mapEl.clientWidth - 62),
-          autoPanPaddingTopLeft: [touch ? 16 : 60, 24],
-          autoPanPaddingBottomRight: [16, 24],
-        },
-      );
+      });
+      // The venue sheet: its rows, the pin gets the focus back. (Enter on a focused pin arrives as a click.)
+      const place = {
+        title: vs.map((v) => v.s.venue).join(" · "),
+        city: s.city,
+        canton: s.canton,
+        items,
+      };
+      // The pin as it is when asked: a redraw (a plan made meanwhile) replaces the element.
+      const pinNow = () => pins.find((p) => p.lat === s.lat && p.lon === s.lon)?.marker.getElement() || null;
+      marker.on("click", () => views.openVenue(place, pinNow));
       // Leaflet names a pin by its text (the count badge): give it the venue instead. The element exists
       // once the marker is on the map, which happens after fitBounds() below (the map has no view yet).
-      marker.on("add", () => marker.getElement().setAttribute("aria-label", title));
+      marker.on("add", () => {
+        const el = marker.getElement();
+        el.setAttribute("aria-label", title);
+        el.setAttribute("aria-haspopup", "dialog");
+        el.setAttribute("role", "button");
+      });
       pins.push({ lat: s.lat, lon: s.lon, marker, shows: items.length });
       points.push([s.lat, s.lon]);
-      if (CANTONS[s.canton]) swiss.push([s.lat, s.lon]);
     }
     map.invalidateSize();
-    // The frame fits Switzerland; the few venues just across the border are still on the map, but they
-    // do not zoom the whole country out to Strasbourg and Munich.
-    const frame = swiss.length ? swiss : points;
-    if (frame.length) map.fitBounds(frame, { padding: [40, 40], maxZoom: 12 });
-    else map.setView([46.8, 8.2], 7);
+    // «Auf der Karte zeigen»: that venue, close enough for its pin to stand alone; else every filtered pin
+    // – when they are other pins than last time.
+    const key = points.map((p) => p.join()).join(";");
+    if (focus && focus !== centred && hasPosition(focus.show)) {
+      map.setView([focus.show.lat, focus.show.lon], 15, { animate: false });
+      centred = focus;
+    } else if (key !== fitted) {
+      if (points.length) map.fitBounds(points, { padding: [40, 40], maxZoom: 12, animate: false });
+      else map.setView([46.8, 8.2], 7, { animate: false });
+    }
+    fitted = key;
     layoutPins();
   }
 
-  // Draw whenever the map is on screen and its input changes (filters, marks).
+  // Draw whenever the map is on screen and its input changes (filters, plan).
   $effect(() => {
     if (!active || !mapEl) return;
     const visible = shows;
     const m = marks;
+    const focus = views.mapFocus;
     if (!leafletReady) {
       if (map) return; // (never: the map exists only once Leaflet is in)
       if (!online) {
@@ -323,28 +284,22 @@
       );
       return;
     }
-    renderMap(visible, m);
+    renderMap(visible, m, focus); // tracked: a language switch renames the pins
   });
 
   onMount(() => {
     // Back online while the offline note shows: the map loads now.
     const up = () => (online = true);
     const down = () => (online = false);
-    // Escape closes an open popup (the pin gets the focus back, see popupclose).
-    const key = (ev) => {
-      if (ev.key === "Escape" && active && map && mapEl.querySelector(".leaflet-popup")) map.closePopup();
-    };
     window.addEventListener("online", up);
     window.addEventListener("offline", down);
-    document.addEventListener("keydown", key);
     return () => {
       window.removeEventListener("online", up);
       window.removeEventListener("offline", down);
-      document.removeEventListener("keydown", key);
     };
   });
 
-  // «Liste» in the offline note.
+  // «Zur Liste» in the offline note.
   function onclick(e) {
     const a = e.target.closest("[data-view-link]");
     if (!a) return;
@@ -354,7 +309,7 @@
 </script>
 
 <div id="map-view" class="map-view" hidden={!active}>
-  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (only the «Liste» link inside the offline note) -->
+  <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions (only the «Zur Liste» button inside the offline note) -->
   <div
     id="map"
     class="map"
@@ -364,25 +319,4 @@
     bind:this={mapEl}
     {onclick}
   ></div>
-  <div id="map-rest">
-    {#if active && leafletReady}
-      <p class="map-legend">
-        <span class="legend-item"
-          ><span class="pin-mini">{@html legendPin("venue")}</span>{t("map.legendClub")}</span
-        >
-        <span class="legend-item"><span class="cluster-mini"></span>{t("map.legendCluster")}</span>
-        <span class="legend-item"
-          ><span class="pin-mini">{@html legendPin("going")}</span>{t("map.legendGoing")}</span
-        >{#if anyFestival}{" "}<span class="legend-item"
-            ><span class="pin-mini">{@html legendPin("festival")}</span>{t("map.legendFestival")}</span
-          >{/if}
-      </p>
-      {#if rest.length}
-        <section>
-          <h2 class="month">{t("map.noPosition")}</h2>
-          <div class="shows"><DayGroup items={rest} /></div>
-        </section>
-      {/if}
-    {/if}
-  </div>
 </div>

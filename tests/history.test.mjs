@@ -1,7 +1,7 @@
 // The Back-button contract of src/stores/history.js (story #33, M6; PLAN S7), run against a fake window:
 // overlays push one entry each, ×/Esc pops it again (one Back then leaves), Back closes what is open, a sheet
 // survives a Back onto its own entry (one stacked on it closes), a tab switch never pushes, the tab travels
-// on the entries, and the scroll offset is restored.
+// on the entries, there are no jumps between tabs (S10), and the scroll offset is restored.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createNav } from "../src/stores/history.js";
@@ -142,19 +142,40 @@ test("a tab switch rewrites the current entry and never pushes one", () => {
   assert.equal(nav.pushView, undefined); // the view switch's own entry is gone (PLAN S7)
 });
 
-test("a calendar pill jump is an entry of its own; Back returns to the calendar", () => {
-  const win = fakeWindow();
-  let view = "calendar";
+// There are no jumps between tabs (S10): a calendar day's rows, a map pin's venue sheet and the show sheet
+// open where they are. «Auf der Karte zeigen» closes the show sheet and switches the tab once the sheet's
+// back() has landed, so the tab is written into the entry under the sheet, not into the sheet's own.
+test("no jumps; whenSettled runs once our own back() has landed, at once when none is on its way", () => {
+  const win = fakeWindow({ asyncBack: true });
+  let view = "list";
   const nav = createNav(win);
   nav.setView(() => view);
   nav.start();
-  const views = [];
-  nav.on("view", (v) => views.push(v));
-  nav.pushJump("#k3f9zq");
-  assert.deepEqual(win.history.state, { jah: 1, view: "list" });
-  assert.equal(win.entries[1].url, "#k3f9zq");
-  win.history.back();
-  assert.deepEqual(views, ["calendar"]);
+  assert.equal(nav.pushJump, undefined);
+  const ran = [];
+  nav.whenSettled(() => ran.push("at once"));
+  assert.deepEqual(ran, ["at once"]);
+  let sheet = true;
+  nav.registerOverlay("sheet:show", {
+    isOpen: () => sheet,
+    close: () => (sheet = false),
+    keepOnOwnEntry: true,
+  });
+  nav.pushOverlay("sheet:show", { stack: true });
+  assert.equal(win.index, 1);
+  sheet = false; // ✕ in the sheet …
+  nav.popOverlay("sheet:show");
+  nav.whenSettled(() => {
+    view = "map"; // … then the tab switch
+    nav.replaceView("#view=map");
+  });
+  assert.deepEqual(ran, ["at once"]); // the back() is still on its way: nothing ran
+  assert.equal(win.entries[1].state.overlay, "sheet:show");
+  win.land();
+  assert.equal(win.index, 0);
+  assert.deepEqual(win.history.state, { jah: 1, view: "map" }); // the entry under the sheet has the tab
+  assert.equal(win.entries[0].url, "#view=map");
+  assert.equal(win.entries[1].state.view, "list"); // the sheet's own entry (now forward) was left alone
 });
 
 test("an entry the page did not write goes to the foreign hook; true stops before settle", () => {

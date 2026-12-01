@@ -1,63 +1,334 @@
-// The tab bar (PLAN S7: Liste · Karte · Kalender · Mein Plan, fixed at the bottom), the calendar grid and the
-// Leaflet map with pins.
+// The tab bar (PLAN S7: Liste · Karte · Kalender · Mein Plan, fixed at the bottom), Kalender as a date
+// picker and Karte as the full-height map with its venue sheet (PLAN §5.5, story S10).
 const { test, expect } = require("@playwright/test");
-const { FIXTURE, TODAY, useFixture, openList, tab } = require("./helpers");
+const {
+  TODAY,
+  iso,
+  useFixture,
+  openList,
+  tab,
+  showSheet,
+  openShow,
+  show,
+  fixtureShows,
+  seedPlan,
+} = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
   await useFixture(page);
   await openList(page);
 });
 
+// --- Kalender: the date picker (S10) -------------------------------------------------------------------
+
+const de = (o, d) => new Intl.DateTimeFormat("de-CH", o).format(d);
+const monthOf = (step) => new Date(TODAY.getFullYear(), TODAY.getMonth() + step, 1);
 // The calendar's title for the month `step` months from today, as the page writes it («Oktober 2026»).
-const monthTitle = (step) =>
-  new Intl.DateTimeFormat("de-CH", { month: "long", year: "numeric" }).format(
-    new Date(TODAY.getFullYear(), TODAY.getMonth() + step, 1),
-  );
+const monthTitle = (step) => de({ month: "long", year: "numeric" }, monthOf(step));
+// «Mi 14. Okt.»: a day in the scope line.
+const weekdayDate = (d) =>
+  `${de({ weekday: "short" }, d).replace(".", "")} ${de({ day: "numeric", month: "short" }, d)}`;
+const nShows = (n) => `${n} Show${n === 1 ? "" : "s"}`;
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The fixture's upcoming shows in the month `step` months from today (none of them runs over days).
+const upcomingIn = (step) => {
+  const m = monthOf(step);
+  return fixtureShows().filter((s) => {
+    const d = new Date(`${s.date}T12:00`);
+    return s.date >= iso(TODAY) && d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth();
+  });
+};
+const cal = (page) => page.locator("#calendar");
+const onMonth = (page) => page.locator("#calendar .cal-month:not([inert])");
+// A real load with this hash (a fresh start, not a hash change on the page that is open).
+async function load(page, hash) {
+  await page.goto(`/${hash}`);
+  await page.reload();
+}
 
-test("switches to the calendar and back", async ({ page }) => {
-  await expect(tab(page, "list")).toHaveAttribute("aria-current", "page");
+test("Kalender: a Mo–So grid of the month of the next show, with that month's rows", async ({ page }) => {
   await tab(page, "calendar").click();
-  await expect(tab(page, "calendar")).toHaveAttribute("aria-current", "page");
-  await expect(tab(page, "list")).not.toHaveAttribute("aria-current");
-  await expect(page.locator("#calendar")).toBeVisible();
+  await expect(cal(page)).toBeVisible();
   await expect(page.locator("#list")).toBeHidden();
-  await expect(page.locator("#calendar .cal-title")).toHaveText(monthTitle(0));
-  await expect(page.locator("#calendar .cal-dow")).toHaveCount(7);
-  await expect(page.locator("#calendar .cal-cell.today")).toHaveCount(1);
-  // The show of today sits in the grid (pill on desktop, dot on the phone) and in the day list below.
-  await expect(page.locator("#calendar .cal-cell.today .pill")).toHaveCount(1);
-  await expect(page.locator("#calendar .cal-day .show")).toHaveCount(1);
-
-  // Next month: none of its own days is today. (In a month's last week today can still show up among the
-  // leading days of the grid, greyed as another month's day – a day of this month, not of the next.)
-  await page.locator('#calendar [data-cal="1"]').click(); // next month
-  await expect(page.locator("#calendar .cal-title")).toHaveText(monthTitle(1));
-  await expect(page.locator("#calendar .cal-cell.today:not(.other)")).toHaveCount(0);
-  await page.locator('#calendar [data-cal="0"]').click(); // Heute
-  await expect(page.locator("#calendar .cal-title")).toHaveText(monthTitle(0));
-  await expect(page.locator("#calendar .cal-cell.today")).toHaveCount(1);
+  await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(0)); // today has a show
+  await expect(cal(page).locator(".cal-dow")).toHaveText(["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]);
+  const month = onMonth(page);
+  // Today: a ring, and the date screen readers call current.
+  await expect(month.locator(".cal-cell.today")).toHaveCount(1);
+  await expect(month.locator(".cal-cell.today")).toHaveAttribute("aria-current", "date");
+  await expect(month.locator(".cal-cell.today")).toHaveAttribute("data-day", iso(TODAY));
+  // One gold dot on each day with a show, from today on.
+  const days = [...new Set(upcomingIn(0).map((s) => s.date))];
+  await expect(month.locator(".cal-cell.has")).toHaveCount(days.length);
+  for (const d of days) await expect(month.locator(`[data-day="${d}"] .cal-dot`)).toHaveCount(1);
+  // Past days are muted text, not buttons; the buttons in red are the month's coming Saturdays and Sundays
+  // (on its last weekdays none is left: the heads Sa / So are red all the same).
+  await expect(month.locator(".cal-cell.past")).toHaveCount(TODAY.getDate() - 1);
+  await expect(month.locator("button.cal-cell.past, button.cal-cell.other")).toHaveCount(0);
+  await expect(cal(page).locator(".cal-dow.we")).toHaveText(["Sa", "So"]);
+  const weekend = [];
+  for (let d = new Date(TODAY); d.getMonth() === TODAY.getMonth(); d.setDate(d.getDate() + 1))
+    if (d.getDay() === 0 || d.getDay() === 6) weekend.push(iso(d));
+  const red = await month
+    .locator("button.cal-cell.weekend")
+    .evaluateAll((els) => els.map((e) => e.dataset.day));
+  expect(red).toEqual(weekend);
+  // No day picked: the rows of the month on screen.
+  const n = upcomingIn(0).length;
+  await expect(cal(page).locator(".cal-scope")).toHaveText(`${de({ month: "long" }, TODAY)} · ${nShows(n)}`);
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(n);
 
   await tab(page, "list").click();
-  await expect(page.locator("#list .show")).toHaveCount(FIXTURE.upcoming);
-  await expect(page.locator("#calendar")).toBeHidden();
+  await expect(page.locator("#list .show")).toHaveCount(fixtureShows().length - 1); // one is past
+  await expect(cal(page)).toBeHidden();
 });
 
-test("the map loads Leaflet and places pins", async ({ page }) => {
+test("Kalender: a tapped day filters the rows; «✕ Ganzer Monat» brings the month back", async ({ page }) => {
+  // The rows come up at once: a click while they are still sliding up lands on a moving page, where
+  // Playwright's scroll-into-view retries swipe the month track along (a finger cannot).
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await tab(page, "calendar").click();
+  const month = onMonth(page);
+  const today = month.locator(`[data-day="${iso(TODAY)}"]`);
+  await today.click();
+  await expect(today).toHaveAttribute("aria-pressed", "true");
+  await expect(month.locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(1);
+  await expect(cal(page).locator(".cal-day .show .row")).toContainText("Roots Night");
+  await expect(cal(page).locator(".cal-scope")).toHaveText(
+    new RegExp(`^${esc(weekdayDate(TODAY))} · 1 Show\\s*·\\s*✕\\s*Ganzer Monat$`),
+  );
+  // A day without a show can be picked too: it says so. (On a month's last day there is none left.)
+  const free = month.locator("button.cal-cell:not(.has)");
+  if (await free.count()) {
+    const day = free.first();
+    const key = await day.getAttribute("data-day");
+    await day.click();
+    await expect(cal(page).locator(".cal-scope")).toContainText(
+      `${weekdayDate(new Date(`${key}T12:00`))} · 0 Shows`,
+    );
+    await expect(cal(page).locator(".cal-day .show")).toHaveCount(0);
+  }
+  // A second tap on the picked day, or «✕ Ganzer Monat»: the whole month again.
+  if ((await today.getAttribute("aria-pressed")) !== "true") await today.click();
+  await expect(today).toHaveAttribute("aria-pressed", "true");
+  await today.click();
+  await expect(today).toHaveAttribute("aria-pressed", "false");
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(0).length);
+  await today.click();
+  await cal(page).locator(".cal-whole").click();
+  await expect(month.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(today).toBeFocused(); // the button went with the picked day: the focus is back on that day
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(0).length);
+  // The picked day is the calendar's own: Liste is untouched.
+  await today.click();
+  await tab(page, "list").click();
+  await expect(page.locator("#list .show")).toHaveCount(fixtureShows().length - 1);
+});
+
+test("Kalender: ‹ ›, the ←/→ keys and a swipe (scrollLeft) change the month", async ({ page }) => {
+  await tab(page, "calendar").click();
+  const title = cal(page).locator(".cal-title");
+  const prev = cal(page).locator('[data-cal="-1"]');
+  const next = cal(page).locator('[data-cal="1"]');
+  const track = cal(page).locator(".cal-track");
+  const settled = (step) =>
+    expect
+      .poll(() => track.evaluate((t, s) => Math.abs(t.scrollLeft - s * t.clientWidth), step))
+      .toBeLessThan(2);
+  // The title is a polite live region: a screen reader hears the new month, however it changed.
+  await expect(title).toHaveAttribute("aria-live", "polite");
+  // The months run from this one to the last one with a show (the fixture's: next month).
+  await expect(prev).toBeDisabled();
+  await next.click();
+  await expect(title).toHaveText(monthTitle(1));
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(1).length);
+  await expect(next).toBeDisabled();
+  await settled(1);
+  await prev.click();
+  await expect(title).toHaveText(monthTitle(0));
+  await settled(0);
+  // Only the month on screen can be reached: the others are inert.
+  await expect(cal(page).locator(".cal-month:not([inert])")).toHaveCount(1);
+  await expect(cal(page).locator(".cal-month:not([inert])")).toHaveAttribute(
+    "data-month",
+    iso(monthOf(0)).slice(0, 7),
+  );
+
+  // The swipe is the browser's own scroll-snap: the month follows the track.
+  await track.evaluate((t) => t.scrollTo({ left: t.clientWidth, behavior: "instant" }));
+  await expect(title).toHaveText(monthTitle(1));
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(1).length);
+  await track.evaluate((t) => t.scrollTo({ left: 0, behavior: "instant" }));
+  await expect(title).toHaveText(monthTitle(0));
+
+  // The keys, with the focus in the calendar: → next month, ← back; the focus stays in the grid.
+  await onMonth(page).locator("button.cal-cell").first().focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(title).toHaveText(monthTitle(1));
+  await expect(onMonth(page).locator("button.cal-cell").first()).toBeFocused();
+  await page.keyboard.press("ArrowLeft");
+  await expect(title).toHaveText(monthTitle(0));
+  await expect(onMonth(page).locator("button.cal-cell").first()).toBeFocused();
+});
+
+test("Kalender opens on the month of the next show it lists, never on an empty one", async ({ page }) => {
+  // A search that leaves only next month's shows (Search, Wo and Was apply on Kalender).
+  await load(page, "#q=Next%20Month&view=calendar");
+  await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(1));
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(2);
+  await expect(onMonth(page).locator(".cal-cell.has")).toHaveCount(2);
+  // This month stays reachable, and says it has none.
+  await cal(page).locator('[data-cal="-1"]').click();
+  await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(0));
+  await expect(onMonth(page).locator(".cal-cell.has")).toHaveCount(0);
+  await expect(cal(page).locator(".cal-scope")).toContainText(
+    `Keine Shows im ${de({ month: "long" }, TODAY)}`,
+  );
+});
+
+test("Kalender: an empty month says so and offers the next show", async ({ page }) => {
+  // A show three months ahead: the month before it has none.
+  const later = new Date(TODAY.getFullYear(), TODAY.getMonth() + 3, 5);
+  await useFixture(page, { extra: [show(later, "Spring Skank", "Dachstock", ["ska"])] });
+  await page.reload();
+  await tab(page, "calendar").click();
+  const next = cal(page).locator('[data-cal="1"]');
+  await next.click();
+  await next.click();
+  await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(2));
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(0);
+  await expect(cal(page).locator(".cal-scope")).toHaveText(
+    new RegExp(
+      `^Keine Shows im ${de({ month: "long" }, monthOf(2))}\\s+–\\s+nächste: ${esc(weekdayDate(later))}\\s*›$`,
+    ),
+  );
+  await cal(page).locator(".cal-next-show").click();
+  await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(3));
+  await expect(onMonth(page).locator(`[data-day="${iso(later)}"]`)).toHaveAttribute("aria-pressed", "true");
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(1);
+  await expect(cal(page).locator(".cal-day .show .row")).toContainText("Spring Skank");
+});
+
+test("Kalender ignores a Wann set on Liste; back on Liste it is still set", async ({ page }) => {
+  await load(page, "#wann=today");
+  await expect(page.locator("#list .show")).toHaveCount(1);
+  await tab(page, "calendar").click();
+  // No Wann here: the grid is the «when».
+  await expect(page.locator("#toggle-when")).toBeHidden();
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(0).length);
+  await cal(page).locator('[data-cal="1"]').click();
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(upcomingIn(1).length);
+  await expect(page).toHaveURL(/wann=today/);
+  await tab(page, "list").click();
+  await expect(page.locator("#toggle-when")).toBeVisible();
+  await expect(page.locator("#list .show")).toHaveCount(1);
+  await expect(page).toHaveURL(/wann=today/);
+});
+
+// The result line and the hidden status follow: on Kalender they count its shows and leave the Wann out.
+test("on Kalender the result line counts Kalender's shows, without the Liste Wann", async ({ page }) => {
+  await load(page, "#wann=today&q=Rote");
+  await expect(page.locator("#status")).toContainText("Nichts gefunden für «Rote» · Heute");
+  await tab(page, "calendar").click();
+  await expect(page.locator("#results")).toHaveText("2 Shows · «Rote» · Zurücksetzen");
+  await expect(page.locator("#results-live")).toHaveText("2 Shows · «Rote»");
+  // «Zurücksetzen» here clears every filter (the Liste Wann too); the focus goes to «Wo», «Wann» is hidden.
+  await page.locator("#results [data-reset]").click();
+  await expect(page.locator("#toggle-where")).toBeFocused();
+  await expect(page).toHaveURL(/#view=calendar$/);
+});
+
+test("offline or stale, the line above the Kalender rows says so (A15)", async ({ page, context }) => {
+  await tab(page, "calendar").click();
+  await expect(cal(page).locator(".stamp-note")).toHaveCount(0); // fresh data, online: no line
+  await context.setOffline(true);
+  const note = cal(page).locator(".stamp-note");
+  await expect(note).toHaveText(/^Offline – Stand vom \S+ \d{1,2}\. \S+$/);
+  await expect(cal(page).locator(".cal-day .show").first()).toBeVisible();
+  const line = await note.boundingBox();
+  const scope = await cal(page).locator(".cal-scope").boundingBox();
+  const row = await cal(page).locator(".cal-day .show").first().boundingBox();
+  const grid = await cal(page).locator(".cal-track").boundingBox();
+  expect(line.y).toBeGreaterThanOrEqual(grid.y + grid.height); // under the grid …
+  expect(line.y + line.height).toBeLessThanOrEqual(scope.y); // … above the rows
+  expect(scope.y + scope.height).toBeLessThanOrEqual(row.y);
+  await context.setOffline(false);
+  await expect(note).toHaveCount(0);
+  // Data older than three days: «Zuletzt aktualisiert am …» in the same place.
+  await useFixture(page, { updated: new Date(TODAY.getTime() - 4 * 864e5) });
+  await page.reload();
+  await expect(note).toHaveText(/^Zuletzt aktualisiert am /);
+});
+
+// --- Karte: the map between the bars (S10) -------------------------------------------------------------
+
+const map = (page) => page.locator("#map");
+const leaflet = (page) => expect(page.locator("#map.leaflet-container")).toBeVisible({ timeout: 20_000 });
+// The zoom the map shows, read off its tiles' addresses (…/12/2137/1446.png).
+const tileZoom = (page) =>
+  page
+    .locator("#map img.leaflet-tile")
+    .first()
+    .getAttribute("src")
+    .then((src) => Number((src || "").split("/").at(-3)));
+
+test("Karte fills the room between the filter line and the tab bar; the page never scrolls", async ({
+  page,
+  isMobile,
+}) => {
+  for (const [width, height] of isMobile
+    ? [
+        [390, 664],
+        [360, 780],
+      ]
+    : [[1280, 800]]) {
+    await page.setViewportSize({ width, height });
+    await tab(page, "map").click();
+    await expect(page.locator("#map-view")).toBeVisible();
+    // No header and no list end on this tab: nothing to scroll past.
+    await expect(page.locator("header.head")).toBeHidden();
+    await expect(page.locator("#foot")).toBeHidden();
+    expect(await barOnScreen(page), `the tab bar at ${width}`).toBe(true);
+    const m = await page.evaluate(() => {
+      window.scrollTo(0, 500);
+      const box = (id) => document.getElementById(id).getBoundingClientRect();
+      return {
+        overflow: document.documentElement.scrollHeight - innerHeight,
+        y: window.scrollY,
+        map: box("map").toJSON(),
+        line: box("filters").bottom,
+        bar: box("tabbar").top,
+      };
+    });
+    expect(m.overflow, `the page scrolls at ${width}`).toBeLessThanOrEqual(0);
+    expect(m.y).toBe(0);
+    expect(m.map.top).toBeGreaterThanOrEqual(m.line - 0.5);
+    expect(m.map.bottom).toBeLessThanOrEqual(m.bar + 0.5);
+    expect(m.map.height).toBeGreaterThan(240);
+    // Back on Liste the header and the list end are there again.
+    await tab(page, "list").click();
+    await expect(page.locator("header.head")).toBeVisible();
+    await expect(page.locator("#foot")).toBeAttached();
+  }
+});
+
+test("the map loads Leaflet, fits the filtered pins and folds close ones into clusters", async ({ page }) => {
   await tab(page, "map").click();
-  await expect(page.locator("#map-view")).toBeVisible();
   await expect(page.locator("#list")).toBeHidden();
   // Leaflet (unpkg) and tiles (OSM) come from the net; give the first load some room.
-  await expect(page.locator("#map.leaflet-container")).toBeVisible({ timeout: 20_000 });
-  const pins = page.locator("#map .pin-icon");
-  const clusters = page.locator("#map .cluster-icon");
-  expect((await pins.count()) + (await clusters.count())).toBeGreaterThan(0);
-  await expect(page.locator("#map-rest .map-legend")).toBeVisible();
+  await leaflet(page);
+  const pins = map(page).locator(".pin-icon");
+  const clusters = map(page).locator(".cluster-icon");
+  await expect.poll(async () => (await pins.count()) + (await clusters.count())).toBeGreaterThan(0);
+  // No legend, no «Ohne Standort» list, no «you are here».
+  await expect(page.locator("#map-rest, .map-legend")).toHaveCount(0);
 
   // Pins that would sit on top of each other at this zoom are one cluster badge: named, and a tap
   // zooms into that group until the pins come apart (every pin is reachable with a thumb).
   for (let i = 0; i < 6 && (await clusters.count()); i++) {
     await expect(clusters.first()).toHaveAttribute("aria-label", /^\d+ Clubs mit \d+ Shows: hineinzoomen$/);
-    // The badge counts shows, as the pins' badges and the legend do (not the clubs).
+    // The badge counts shows, as the pins' badges do (not the clubs).
     const shows = (await clusters.first().getAttribute("aria-label")).match(/mit (\d+) Shows/)[1];
     await expect(clusters.first()).toHaveText(shows);
     const before = (await pins.count()) + (await clusters.count());
@@ -65,16 +336,16 @@ test("the map loads Leaflet and places pins", async ({ page }) => {
     await expect.poll(async () => (await pins.count()) + (await clusters.count())).toBeGreaterThan(before);
   }
   expect(await pins.count()).toBeGreaterThan(0);
-  // Nothing covers a pin's head or a badge: every one of them is hit at its centre. (Those under the tab
-  // bar are below the fold, as those under the window's edge are: a scroll brings them up.)
+  // Nothing covers a pin's head or a badge inside the frame: every one of them is hit at its centre.
   expect(
     await page.evaluate(() => {
-      const map = document.getElementById("map").getBoundingClientRect();
+      const frame = document.getElementById("map").getBoundingClientRect();
       return [...document.querySelectorAll("#map .pin-icon, #map .cluster-icon")]
         .filter((e) => {
           const b = e.getBoundingClientRect();
-          const fold = document.getElementById("tabbar").getBoundingClientRect().top;
-          return b.top >= map.top && b.bottom <= map.bottom && b.top >= 0 && b.bottom <= fold;
+          return (
+            b.top >= frame.top && b.bottom <= frame.bottom && b.left >= frame.left && b.right <= frame.right
+          );
         })
         .map((e) => {
           const b = e.getBoundingClientRect();
@@ -87,47 +358,146 @@ test("the map loads Leaflet and places pins", async ({ page }) => {
         .every(Boolean);
     }),
   ).toBe(true);
-
-  // Every pin is named after its venue (not after the count badge Leaflet would read out).
+  // Every pin is a button named after its venue (not after the count badge Leaflet would read out).
   await expect(pins.first()).toHaveAttribute("aria-label", /^[^,]+, [^:]+: \d Shows? anzeigen$/);
-  await expect(page.locator("#map")).toHaveAttribute("role", "region");
-
-  // A pin opens a popup listing the venue's shows; from the keyboard the focus lands in the popup,
-  // Escape closes it and the pin has the focus again. (A pin inside the frame: the zoom into a cluster
-  // above may have left others outside it.)
-  const pin = pins.nth(
-    await page.evaluate(() => {
-      const m = document.getElementById("map").getBoundingClientRect();
-      return [...document.querySelectorAll("#map .pin-icon")].findIndex((e) => {
-        const b = e.getBoundingClientRect();
-        return b.top >= m.top && b.bottom <= m.bottom && b.left >= m.left && b.right <= m.right;
-      });
-    }),
-  );
-  await pin.click();
-  await expect(page.locator("#map .leaflet-popup .popup-shows li").first()).toBeVisible();
-  await expect(page.locator("#map .leaflet-popup-close-button")).toHaveAttribute("aria-label", "Schliessen");
-  // The popup fits the frame, × and all (it was clipped at the frame's right edge on narrow phones).
-  const frame = await page.locator("#map").boundingBox();
-  const wrap = await page.locator("#map .leaflet-popup-content-wrapper").boundingBox();
-  const close = await page.locator("#map .leaflet-popup-close-button").boundingBox();
-  expect(wrap.x).toBeGreaterThanOrEqual(frame.x);
-  expect(wrap.x + wrap.width).toBeLessThanOrEqual(frame.x + frame.width);
-  expect(close.x + close.width).toBeLessThanOrEqual(frame.x + frame.width);
-  expect(close.width).toBeGreaterThanOrEqual(40);
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#map .leaflet-popup")).toHaveCount(0);
-  await pin.focus();
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#map .leaflet-popup")).toBeVisible();
-  expect(await page.evaluate(() => document.activeElement.closest(".leaflet-popup") !== null)).toBe(true);
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#map .leaflet-popup")).toHaveCount(0);
-  expect(await page.evaluate(() => document.activeElement.classList.contains("pin-icon"))).toBe(true);
-  await expect(page.locator("#map .leaflet-control-attribution a").first()).toHaveAttribute(
+  await expect(pins.first()).toHaveAttribute("role", "button");
+  await expect(map(page)).toHaveAttribute("role", "region");
+  await expect(map(page).locator(".leaflet-control-attribution a").first()).toHaveAttribute(
     "title",
     "Leaflet-Website öffnen",
   );
+
+  // Fitted to the filtered pins, never closer than zoom 12: one venue left, zoom 12 on it.
+  await load(page, "#q=Dachstock&view=map");
+  await leaflet(page);
+  await expect(pins).toHaveCount(1);
+  await expect.poll(() => tileZoom(page)).toBe(12);
+});
+
+test("a pin opens the venue sheet with its rows, a row the show sheet on top; Back and ✕ lead back to the pin", async ({
+  page,
+}) => {
+  await load(page, "#q=Dachstock&view=map");
+  await leaflet(page);
+  const pin = map(page).locator(".pin-icon");
+  await expect(pin).toHaveAttribute("aria-label", "Dachstock, Bern: 2 Shows anzeigen");
+  await expect(pin).toHaveAttribute("aria-haspopup", "dialog");
+  // One step closer than the fit: a plan made below must not undo it.
+  await expect.poll(() => tileZoom(page)).toBe(12);
+  await map(page).locator(".leaflet-control-zoom-in").click();
+  await expect.poll(() => tileZoom(page)).toBe(13);
+  await pin.click();
+  const venue = page.locator("dialog.sheet-venue");
+  await expect(venue).toBeVisible();
+  await expect(venue).toHaveAccessibleName("Dachstock");
+  await expect(venue.locator(".venue-where")).toHaveText(/^\s*Bern\s*·\s*2 Shows\s*$/);
+  const rows = venue.locator(".show");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.first().locator(".row")).toContainText("Roots Night");
+  await expect
+    .poll(() => page.evaluate(() => (history.state && history.state.overlay) || ""))
+    .toMatch(/^sheet:/);
+  const under = await page.evaluate(() => history.state.overlay);
+
+  // A row: the show sheet on top of the venue sheet – without «Auf der Karte zeigen», the venue is on the map.
+  await rows.first().locator(".row").click();
+  await expect(showSheet(page)).toBeVisible();
+  await expect(showSheet(page)).toHaveAccessibleName("Roots Night");
+  await expect(showSheet(page).locator('[data-act="map"]')).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate((u) => (history.state && history.state.overlay) || u, under))
+    .not.toBe(under);
+  // Back closes only the show sheet: the venue sheet is still there, with the focus on the row.
+  await page.goBack();
+  await expect(showSheet(page)).toBeHidden();
+  await expect(venue).toBeVisible();
+  await expect(rows.first().locator(".row")).toBeFocused();
+  // Plan the other show from there: the pin gets its star, the map keeps the zoom the visitor chose.
+  await rows.nth(1).locator(".row").click();
+  await showSheet(page).locator('[data-act="plan"]').click();
+  await page.keyboard.press("Escape");
+  await expect(showSheet(page)).toBeHidden();
+  // ✕ closes the venue sheet; the focus is back on the pin – the one drawn after the plan.
+  await venue.locator(".sheet-close").click();
+  await expect(venue).toBeHidden();
+  await expect(map(page).locator(".pin-icon.going")).toHaveCount(1);
+  await expect(map(page).locator(".pin-icon")).toBeFocused();
+  await expect.poll(() => tileZoom(page)).toBe(13);
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+});
+
+test("«Auf der Karte zeigen» in a show sheet opens Karte on that venue", async ({ page }) => {
+  const sheet = await openShow(page, 0); // Roots Night, Dachstock in Bern
+  const go = sheet.locator('[data-act="map"]');
+  await expect(go).toHaveText("Auf der Karte zeigen›");
+  await go.click();
+  await expect(sheet).toBeHidden();
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(/#view=map$/);
+  await leaflet(page);
+  // Centred on the venue, close enough for its pin to stand alone (the pin's tip is the spot).
+  const pin = map(page).locator('.pin-icon[aria-label^="Dachstock"]');
+  await expect(pin).toBeVisible();
+  await expect.poll(() => tileZoom(page)).toBe(15);
+  const frame = await map(page).boundingBox();
+  const box = await pin.boundingBox();
+  expect(Math.abs(box.x + box.width / 2 - (frame.x + frame.width / 2))).toBeLessThan(20);
+  expect(Math.abs(box.y + box.height - (frame.y + frame.height / 2))).toBeLessThan(20);
+});
+
+// Kalender ignores a Liste Wann and Mein Plan every filter: «Auf der Karte zeigen» from there still finds the
+// venue's pin on the map (drawn for the show asked for, as long as Karte is on screen).
+test("«Auf der Karte zeigen» shows the venue's pin also when the filters leave the show out", async ({
+  page,
+}) => {
+  const frame = async () => {
+    await leaflet(page);
+    const pin = map(page).locator('.pin-icon[aria-label^="Rote Fabrik"]');
+    await expect(pin).toBeVisible();
+    await expect.poll(() => tileZoom(page)).toBe(15);
+    const f = await map(page).boundingBox();
+    const b = await pin.boundingBox();
+    expect(
+      b.x >= f.x && b.x + b.width <= f.x + f.width && b.y >= f.y && b.y + b.height <= f.y + f.height,
+    ).toBe(true);
+  };
+  // Wann «Heute» on Liste (Roots Night at the Dachstock), a Kalender row next month at the Rote Fabrik.
+  await load(page, "#wann=today");
+  await tab(page, "calendar").click();
+  await cal(page).locator('[data-cal="1"]').click();
+  await cal(page).locator(".cal-day .show .row", { hasText: "Next Month Ska" }).click();
+  await showSheet(page).locator('[data-act="map"]').click();
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await frame();
+  await expect(map(page).locator(".pin-icon")).toHaveCount(2); // the Dachstock (Heute) and the Rote Fabrik
+  // Another tab lets it go: back on Karte only the filtered pin is left.
+  await tab(page, "list").click();
+  await tab(page, "map").click();
+  await expect(map(page).locator(".pin-icon")).toHaveCount(1);
+  await expect(map(page).locator('.pin-icon[aria-label^="Dachstock"]')).toHaveCount(1);
+
+  // Mein Plan under a search that finds nothing: the card's sheet leads to a map with its pin, not to
+  // «Nichts gefunden».
+  const ska = fixtureShows().find((s) => s.title === "Next Month Ska").id;
+  await seedPlan(page, { [ska]: "going" });
+  await load(page, "#q=zzzznotfound&view=plan");
+  await page.locator(`.plan-card[data-id="${ska}"] .card-open`).click();
+  await showSheet(page).locator('[data-act="map"]').click();
+  await expect(tab(page, "map")).toHaveAttribute("aria-current", "page");
+  await frame();
+  await expect(map(page).locator(".pin-icon")).toHaveCount(1);
+  await expect(page.locator("#status")).toBeHidden();
+});
+
+test("offline the map says so and leads back to the list", async ({ page, context }) => {
+  await context.setOffline(true);
+  await tab(page, "map").click();
+  const note = map(page).locator(".map-note.offline");
+  await expect(note).toContainText("Die Karte braucht Internet. Die Liste geht auch offline.");
+  await note.getByRole("button", { name: "Zur Liste" }).click();
+  await expect(tab(page, "list")).toHaveAttribute("aria-current", "page");
+  await expect(page.locator("#list .show").first()).toBeVisible();
+  await context.setOffline(false);
 });
 
 // The tab lives in the address only (#view=calendar, replaceState): a reload keeps it, a fresh start

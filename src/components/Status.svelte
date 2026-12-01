@@ -1,6 +1,7 @@
 <script>
   /* #status: the loading skeleton (day strips with skeleton rows), the error state with its retry, and the
-   * empty states of the list, the calendar and the map – Mein Plan has its own (PlanTab.svelte). Copy and
+   * empty states of the list, the calendar and the map (what the tab on screen draws, views.shown: Kalender
+   * ignores Wann) – Mein Plan has its own (PlanTab.svelte). Copy and
    * markup as in index.html / app.js. The filter-aware empty state («Kein Dub im Tessin» with the fixes) is
    * filters/EmptyState.svelte. */
   import { agenda } from "../stores/agenda.svelte.js";
@@ -37,7 +38,7 @@
   id="status"
   class="status{agenda.loadState === 'loading' ? ' loading' : ''}"
   role="status"
-  hidden={agenda.loadState === "ready" && (agenda.visible.length > 0 || views.current === "plan")}
+  hidden={agenda.loadState === "ready" && (views.shown.length > 0 || views.current === "plan")}
 >
   {#if agenda.loadState === "loading"}
     <p class="sr">{t("status.loading")}</p>
@@ -65,7 +66,7 @@
     <button type="button" class="primary" id="retry" title={t("status.retryTitle")} onclick={onretry}
       >{t("status.retry")}</button
     >
-  {:else if !agenda.visible.length && views.current !== "plan"}
+  {:else if !views.shown.length && views.current !== "plan"}
     {#if !agenda.hasUpcoming}
       <p class="state-icon">
         <svg viewBox="0 0 24 24" aria-hidden="true"

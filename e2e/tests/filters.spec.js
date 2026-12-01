@@ -418,7 +418,7 @@ test("old links are rewritten: g=, f=, canton lists, wann=7 / tomorrow / month l
   for (const [from, to] of cases) {
     await page.goto("about:blank"); // a real load each time, not a fragment change
     await page.goto(`/${from}`);
-    await expect(page.locator("#toggle-when")).toBeVisible();
+    await expect(page.locator("#toggle-where")).toBeVisible(); // (Kalender hides «Wann», S10)
     await expect.poll(() => page.evaluate(() => location.hash), from).toBe(to);
   }
   // wann=7 lands on «Nächste 30 Tage» (A11).
