@@ -39,7 +39,9 @@ function createPwa() {
 
   // A new worker is installed (or waiting from an earlier visit) while an old one controls the page.
   function found(reg) {
-    if (!navigator.serviceWorker.controller) return; // the first visit: nothing to replace
+    // Both read at this instant: a first visit's worker is only ever «waiting» before anything controls the
+    // page, and once it controls the page nothing waits – its late «installed» event must not reload it.
+    if (!navigator.serviceWorker.controller || !reg.waiting) return;
     if (!touched && mayAutoApply()) applyUpdate(reg);
     else update = reg;
   }
