@@ -1,7 +1,8 @@
 // Back button: closes an open sheet – a filter sheet, the show sheet too, also over the calendar – and never leaves
 // the site with an overlay still open (the reflex on phones). The tabs add no entry (PLAN S7).
-const { test, expect } = require("@playwright/test");
 const {
+  test,
+  expect,
   useFixture,
   openList,
   tab,

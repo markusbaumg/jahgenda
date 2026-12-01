@@ -1,8 +1,7 @@
 // axe-core (WCAG 2.x A/AA) over every tab of the Mischpult, the owners' console, with the real data/ files
 // and the real clock (no agenda fixture). One test per tab: the six in one test took ~30 s on CI and ran
 // into the 30 s test timeout (2026-11-30); each tab on its own needs a few seconds.
-const { test, expect } = require("@playwright/test");
-const { axe } = require("./helpers");
+const { test, expect, axe } = require("./helpers");
 
 const TABS = ["status", "laeufe", "aussortiert", "quellen", "prompt", "genres"];
 

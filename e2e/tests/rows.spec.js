@@ -2,8 +2,9 @@
 // <button> per row that opens the show sheet; no action line, no star, the crest a decoration. The day strip
 // is an h3 read in full, the month an h2 read in normal case, a planned row gets a gold edge and ✓, a show
 // that is no concert gets its type tag, the acts sit on one muted line.
-const { test, expect } = require("@playwright/test");
 const {
+  test,
+  expect,
   FIXTURE,
   TODAY,
   iso,
@@ -13,6 +14,11 @@ const {
   openList,
   showSheet,
   seedPlan,
+  pressTab,
+  oneOfEachType,
+  openFilter,
+  filterClosed,
+  pickWas,
 } = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
@@ -63,18 +69,21 @@ test("day strips: HEUTE on today's, an h3 read in full, «Dieses Wochenende» on
 
 test("the month is an h2 read in normal case («Oktober 2026», never «OKTOBER 2026») and does not stick", async ({
   page,
+  browserName,
 }) => {
   await useFixture(page);
   await openList(page);
   const month = page.locator("#list h2.month").first();
   await expect(month).toHaveAccessibleName(/^[A-ZÄÖÜ][a-zäöü]+ \d{4}$/);
   expect(await month.evaluate((e) => getComputedStyle(e).position)).toBe("static");
-  // Chromium puts text-transform into the tree a screen reader gets: read it over CDP.
-  const cdp = await page.context().newCDPSession(page);
-  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
-  const headings = nodes.filter((n) => n.role?.value === "heading").map((n) => n.name?.value || "");
-  expect(headings.filter((h) => /^[A-ZÄÖÜ][a-zäöü]+ \d{4}$/.test(h)).length).toBeGreaterThan(0);
-  expect(headings.filter((h) => /^[A-ZÄÖÜ]{3,} \d{4}$/.test(h))).toEqual([]);
+  // Chromium puts text-transform into the tree a screen reader gets: read it over CDP (Chromium only).
+  if (browserName === "chromium") {
+    const cdp = await page.context().newCDPSession(page);
+    const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+    const headings = nodes.filter((n) => n.role?.value === "heading").map((n) => n.name?.value || "");
+    expect(headings.filter((h) => /^[A-ZÄÖÜ][a-zäöü]+ \d{4}$/.test(h)).length).toBeGreaterThan(0);
+    expect(headings.filter((h) => /^[A-ZÄÖÜ]{3,} \d{4}$/.test(h))).toEqual([]);
+  }
   // The day strips stick under the filter bar.
   expect(
     await page
@@ -104,6 +113,8 @@ test("one tab stop per row: a button named by title, time, venue and town; no ac
   await expect(rows.first().locator(".row-chev")).toHaveAttribute("aria-hidden", "true");
   const crest = rows.first().locator("img.crest");
   await expect(crest).toHaveAttribute("alt", "");
+  // At 200 % text the first row starts below the fold: to the middle, clear of the tab bar and the filter line.
+  await crest.evaluate((e) => e.scrollIntoView({ block: "center" }));
   const box = await crest.boundingBox();
   const under = await page.evaluate(
     ([x, y]) => {
@@ -115,7 +126,7 @@ test("one tab stop per row: a button named by title, time, venue and town; no ac
   expect(under).toBe("row");
   // The keyboard: Tab goes from one row to the next.
   await first.focus();
-  await page.keyboard.press("Tab");
+  await pressTab(page);
   await expect(rows.nth(1).locator("button.row")).toBeFocused();
   // A tap on the crest opens the sheet like any part of the row, and filters nothing.
   await crest.click();
@@ -160,6 +171,51 @@ test("a soundsystem night gets its tag and the acts line «mit A, B +2» in --mu
   const roots = page.locator("#list .show").first();
   await expect(roots.locator(".kind")).toHaveCount(0);
   await expect(roots.locator(".row-acts")).toHaveCount(0);
+});
+
+// One show of each type (helpers.js oneOfEachType, S11, PLAN §5.2): the type word leads the row's meta line
+// and its spoken name – never for a concert –, the sheet's date line says it too, and under Was each type
+// counts one and picks exactly its show.
+test("one show of each type: its tag in the row, its name and the sheet; one each under Was", async ({
+  page,
+}) => {
+  const types = oneOfEachType();
+  await useFixture(page, { shows: Object.values(types) });
+  await openList(page);
+  const row = (k) => page.locator(`#list .show[data-id="${types[k].id}"]`);
+  await expect(row("concert").locator(".kind")).toHaveCount(0);
+  await expect(row("concert").locator("button.row")).toHaveAccessibleName(
+    "Mellow Mood Live, 20:30, Kaufleuten, Zürich",
+  );
+  for (const [k, tag] of [
+    ["soundsystem", "Soundsystem"],
+    ["party", "Party"],
+    ["festival", "Festival · 3 Tage"],
+  ]) {
+    await expect(row(k).locator(`.kind.${k}`)).toHaveText(tag);
+    await expect(row(k).locator("button.row")).toHaveAccessibleName(
+      `${types[k].title}, ${tag}, ${types[k].time}, ${types[k].venue}, ${types[k].city}`,
+    );
+  }
+  await row("party").locator("button.row").click();
+  await expect(showSheet(page).locator(".show-when .sr")).toHaveText(/ · 23:00 · Party$/);
+  await page.keyboard.press("Escape");
+  await expect(showSheet(page)).toBeHidden();
+  const sheet = await openFilter(page, "what");
+  await expect(sheet.locator('[data-was="art"]')).toHaveText([
+    "Alle",
+    "Konzert, 1 Show",
+    "Soundsystem & DJ, 1 Show",
+    "Party, 1 Show",
+    "Festival, 1 Show",
+  ]);
+  await page.keyboard.press("Escape");
+  await filterClosed(page, "what");
+  for (const k of Object.keys(types)) {
+    await pickWas(page, { art: k });
+    await expect(page.locator("#list .show")).toHaveCount(1);
+    await expect(row(k)).toBeVisible();
+  }
 });
 
 test("a link to a past show opens its sheet, which says «vorbei»", async ({ page }) => {

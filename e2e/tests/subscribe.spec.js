@@ -2,8 +2,7 @@
 // «Apple/Outlook · Google · Adresse kopieren», built from the feed next to the page; «Adresse kopieren» puts
 // the https feed address on the clipboard. Desktop: the clipboard is read back in Chromium. The Kalender tab
 // is a date picker since S10: the one feed entry lives in Info.
-const { test, expect } = require("@playwright/test");
-const { useFixture, openList, tab, openInfo } = require("./helpers");
+const { test, expect, useFixture, openList, tab, openInfo } = require("./helpers");
 
 const google = (feed) => `https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feed)}`;
 const webcal = (feed) => feed.replace(/^https?:/, "webcal:");

@@ -66,7 +66,9 @@
   --bar-top: 3rem; /* the filter line (FilterBar.svelte): 48 px, it grows with the text */
   --safe-top: env(safe-area-inset-top, 0px); /* status-bar inset of a standalone app: the bar covers it */
   --tabbar: 3.5rem; /* the tab bar (TabBar.svelte) without the home indicator; rem: it grows with the text */
-  --dock: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px)); /* what the tab bar takes at the bottom */
+  /* What the tab bar takes at the bottom; TabBar.svelte sets the measured value (a label that wraps at
+   * large text makes the bar taller). */
+  --dock: calc(var(--tabbar) + env(safe-area-inset-bottom, 0px));
   /* The filter line's height with the inset: the offset of the sticky day strips. FilterBar.svelte sets
    * the measured value on <html> (a line that wraps at 200 % text is taller). */
   --bar-h: calc(var(--bar-top) + var(--safe-top));

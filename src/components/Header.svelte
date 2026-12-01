@@ -60,10 +60,15 @@
           class="head-pill app-pill"
           aria-label={t("install.pillLabel")}
           aria-haspopup="dialog"
-          onclick={() => install.show()}><span class="head-pill-face">{t("install.pill")}</span></button
+          onclick={(e) => install.show(e.currentTarget)}
+          ><span class="head-pill-face">{t("install.pill")}</span></button
         >
       {/if}
-      <button type="button" class="head-pill info-pill" aria-haspopup="dialog" onclick={() => info.show()}
+      <button
+        type="button"
+        class="head-pill info-pill"
+        aria-haspopup="dialog"
+        onclick={(e) => info.show(e.currentTarget)}
         ><span class="head-pill-face"><span class="info-i" aria-hidden="true">ⓘ</span>{t("info.button")}</span
         ></button
       >

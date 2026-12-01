@@ -88,10 +88,13 @@
   line-height: 1.25;
   overflow-wrap: anywhere;
 }
-/* The title takes the first focus so a screen reader starts there; it is no control, so no ring. */
+/* The title takes the first focus so a screen reader starts there; it is no control, so no ring – neither
+ * the outline nor the global ring, a box-shadow (base.css), which WebKit would draw on every sheet: a focus
+ * set from script after a tap counts as :focus-visible there. */
 .sheet-title:focus,
 .sheet-title:focus-visible {
   outline: none;
+  box-shadow: none;
 }
 /* ✕: a 44 px target in the corner. */
 .sheet-close {
@@ -120,6 +123,16 @@
   padding-right: max(var(--s-4), env(safe-area-inset-right, 0px));
   font-size: var(--fs-3);
   line-height: var(--lh-body);
+}
+/* A sheet without a button row (show, Info, Wann, Wo, venue): its content ends above the home indicator of
+ * an installed iPhone app, not under it (the button row carries the inset otherwise). */
+.sheet-body:last-child {
+  padding-bottom: calc(var(--s-3) + env(safe-area-inset-bottom, 0px));
+}
+/* A scrolling content area is a tab stop (Sheet.svelte, scrollable): its ring sits inside the panel. */
+.sheet-body:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
 }
 .sheet-actions {
   flex: none;

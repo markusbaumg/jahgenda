@@ -4,8 +4,10 @@
 // stored value counts (the old stars' interested / going too) – and «marks.missing»: an id missing from the
 // data is kept 30 days, a past show goes 30 days after its day, an offline load prunes nothing. The count
 // line says where the plan lives («nur in diesem Browser» / «nur in dieser App», A4).
-const { test, expect } = require("@playwright/test");
+const { shortId } = require("../../src/lib/hash.js");
 const {
+  test,
+  expect,
   TODAY,
   iso,
   plusDays,
@@ -17,6 +19,8 @@ const {
   openShow,
   seedPlan,
   search,
+  asInstalledApp,
+  PAST_PLANNED,
 } = require("./helpers");
 
 const ID = {
@@ -28,27 +32,6 @@ const ID = {
 const stored = (page, key = "marks") =>
   page.evaluate((k) => JSON.parse(localStorage.getItem(`jahgenda.${k}`) || "null"), key);
 const badge = (page) => tab(page, "plan").locator(".tab-badge");
-
-// The installed app: navigator.standalone and display-mode: standalone.
-async function standalone(page) {
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "standalone", { get: () => true, configurable: true });
-    const mm = window.matchMedia.bind(window);
-    window.matchMedia = (q) =>
-      /display-mode:\s*standalone/.test(q)
-        ? {
-            matches: true,
-            media: q,
-            onchange: null,
-            addEventListener() {},
-            removeEventListener() {},
-            addListener() {},
-            removeListener() {},
-            dispatchEvent: () => false,
-          }
-        : mm(q);
-  });
-}
 
 test("plan and unplan in the sheet: the row's edge, the badge, storage; the first plan's toast stays past 5 s", async ({
   page,
@@ -77,6 +60,9 @@ test("plan and unplan in the sheet: the row's edge, the badge, storage; the firs
   const row = page.locator(`#list .show[data-id="${ID.dub}"]`);
   await expect(row).toHaveClass(/\bplanned\b/);
   await expect(row.locator(".row-check")).toBeVisible();
+  // A pointer resting on a toast stops its clock (A13): the mouse of the last tap goes out of the way (at
+  // 200 % text the toast is tall enough to come up under it; a finger leaves no such pointer behind).
+  await page.mouse.move(0, 0);
   await expect(page.locator(".note-toast:visible")).toHaveCount(0, { timeout: 12_000 });
 
   // Again: out of the plan; no second first-plan toast in this visit.
@@ -111,6 +97,31 @@ test("the old stars count: interested and going are planned; a past show is in n
   await expect(page.locator(".plan-count")).toHaveText("2 Shows · nur in diesem Browser");
   // The past show stays in storage (pruned 30 days after its day), the old values untouched.
   expect(await stored(page)).toEqual({ [ID.ska]: "going", [ID.roots]: "interested", [ID.past]: "going" });
+});
+
+// A past planned show (helpers.js PAST_PLANNED, S11): on neither the tab nor the badge – but its link still
+// opens its sheet, «vorbei», with the plan button pressed, and from there it can leave the plan.
+test("a past planned show: not on the tab, not in the badge; its link opens the sheet, planned, «vorbei»", async ({
+  page,
+}) => {
+  await useFixture(page);
+  await seedPlan(page, PAST_PLANNED);
+  await openList(page);
+  await expect(badge(page)).toHaveText("1");
+  await expect(tab(page, "plan")).toHaveAccessibleName("Mein Plan, 1 Show");
+  await tab(page, "plan").click();
+  await expect(page.locator(".plan-card .card-title")).toHaveText(["Dub Station"]);
+  await expect(page.locator(".plan-count")).toHaveText("1 Show · nur in diesem Browser");
+  await page.goto(`/#${shortId(ID.past)}`);
+  const sheet = showSheet(page);
+  await expect(sheet).toHaveAccessibleName("Vergangene Show");
+  await expect(sheet.locator(".show-when .sr")).toHaveText(/ · vorbei$/);
+  const button = sheet.locator('[data-act="plan"]');
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "false");
+  expect(await stored(page)).toEqual({ [ID.dub]: "interested" });
+  await expect(badge(page)).toHaveText("1"); // the coming show is still planned
 });
 
 test("pruning: a missing id is kept 30 days, a past show 30 days after its day", async ({ page }) => {
@@ -197,7 +208,7 @@ test("a card's title opens the same sheet; «Entfernen» moves on and offers Rü
 test("the installed app: «nur in dieser App», and its empty state says the browser's plan stays there (A4)", async ({
   page,
 }) => {
-  await standalone(page);
+  await asInstalledApp(page);
   await useFixture(page);
   await openList(page);
   await tab(page, "plan").click();

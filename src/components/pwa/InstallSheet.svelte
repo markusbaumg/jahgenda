@@ -112,6 +112,7 @@
   name="install"
   icon="img/icons/icon-192.png"
   onclose={() => install.close("later")}
+  opener={() => install.opener}
   {actions}
 >
   <div class="install" data-kind={kind}>

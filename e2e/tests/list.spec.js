@@ -1,8 +1,9 @@
 // The list: loads with month headings (real data), the search filters it (fixture; the filter line and its
 // sheets are filters.spec.js); the data stamp
 // in plain words, «Dieses Wochenende» and the centred About photo (plan S2); the list end (S7).
-const { test, expect } = require("@playwright/test");
 const {
+  test,
+  expect,
   FIXTURE,
   TODAY,
   NOW,

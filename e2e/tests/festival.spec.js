@@ -2,8 +2,19 @@
 // 3 Tage», the line-up by day with «Tag offen» in the show sheet, «Line-up folgt» and Was → Festival (S9).
 // A fixture of its own: two festivals and one concert, dates relative to the fixed «today» of helpers.js
 // (the page's clock is set to it).
-const { test, expect } = require("@playwright/test");
-const { TODAY, NOW, iso, plusDays, useClock, results, openShow, openFilter, pickWas } = require("./helpers");
+const {
+  test,
+  expect,
+  TODAY,
+  NOW,
+  iso,
+  plusDays,
+  useClock,
+  results,
+  openShow,
+  openFilter,
+  pickWas,
+} = require("./helpers");
 
 // The last day of next month: a festival from there reaches into the month after (it stays in its start month).
 const lastOfNext = () => new Date(TODAY.getFullYear(), TODAY.getMonth() + 2, 0);

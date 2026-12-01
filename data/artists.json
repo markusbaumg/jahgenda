@@ -62,7 +62,8 @@
         "dub"
       ],
       "source": "https://fr.wikipedia.org/wiki/Liste_d%27artistes_de_dub",
-      "checked": "2026-11-30"
+      "checked": "2026-11-30",
+      "tour_checked": "2026-12-01"
     },
     "Ami Warning": {
       "genres": [
@@ -81,7 +82,8 @@
       "festivals": [
         "Reggae Jam 2026",
         "Reeds Festival 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Angelica Mava": {
       "genres": [
@@ -102,7 +104,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Chiemsee Reggae Summer 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Arrested Denial": {
       "genres": [
@@ -116,7 +119,8 @@
         "dub"
       ],
       "source": "https://ashkabad.bandcamp.com/",
-      "checked": "2026-11-30"
+      "checked": "2026-11-30",
+      "tour_checked": "2026-12-01"
     },
     "Aswad": {
       "genres": [
@@ -126,7 +130,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Atili": {
       "genres": [
@@ -155,7 +160,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Backyard Riddims": {
       "genres": [],
@@ -170,7 +176,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Balack": {
       "genres": [],
@@ -306,7 +313,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Blaiz Fayah": {
       "genres": [
@@ -487,7 +495,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Catharsis Sound System": {
       "genres": [],
@@ -564,7 +573,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Lakesplash 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Claasilisque": {
       "genres": [
@@ -580,7 +590,8 @@
         "roots"
       ],
       "source": "https://en.wikipedia.org/wiki/Clinton_Fearon",
-      "checked": "2026-11-30"
+      "checked": "2026-11-30",
+      "tour_checked": "2026-12-01"
     },
     "Collie Buddz": {
       "genres": [
@@ -705,7 +716,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Summerjam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "DiscoBalls": {
       "genres": [
@@ -715,7 +727,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "DJ Bangarang": {
       "genres": [],
@@ -789,6 +802,11 @@
       "checked": "2026-10-15",
       "tour_checked": "2026-11-30"
     },
+    "Dorfterror": {
+      "genres": [],
+      "source": "https://www.dynamo.ch/veranstaltung/blaues-pony-festival-2027",
+      "checked": "2026-12-01"
+    },
     "DoubleTrouble": {
       "genres": [],
       "source": "",
@@ -816,7 +834,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Chiemsee Reggae Summer 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Dub Pistols": {
       "genres": [
@@ -874,7 +893,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-01"
     },
     "Echo Minott": {
       "genres": [
@@ -1173,6 +1193,11 @@
       "source": "",
       "checked": "2026-10-13"
     },
+    "Herbärds": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-12-01"
+    },
     "I Love Sound": {
       "genres": [],
       "source": "",
@@ -1210,6 +1235,11 @@
         "Summerjam 2025"
       ],
       "tour_checked": "2026-11-26"
+    },
+    "Intense": {
+      "genres": [],
+      "source": "https://www.dynamo.ch/veranstaltung/blaues-pony-festival-2027",
+      "checked": "2026-12-01"
     },
     "Iration Steppas": {
       "genres": [
@@ -1379,6 +1409,11 @@
       ],
       "tour_checked": "2026-11-30"
     },
+    "Jet8": {
+      "genres": [],
+      "source": "https://www.dynamo.ch/veranstaltung/blaues-pony-festival-2027",
+      "checked": "2026-12-01"
+    },
     "Joe Ariwa": {
       "genres": [
         "dub",
@@ -1481,6 +1516,13 @@
         "Reeds Festival 2026"
       ],
       "tour_checked": "2026-11-09"
+    },
+    "K-Man & The 45s": {
+      "genres": [
+        "ska"
+      ],
+      "source": "https://www.dynamo.ch/veranstaltung/k-man-45s",
+      "checked": "2026-12-01"
     },
     "K. Evans": {
       "genres": [],
@@ -1819,6 +1861,13 @@
       "checked": "2026-11-07",
       "tour_checked": "2026-11-08"
     },
+    "Mahom": {
+      "genres": [
+        "dub"
+      ],
+      "source": "https://www.chateau-rouge.net/spectacle/braindamage-x-sir-jean/",
+      "checked": "2026-12-01"
+    },
     "Mal Élevé": {
       "genres": [
         "reggae",
@@ -1928,6 +1977,13 @@
       "source": "",
       "checked": "2026-10-13"
     },
+    "Mike Love": {
+      "genres": [
+        "reggae"
+      ],
+      "source": "https://en.wikipedia.org/wiki/Mike_Love_(reggae_musician)",
+      "checked": "2026-12-01"
+    },
     "MissMcCoconut": {
       "genres": [],
       "source": "",
@@ -1998,6 +2054,11 @@
       "genres": [],
       "source": "",
       "checked": "2026-10-13"
+    },
+    "Molotov Cunts": {
+      "genres": [],
+      "source": "https://www.dynamo.ch/veranstaltung/blaues-pony-festival-2027",
+      "checked": "2026-12-01"
     },
     "Morgan Heritage": {
       "genres": [
@@ -2269,6 +2330,14 @@
         "Plein-les-Watts 2024"
       ],
       "tour_checked": "2026-11-04"
+    },
+    "Organic Sound System": {
+      "genres": [
+        "soundsystem",
+        "dub"
+      ],
+      "source": "https://www.chateau-rouge.net/spectacle/braindamage-x-sir-jean/",
+      "checked": "2026-12-01"
     },
     "Original Koffee": {
       "genres": [
@@ -3295,6 +3364,13 @@
         "Mighty Sounds 2025"
       ],
       "tour_checked": "2026-11-07"
+    },
+    "The Suicide Machines": {
+      "genres": [
+        "ska-punk"
+      ],
+      "source": "https://en.wikipedia.org/wiki/The_Suicide_Machines",
+      "checked": "2026-12-01"
     },
     "The Toasters": {
       "genres": [

@@ -2,8 +2,7 @@
 // never touches navigator.geolocation – not on load, not in the Wo sheet, not in the calendar or on the
 // map – and shows no distance, no «Distanz & Zug anzeigen», no SBB and no «you are here». An old link
 // with the distance radius (#r=25) still opens, without it.
-const { test, expect } = require("@playwright/test");
-const { useFixture, openList, tab, openFilter, filterClosed } = require("./helpers");
+const { test, expect, useFixture, openList, tab, openFilter, filterClosed } = require("./helpers");
 
 // The worst case for a silent auto-locate: the browser already allows the position.
 test.use({ geolocation: { latitude: 46.9481, longitude: 7.4474 }, permissions: ["geolocation"] });

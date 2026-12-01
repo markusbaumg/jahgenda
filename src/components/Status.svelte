@@ -13,16 +13,18 @@
   const offline = $derived(agenda.loadState === "error" && navigator.onLine === false);
 
   // The only recovery must be on screen: on a 320 px phone and in landscape the card (header + bar +
-  // results row above it) ends below the fold – the page scrolls just far enough to show the button.
+  // results row above it) ends below the fold, or under the tab bar – the page scrolls just far enough to
+  // show the button above the bar. The card's top stays clear of the sticky filter line when both fit; at
+  // large text, where they do not, the button wins (the heading scrolls under the line).
   function revealRetry() {
     const btn = document.getElementById("retry");
     const status = document.getElementById("status");
-    const bar = document.getElementById("filters");
+    const tabbar = document.getElementById("tabbar");
     if (!btn || !status) return;
-    const below = btn.getBoundingClientRect().bottom + 16 - innerHeight;
+    const floor = tabbar && tabbar.offsetHeight ? tabbar.getBoundingClientRect().top : innerHeight;
+    const below = btn.getBoundingClientRect().bottom + 16 - floor;
     if (below <= 0) return;
-    const underBar = status.getBoundingClientRect().top + window.scrollY - (bar ? bar.offsetHeight : 0) - 8;
-    window.scrollTo({ top: Math.min(underBar, window.scrollY + below) });
+    window.scrollTo({ top: window.scrollY + below });
   }
   $effect(() => {
     if (agenda.loadState !== "error") return;

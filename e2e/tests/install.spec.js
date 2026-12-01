@@ -1,10 +1,20 @@
 // The install sheet (PLAN §5.6, stories S1, S8): on a phone it opens on its own once, on the first visit,
 // at the first «＋ In meinen Plan» or when the first show sheet closes – never over the show sheet: a plan
 // made there brings it once that sheet is closed – with the steps of that browser, and the «App» pill opens
-// it any time; never in the installed app, never on its own on a desktop. Tagged @phone: it also runs on «Android 360» and
-// «iPhone WebKit». The user agent is set per block, so every block means the same on every project.
-const { test, expect } = require("@playwright/test");
-const { useFixture, openList, tab, openInfo, openShow, openFilter } = require("./helpers");
+// it any time; never in the installed app, never on its own on a desktop. Like every spec it runs on all five
+// projects (WebKit too); the user agent is set per block, so every block means the same on every project.
+const {
+  test,
+  expect,
+  useFixture,
+  openList,
+  tab,
+  openInfo,
+  openShow,
+  openFilter,
+  textAt100,
+  asInstalledApp,
+} = require("./helpers");
 
 const UA = {
   ios18:
@@ -66,7 +76,7 @@ async function offerInstall(page, outcome = "accepted") {
   }, outcome);
 }
 
-test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
+test.describe("iPhone Safari, iOS 18", () => {
   test.use({ userAgent: UA.ios18 });
 
   test("comes once on the first visit after the first plan; «Später» gives the toast; the pill reopens it", async ({
@@ -168,6 +178,8 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
   }) => {
     await useFixture(page, { install: true });
     await openList(page);
+    // At the default text size: at 200 % (the iPhone SE project) the sheet covers all but a strip above it.
+    await textAt100(page);
     await pill(page).click();
     await expect(sheet(page)).toBeVisible();
     // Under the scrim: the lockup, a link to the start page.
@@ -236,7 +248,7 @@ test.describe("iPhone Safari, iOS 18", { tag: "@phone" }, () => {
 // Back closes the sheet and stays on the page – also right after a Wo choice closed its sheet (that sheet's
 // back() goes first, then the install sheet pushes its own), over the Info sheet (the sheets stack: Back
 // closes only the top one) and on Mein Plan (a tab: no entry of its own).
-test.describe("Back", { tag: "@phone" }, () => {
+test.describe("Back", () => {
   test.use({ userAgent: UA.ios18 });
   test.beforeEach(async ({ page }) => {
     await useFixture(page, { install: true });
@@ -313,7 +325,7 @@ test.describe("Back", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("iPhone Safari, iOS 26", { tag: "@phone" }, () => {
+test.describe("iPhone Safari, iOS 26", () => {
   test.use({ userAgent: UA.ios26 });
 
   test("the ••• steps, the rescue line right under step ①, «Als Web-App öffnen»", async ({ page }) => {
@@ -357,7 +369,7 @@ test.describe("iPhone Safari, iOS 26", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("in-app browsers", { tag: "@phone" }, () => {
+test.describe("in-app browsers", () => {
   test.describe("Instagram on iPhone", () => {
     test.use({ userAgent: UA.instagram });
     test("«In Safari öffnen» with «Link kopieren», on its own after the first plan", async ({
@@ -393,7 +405,7 @@ test.describe("in-app browsers", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("Chrome on iPhone", { tag: "@phone" }, () => {
+test.describe("Chrome on iPhone", () => {
   test.use({ userAgent: UA.crios });
   test("the address-bar steps, Safari recommended", async ({ page }) => {
     await useFixture(page, { install: true });
@@ -406,29 +418,13 @@ test.describe("Chrome on iPhone", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("the installed app", { tag: "@phone" }, () => {
+test.describe("the installed app", () => {
   test.use({ userAgent: UA.ios26 });
   test("standalone (navigator.standalone, display-mode): no pill, no sheet; Info says «Du nutzt die App ✓»", async ({
     page,
     isMobile,
   }) => {
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "standalone", { get: () => true, configurable: true });
-      const mm = window.matchMedia.bind(window);
-      window.matchMedia = (q) =>
-        /display-mode:\s*standalone/.test(q)
-          ? {
-              matches: true,
-              media: q,
-              onchange: null,
-              addEventListener() {},
-              removeEventListener() {},
-              addListener() {},
-              removeListener() {},
-              dispatchEvent: () => false,
-            }
-          : mm(q);
-    });
+    await asInstalledApp(page);
     await useFixture(page, { install: true });
     await openList(page);
     await expect(pill(page)).toHaveCount(0);
@@ -444,7 +440,7 @@ test.describe("the installed app", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("Android Chrome", { tag: "@phone" }, () => {
+test.describe("Android Chrome", () => {
   test.use({ userAgent: UA.android });
   test("with the browser's prompt: «Installieren» calls prompt(), and it is done", async ({ page }) => {
     await useFixture(page, { install: true });
@@ -468,7 +464,7 @@ test.describe("Android Chrome", { tag: "@phone" }, () => {
   });
 });
 
-test.describe("desktop", { tag: "@phone" }, () => {
+test.describe("desktop", () => {
   test.use({ userAgent: UA.desktop });
   test("never on its own; the pill only once the browser offers install", async ({ page, isMobile }) => {
     await useFixture(page, { install: true });

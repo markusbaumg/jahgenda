@@ -9,15 +9,37 @@
    * In the DOM it comes right after the header, before the filter bar: a keyboard reaches the tabs in a few
    * steps instead of behind every row of the list (it is drawn at the bottom). Mein Plan carries a gold
    * badge with exactly the number of shows the tab lists (the upcoming planned ones), hidden at 0; it is
-   * part of the tab's name («Mein Plan, 2 Shows»). */
+   * part of the tab's name («Mein Plan, 2 Shows»).
+   *
+   * --dock (tokens.css: --tabbar plus the home indicator) is what the page leaves free at the bottom and
+   * what the toasts dock above. At large text a label wraps to two or three lines and the bar grows past
+   * --tabbar (A18: 5 px at 200 % on an iPhone SE): the bar's real height is set on <html> then, as
+   * FilterBar.svelte does with --bar-h, so the end of the page never hides behind it. */
+  import { onMount } from "svelte";
   import { views } from "../stores/views.svelte.js";
   import { plan } from "../stores/plan.svelte.js";
   import { t } from "../i18n/i18n.svelte.js";
 
   const TABS = ["list", "map", "calendar", "plan"];
+
+  let nav;
+  onMount(() => {
+    if (!("ResizeObserver" in window)) return;
+    const root = document.documentElement;
+    // Its height without the top border: the tabs plus the inset below them (0 while it steps aside).
+    const ro = new ResizeObserver(() => {
+      const h = nav.offsetHeight - nav.clientTop;
+      if (h > 0) root.style.setProperty("--dock", `${h}px`);
+    });
+    ro.observe(nav, { box: "border-box" }); // the inset is padding: the border box sees it change
+    return () => {
+      ro.disconnect();
+      root.style.removeProperty("--dock");
+    };
+  });
 </script>
 
-<nav class="tabbar" id="tabbar" aria-label={t("tabs.label")}>
+<nav class="tabbar" id="tabbar" aria-label={t("tabs.label")} bind:this={nav}>
   <ul role="list">
     {#each TABS as tab (tab)}
       <li>

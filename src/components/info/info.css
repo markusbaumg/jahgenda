@@ -102,14 +102,18 @@
   padding: var(--s-3) 0;
   border-top: 1px solid var(--line-soft);
   font-size: var(--fs-2);
-  line-height: 1.6;
+  line-height: 1.7;
 }
-/* The feed links and the mail address: a padded hit area, taken back by the margin so nothing moves. */
+/* The feed links and the mail address: a padded hit area (about 30 px tall at 100 % text, WCAG 2.5.8),
+ * taken back by the margin so nothing moves. Above and below it stays inside the line's leading – where
+ * the links wrap (200 % text, a narrow phone) a link's area never reaches over the letters of the link on
+ * the line above – and it lies over the « · » between the links (position), not under it. */
 .info-row a,
 .info-row .linkish {
+  position: relative;
   display: inline-block;
-  padding: 8px 4px;
-  margin: -8px -4px;
+  padding: 0.22em 4px;
+  margin: -0.22em -4px;
 }
 .info-contact a {
   font-weight: 700;

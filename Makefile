@@ -64,7 +64,7 @@ check: lint validate test build smoke ## Run everything (before every commit): l
 smoke: ## Load the built pages (dist/) in headless Chrome and fail on uncaught JS errors
 	scripts/smoke.sh
 
-e2e: build ## End-to-end tests in a real browser (Playwright, e2e/, against vite preview of dist/): desktop Chrome + iPhone (+ Android 360 and WebKit for @phone); not part of check
+e2e: build ## End-to-end tests in a real browser (Playwright, e2e/, against vite preview of dist/): every spec on desktop Chrome, iPhone 13, Android 360, iPhone WebKit and iPhone SE WebKit at 200 % text; not part of check
 	cd e2e && (test -f package-lock.json && npm ci || npm install) && npx playwright install chromium webkit && npx playwright test
 
 smoke-live: ## Post-deploy smoke against the live site (LIVE_URL, default https://jahgenda.ch/): secure context, worker, offline reload

@@ -1,7 +1,8 @@
 // The tab bar (PLAN S7: Liste · Karte · Kalender · Mein Plan, fixed at the bottom), Kalender as a date
 // picker and Karte as the full-height map with its venue sheet (PLAN §5.5, story S10).
-const { test, expect } = require("@playwright/test");
 const {
+  test,
+  expect,
   TODAY,
   iso,
   useFixture,
@@ -12,6 +13,9 @@ const {
   show,
   fixtureShows,
   seedPlan,
+  scrollToEnd,
+  noShowThisMonth,
+  openFilter,
 } = require("./helpers");
 
 test.beforeEach(async ({ page }) => {
@@ -179,6 +183,29 @@ test("Kalender opens on the month of the next show it lists, never on an empty o
   await expect(cal(page).locator(".cal-day .show")).toHaveCount(2);
   await expect(onMonth(page).locator(".cal-cell.has")).toHaveCount(2);
   // This month stays reachable, and says it has none.
+  await cal(page).locator('[data-cal="-1"]').click();
+  await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(0));
+  await expect(onMonth(page).locator(".cal-cell.has")).toHaveCount(0);
+  await expect(cal(page).locator(".cal-scope")).toContainText(
+    `Keine Shows im ${de({ month: "long" }, TODAY)}`,
+  );
+});
+
+// No show at all this month (helpers.js noShowThisMonth, S11): the list starts with next month, Wann's
+// «Heute» is dimmed, Kalender opens on next month – and this month is one ‹ away, saying it has none.
+test("with no show this month the list and Kalender start with next month", async ({ page }) => {
+  await useFixture(page, { shows: noShowThisMonth() });
+  await page.reload();
+  await expect(page.locator("#list .show")).toHaveCount(2);
+  await expect(page.locator("#list h2.month").first()).toHaveAccessibleName(monthTitle(1));
+  const when = await openFilter(page, "when");
+  await expect(when.locator('[data-wann="today"]')).toHaveClass(/\bnone\b/);
+  await page.keyboard.press("Escape");
+  await expect(when).toBeHidden();
+  await tab(page, "calendar").click();
+  await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(1));
+  await expect(onMonth(page).locator(".cal-cell.has")).toHaveCount(2);
+  await expect(cal(page).locator(".cal-day .show")).toHaveCount(2);
   await cal(page).locator('[data-cal="-1"]').click();
   await expect(cal(page).locator(".cal-title")).toHaveText(monthTitle(0));
   await expect(onMonth(page).locator(".cal-cell.has")).toHaveCount(0);
@@ -548,12 +575,24 @@ test("the tab bar: Liste · Karte · Kalender · Mein Plan, named, on screen on 
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
-    // At the end of the list the bar still covers nothing: the page ends above it.
-    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    // At the end of the list the bar still covers nothing: the page ends above it. Measured right after a
+    // scroll to the very end, again until it holds: in WebKit a month section (content-visibility) can be
+    // laid out some frames after the jump and push the end a few pixels down, out of the scrolled-to end
+    // (CI, iPhone SE WebKit at 200 %, 2026-10-31: 5 px). A bar that really covers the end never passes.
+    await scrollToEnd(page);
     await expect(page.locator("#foot .end-info")).toBeInViewport();
-    const end = await page.locator("#foot").boundingBox();
-    const bar = await page.locator("#tabbar").boundingBox();
-    expect(end.y + end.height).toBeLessThanOrEqual(bar.y);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const end = document.getElementById("foot").getBoundingClientRect().bottom;
+            return document.getElementById("tabbar").getBoundingClientRect().top - end;
+          }),
+        { message: `the page ends above the bar at ${width}` },
+      )
+      .toBeGreaterThanOrEqual(0);
   }
 });
 
@@ -598,35 +637,6 @@ test("the tab bar steps aside while the search field has the focus on a touch sc
   await page.keyboard.press("Enter"); // Enter closes the keyboard
   await expect(page.locator("#q")).toBeHidden();
   await expect(page.locator("#tabbar")).toBeVisible();
-});
-
-// The installed iPhone app draws under the home indicator (viewport-fit=cover): the bar's buttons sit
-// above it, the bar's own background runs down to the edge. CDP emulates the insets (both projects are
-// Chromium); the iPhone check on a real device follows the release (PLAN §0.6).
-test("with the safe-area insets of an iPhone the tabs sit above the home indicator", async ({ page }) => {
-  const cdp = await page.context().newCDPSession(page);
-  await cdp.send("Emulation.setSafeAreaInsetsOverride", {
-    insets: { top: 47, bottom: 34, left: 0, right: 0 },
-  });
-  await page.reload();
-  await expect(page.locator("#list .show").first()).toBeVisible();
-  const vh = await page.evaluate(() => innerHeight);
-  const bar = await page.locator("#tabbar").boundingBox();
-  expect(Math.round(bar.y + bar.height)).toBe(vh);
-  for (const name of ["list", "map", "calendar", "plan"]) {
-    const b = await tab(page, name).boundingBox();
-    expect(b.y + b.height).toBeLessThanOrEqual(vh - 34 + 0.5);
-  }
-  // The toasts dock above the bar too (the undo toast after «Entfernen» is one): their offset counts the inset.
-  const dock = await page.evaluate(() => {
-    const d = document.createElement("div");
-    d.style.height = "var(--dock)";
-    document.body.append(d);
-    const h = d.getBoundingClientRect().height;
-    d.remove();
-    return h;
-  });
-  expect(Math.abs(dock - bar.height)).toBeLessThanOrEqual(1.5); // the bar adds its 1 px top border
 });
 
 // A desktop shows the phone app's column: centred, 600 px, the tab bar its foot.

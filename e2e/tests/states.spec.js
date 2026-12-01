@@ -2,8 +2,17 @@
 // false «Noch nichts im Kalender», the error offers a retry, the empty state comes into view when
 // filtering while scrolled, a show link opens its sheet (and ✕ leaves its row under the bar, not behind it),
 // stale show links say so and old list links (#m=…, sharing is cut) go silent.
-const { test, expect } = require("@playwright/test");
-const { FIXTURE, useFixture, openList, watchErrors, tab, showSheet, search } = require("./helpers");
+const {
+  test,
+  expect,
+  FIXTURE,
+  useFixture,
+  openList,
+  watchErrors,
+  tab,
+  showSheet,
+  search,
+} = require("./helpers");
 const { shortId } = require("../../src/lib/hash.js");
 
 test("typing while the data loads keeps the skeleton; a 500 shows an error with a retry", async ({
@@ -69,7 +78,8 @@ test("a show link opens its sheet, also when venues.web.json comes late; ✕ lea
   });
   await openList(page);
   const id = await page.locator("#list .show").last().getAttribute("data-id");
-  const title = await page.locator("#list .show").last().locator(".row-title").innerText();
+  // textContent: a month off screen is not rendered (content-visibility), and WebKit's innerText is "" there.
+  const title = (await page.locator("#list .show").last().locator(".row-title").textContent()).trim();
   await page.goto(`/#${shortId(id)}`);
   const sheet = showSheet(page);
   await expect(sheet).toBeVisible();
@@ -128,6 +138,8 @@ test("old list links go silent: #m=<known>, #m=<unknown>, #mine=<id>:g and #m=�
   expect(errors).toEqual([]);
 });
 
+// The page brings it into the band between the sticky filter line and the tab bar by itself – at 200 % text
+// too (the iPhone SE project), where the card's heading then goes under the line.
 test("the error's «Nochmals versuchen» is on screen without scrolling – also at 320×568 and in landscape", async ({
   page,
   isMobile,
@@ -145,7 +157,11 @@ test("the error's «Nochmals versuchen» is on screen without scrolling – also
     await expect(retry).toBeVisible();
     await page.waitForTimeout(400); // the page scrolls the button into the fold
     const box = await retry.boundingBox();
-    expect(box.y + box.height, `${width}×${height}`).toBeLessThanOrEqual(height);
-    expect(box.y, `${width}×${height}`).toBeGreaterThanOrEqual(0);
+    const bar = await page.locator("#tabbar").boundingBox();
+    const line = await page.locator("#filters").boundingBox();
+    expect(box.y + box.height, `${width}×${height}: above the tab bar`).toBeLessThanOrEqual(bar.y + 0.5);
+    expect(box.y, `${width}×${height}: below the filter line`).toBeGreaterThanOrEqual(
+      line.y + line.height - 0.5,
+    );
   }
 });
