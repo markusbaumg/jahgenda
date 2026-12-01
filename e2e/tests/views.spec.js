@@ -575,12 +575,24 @@ test("the tab bar: Liste · Karte · Kalender · Mein Plan, named, on screen on 
       expect(box.height).toBeGreaterThanOrEqual(44);
       expect(box.width).toBeGreaterThanOrEqual(44);
     }
-    // At the end of the list the bar still covers nothing: the page ends above it.
+    // At the end of the list the bar still covers nothing: the page ends above it. Measured right after a
+    // scroll to the very end, again until it holds: in WebKit a month section (content-visibility) can be
+    // laid out some frames after the jump and push the end a few pixels down, out of the scrolled-to end
+    // (CI, iPhone SE WebKit at 200 %, 2026-10-31: 5 px). A bar that really covers the end never passes.
     await scrollToEnd(page);
     await expect(page.locator("#foot .end-info")).toBeInViewport();
-    const end = await page.locator("#foot").boundingBox();
-    const bar = await page.locator("#tabbar").boundingBox();
-    expect(end.y + end.height).toBeLessThanOrEqual(bar.y);
+    await expect
+      .poll(
+        () =>
+          page.evaluate(async () => {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            const end = document.getElementById("foot").getBoundingClientRect().bottom;
+            return document.getElementById("tabbar").getBoundingClientRect().top - end;
+          }),
+        { message: `the page ends above the bar at ${width}` },
+      )
+      .toBeGreaterThanOrEqual(0);
   }
 });
 
