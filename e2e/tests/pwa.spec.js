@@ -2,10 +2,24 @@
 // «Aktualisieren» toast really reloads the page. The PWA store (src/stores/pwa.svelte.js) unregisters the worker on 127.0.0.1/localhost,
 // so these tests visit the same server as jah.localhost (Chromium resolves *.localhost to loopback).
 // Also the resume (plan S2): an installed app that comes back after more than an hour fetches the shows again.
-const { test, expect, NOW, useFixture, fixtureShows, show, plusDays } = require("./helpers");
+const { test, expect, NOW, useFixture, fixtureShows, show, plusDays, openInfo } = require("./helpers");
 
 const HOST = `http://jah.localhost:${Number(process.env.E2E_PORT) || 4173}/`; // the preview port (playwright.config.js)
 test.use({ serviceWorkers: "allow", baseURL: HOST });
+
+// A fresh document loaded by a reload, after the page marked itself (waiting for «a navigation» is not
+// enough: WebKit reports a same-document step first and reloads right after).
+async function reloaded(page) {
+  await expect
+    .poll(
+      () =>
+        page
+          .evaluate(() => !window.__beforeUpdate && performance.getEntriesByType("navigation")[0]?.type)
+          .catch(() => false),
+      { timeout: 15_000 },
+    )
+    .toBe("reload");
+}
 
 async function workerReady(page) {
   await page.evaluate(() => navigator.serviceWorker.ready);
@@ -52,6 +66,8 @@ test("«Aktualisieren» after a new worker installs reloads the page", async ({ 
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
   await workerReady(page);
+  // The visitor is using the page (a key press counts), so the new version waits for the toast.
+  await page.keyboard.press("Shift");
 
   // A deploy: the browser treats a worker registered under a new script URL (same scope) as a new
   // version – it installs it and the PWA store gets its updatefound event, like after a real deploy.
@@ -64,18 +80,67 @@ test("«Aktualisieren» after a new worker installs reloads the page", async ({ 
   // «a navigation» is not enough: WebKit reports a same-document step first and reloads right after.)
   await page.evaluate(() => (window.__beforeUpdate = true));
   await toast.locator("button").click();
-  await expect
-    .poll(
-      () =>
-        page
-          .evaluate(() => !window.__beforeUpdate && performance.getEntriesByType("navigation")[0]?.type)
-          .catch(() => false),
-      { timeout: 15_000 },
-    )
-    .toBe("reload");
+  await reloaded(page);
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
   // (The reloaded page registers plain sw.js again – for the browser yet another version, so a second
   // toast may follow; that is the test set-up, not the page.)
+});
+
+// Owner, 1.12.2026: «make sure it automatically applies … so it's always refreshed». A page nobody has
+// touched yet takes a new version by itself; a page in use takes it the moment it goes to the background.
+test("a new version applies by itself on a page nobody has touched yet: no toast, one reload", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+  await workerReady(page);
+  await page.evaluate(() => (window.__beforeUpdate = true));
+  await page.evaluate(() => navigator.serviceWorker.register("sw.js?e2e=auto"));
+  await reloaded(page);
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+});
+
+test("a version the toast offers applies as soon as the page goes to the background", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+  await workerReady(page);
+  await page.keyboard.press("Shift");
+  await page.evaluate(() => navigator.serviceWorker.register("sw.js?e2e=hidden"));
+  await expect(page.getByText("Neue Version von Jahgenda")).toBeVisible({ timeout: 15_000 });
+  // The app goes to the background (another app, the home screen, another tab).
+  await page.evaluate(() => {
+    window.__beforeUpdate = true;
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await reloaded(page);
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+});
+
+// Owner, 1.12.2026: «I don't have a refresh button» – the installed app has no reload control. «Neu laden»
+// in the Info sheet takes a version that waits, or else reloads the page (fresh data, same app).
+test("«Neu laden» in the Info sheet takes a waiting version, or else just reloads", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+  await workerReady(page);
+  await page.keyboard.press("Shift");
+
+  // Nothing new: a plain reload.
+  let info = await openInfo(page);
+  await page.evaluate(() => (window.__beforeUpdate = true));
+  await info.getByRole("button", { name: "Neu laden" }).click();
+  await reloaded(page);
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+
+  // A version waits (the visitor is busy, so the toast offers it): «Neu laden» applies it.
+  await page.keyboard.press("Shift");
+  await page.evaluate(() => navigator.serviceWorker.register("sw.js?e2e=refresh"));
+  await expect(page.getByText("Neue Version von Jahgenda")).toBeVisible({ timeout: 15_000 });
+  info = await openInfo(page);
+  await page.evaluate(() => (window.__beforeUpdate = true));
+  await info.getByRole("button", { name: "Neu laden" }).click();
+  await reloaded(page);
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
 });
 
 test("the owners' console is never served from the worker's cache: a new deploy shows on reload", async ({
