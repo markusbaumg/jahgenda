@@ -75,11 +75,16 @@
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 2px;
 }
+/* The heads take the 2 px gaps into their columns: each is 2 px wider, its centre stays within 1 px of its
+ * day column's. */
 .cal-dows {
+  column-gap: 0;
   margin: var(--s-3) 0 var(--s-1);
 }
-/* Two letters in every language (Calendar.svelte); still too wide (huge text on a narrow phone), a head is
- * cut at its end instead of running into the next one. */
+/* Two letters in every language (Calendar.svelte). The tracking is 1 px (0.08em) at the normal size and
+ * fades to 0 at 200 % text, where «MO», «MA» and «WE» need every pixel of a 375 px phone's column (Linux's
+ * DejaVu Sans: 46 of 49 px). Still too wide (a narrower phone), a head is cut at its end instead of running
+ * into the next one. */
 .cal-dow {
   min-width: 0;
   overflow: hidden;
@@ -87,7 +92,7 @@
   text-align: center;
   font-size: var(--fs-0);
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: max(0px, calc(2px - 0.08em));
   text-transform: uppercase;
   color: var(--muted);
 }
