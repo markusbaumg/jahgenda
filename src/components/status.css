@@ -129,14 +129,15 @@
 .sk-strip {
   width: 34%;
   height: 13px;
-  margin: 14px 0 12px 14px;
+  margin: 14px 0 12px var(--row-x); /* the day heading's words (list.css .day) */
 }
 /* A skeleton show card (list.css .row): the plate, its bars one step lighter. */
 .sk-row {
   min-height: 64px;
-  padding: 12px 14px 13px;
+  padding: 12px var(--row-x) 13px;
   background: var(--surface);
   border-radius: var(--r-3);
+  box-shadow: var(--sh-card);
 }
 .sk-row .sk {
   background: var(--surface-2);

@@ -41,6 +41,7 @@
   overflow: clip;
   background: var(--surface);
   border-radius: var(--r-3);
+  box-shadow: var(--sh-card); /* raised like a show card in the list */
 }
 .plan-card::before {
   content: "";

@@ -1,7 +1,8 @@
-/* The list (ShowList, DayGroup, Row – PLAN §3.1 A, story S8): the month divider, the sticky day strips,
- * rows as plain text with one tap target, the past-shows foot. The festival card is festival.css, the
- * show sheet sheet.css. DayGroup also draws the rows under the calendar and in a map pin's venue sheet:
- * there the rows sit in the column (--row-x 12 px); in the list they bleed to the screen edge like the mock. */
+/* The list (ShowList, DayGroup, Row – PLAN §3.1 A, story S8): the month divider, the sticky day headings,
+ * every show a card with one tap target, the past-shows foot. The festival card is festival.css, the show
+ * sheet sheet.css. DayGroup also draws the cards under the calendar and in a map pin's venue sheet. The look
+ * since 1.12.2026 (owner: «the days need more space in the vertical direction», «too flat: the shows and the
+ * dividers»): month > day > show in three steps, cards instead of hairlines, air between the days. */
 
 /* Stale or offline data (src/lib/stamp.js, A15): one muted line above the first month – «Zuletzt
  * aktualisiert am 26. Nov. – …» or «Offline – Stand vom Do 26. Nov.». */
@@ -12,17 +13,17 @@
   color: var(--muted);
 }
 
-/* Month divider: an h2 (A13) on the tricolour rule, not sticky – the day strips under it are. DEZEMBER in
- * the display face, the year small and muted. The caps are only drawn: a visually hidden copy speaks
- * «Dezember 2026» (ShowList.svelte). */
+/* Month divider: an h2 (A13) on the tricolour rule, not sticky – the day headings under it are. DEZEMBER
+ * in the display face, one step above the day headings (33 px), the year small and muted. The caps are
+ * only drawn: a visually hidden copy speaks «Dezember 2026» (ShowList.svelte). */
 .month {
   display: flex;
   align-items: baseline;
   gap: var(--s-2);
   margin: var(--s-6) 0 0;
-  padding-bottom: var(--s-1);
+  padding-bottom: 6px;
   font-family: var(--font-display);
-  font-size: var(--fs-d1);
+  font-size: var(--fs-d2);
   font-weight: 400;
   font-synthesis: none;
   letter-spacing: 0.02em;
@@ -45,15 +46,16 @@
   margin: 0;
   padding: 0;
 }
-/* A day (variant C, «show cards», owner 1.12.2026: «too packed», «too flat»): its heading – bold, with a
- * small red-gold-green bar – then its shows as cards with air between them, no divider lines (A13: the
- * rows are a list). --day-x is the inset of heading and cards from the day's edge, --row-x the text inset
- * inside a card. In the list the day reaches the screen edge (the sticky heading's plate must cover the
- * cards scrolling under it), so both are pushed in by the gutter; in the calendar and the venue sheet the
- * day sits in the column. */
+/* A day: its heading – bold, with a small red-gold-green bar – then its shows as cards 8 px apart, no
+ * divider lines (A13: the rows are a list). --day-x is the inset of heading and cards from the day's edge,
+ * --row-x the text inset inside a card, --chev-x the chevron's. In the list the day reaches the screen edge
+ * (the sticky heading's plate must cover the cards scrolling under it), so both are pushed in by the
+ * gutter and the cards stay on the month rule; in the calendar and the venue sheet the day sits in the
+ * column. */
 .day {
   --day-x: 0px;
   --row-x: 14px;
+  --chev-x: 12px;
   --card: var(--surface);
   --card-hover: var(--surface-2);
   --card-press: #33291d; /* --surface-2 lit by gold: text 11.9:1, muted 6.5:1 */
@@ -64,10 +66,17 @@
   margin-right: calc(-1 * var(--gutter));
   margin-left: calc(-1 * var(--gutter));
 }
-/* Air between the days: the next heading starts well below the last card of the day before, so a day
- * reads as one group. */
+/* A phone: 2 px less inset and a tighter chevron gutter give the text 8 px back (titles clamp later). */
+@media (max-width: 399.98px) {
+  .day {
+    --row-x: 12px;
+    --chev-x: 10px;
+  }
+}
+/* Air between the days: the next heading's words sit about 24 px below the last card of the day before and
+ * 14 px above their own first card, so a day reads as one group. */
 .day + .day {
-  margin-top: var(--s-2);
+  margin-top: 10px;
 }
 .day-shows {
   display: flex;
@@ -78,21 +87,23 @@
   padding: 0 var(--day-x);
 }
 
-/* Day heading (h3): «FR 4. DEZ.» left (the weekday red on Fr–So), «DIESES WOCHENENDE» right, HEUTE /
- * MORGEN as a red pill while the data is fresh; the tricolour bar at the cards' edge, the words in line
- * with the cards' text. In the list it sticks right under the filter bar while its day scrolls by; its
- * last 8 px fade, so the cards slide under it instead of being cut off. */
+/* Day heading (h3): «FR 4. DEZ.» left – the weekday muted, on Fr–So red, the date cream –, «DIESES
+ * WOCHENENDE» right, HEUTE / MORGEN as a red pill while the data is fresh; the tricolour bar at the cards'
+ * edge, the words in line with the cards' text. In the list it sticks right under the filter bar while its
+ * day scrolls by; its bottom padding (12 px, the same at large text) is a fade, so the cards slide under
+ * it instead of being cut off, and nothing half-cut shows between the words and the next card. */
 .day-strip {
+  --strip-pad: 12px;
   position: relative;
   display: flex;
   flex-wrap: wrap; /* large text: «DIESES WOCHENENDE» goes under the date instead of over it */
-  align-items: center;
+  align-content: center;
+  align-items: baseline; /* the small «DIESES WOCHENENDE» stands on the date's baseline */
   justify-content: space-between;
   gap: 0 var(--s-2);
   min-height: 44px;
   margin: 0;
-  /* 12 px over, 10 px under the words at 100 % text; more at large text, so a label never sits on the fade */
-  padding: calc(6px + 0.4em) var(--day-x) calc(4px + 0.4em) calc(var(--day-x) + var(--row-x));
+  padding: var(--strip-pad) var(--day-x) var(--strip-pad) calc(var(--day-x) + var(--row-x));
   font-size: var(--fs-3);
   font-weight: 800;
   letter-spacing: var(--track-caps);
@@ -104,7 +115,7 @@
   content: "";
   position: absolute;
   left: var(--day-x);
-  top: calc(6px + 0.45em);
+  top: calc(var(--strip-pad) + 0.05em);
   width: 4px;
   height: 1.1em;
   border-radius: 2px;
@@ -117,8 +128,13 @@
   background:
     var(--sun) fixed no-repeat,
     var(--bg);
-  -webkit-mask-image: linear-gradient(#000 calc(100% - 8px), transparent);
-  mask-image: linear-gradient(#000 calc(100% - 8px), transparent);
+  --fade: linear-gradient(
+    #000 calc(100% - var(--strip-pad)),
+    rgba(0, 0, 0, 0.75) calc(100% - var(--strip-pad) / 2),
+    transparent
+  );
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
 }
 /* On sharp screens the page has its grain (base.css body::after): the plate gets the same tile, fixed to
  * the screen like the page's, so it never shows as a darker band between the cards (a desktop column). */
@@ -134,6 +150,9 @@
 .strip-day {
   min-width: 0;
   font-variant-numeric: tabular-nums;
+}
+.day-strip .dow {
+  color: var(--muted);
 }
 .day-strip .dow.we {
   color: var(--red-text);
@@ -178,7 +197,7 @@
   width: 100%;
   min-height: 64px;
   margin: 0;
-  padding: 12px 32px 13px var(--row-x);
+  padding: 12px calc(var(--chev-x) + 1rem) 13px var(--row-x); /* the chevron is 1.5rem: ~0.55rem wide */
   overflow: clip; /* the planned edge follows the rounded corners */
   font: inherit;
   color: var(--text);
@@ -186,10 +205,7 @@
   background: var(--card);
   border: 0;
   border-radius: var(--r-3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 205, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    0 6px 14px -8px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--sh-card);
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -261,7 +277,7 @@
 }
 .row-meta time {
   color: var(--text);
-  font-weight: 600;
+  font-weight: 700; /* cream, not gold: gold is the badge's and the selection's */
   font-variant-numeric: tabular-nums;
 }
 .row-meta .dot {
@@ -291,7 +307,13 @@
   color: var(--on-gold);
   background: var(--gold);
 }
-/* The crest: a 13 px decoration after the town – no button, no filter. */
+/* The crest: a 13 px decoration after the town – no button, no filter. It sticks to the town's last word
+ * (Row.svelte .town-end), so it never drops onto a line of its own; a word too long for the line still
+ * wraps inside. */
+.town-end {
+  display: inline-block;
+  max-width: 100%;
+}
 .crest {
   display: inline-block;
   width: 13px;
@@ -313,7 +335,7 @@
 .row-chev {
   position: absolute;
   top: 50%;
-  right: 12px;
+  right: var(--chev-x);
   transform: translateY(-50%);
   font-size: 1.5rem;
   line-height: 1;

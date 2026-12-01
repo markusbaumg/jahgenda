@@ -8,14 +8,15 @@
   overflow: clip;
   background: var(--surface);
   border-radius: var(--r-3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 236, 205, 0.05),
-    0 1px 2px rgba(0, 0, 0, 0.5),
-    0 6px 14px -8px rgba(0, 0, 0, 0.7);
+  box-shadow: var(--sh-card);
 }
 #list .day.festival {
   margin-left: 0;
   margin-right: 0;
+}
+/* It carries its own date: as far from the card before it as a day heading's words are. */
+.day + .day.festival {
+  margin-top: var(--s-5);
 }
 .day.festival::before {
   content: "";
