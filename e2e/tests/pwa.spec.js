@@ -21,6 +21,15 @@ async function reloaded(page) {
     .toBe("reload");
 }
 
+// A returning visitor: the page is loaded under the worker (a first visit never takes a new version, see
+// pwa.svelte.js), the way every update reaches a phone.
+async function returning(page) {
+  await workerReady(page);
+  await page.reload();
+  await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+}
+
 async function workerReady(page) {
   await page.evaluate(() => navigator.serviceWorker.ready);
   // The data precache runs in install(); wait until shows.json is in the data cache.
@@ -65,7 +74,7 @@ test("after the first visit the agenda loads offline, with the real date above t
 test("«Aktualisieren» after a new worker installs reloads the page", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
-  await workerReady(page);
+  await returning(page);
   // The visitor is using the page (a key press counts), so the new version waits for the toast.
   await page.keyboard.press("Shift");
 
@@ -93,7 +102,7 @@ test("a new version applies by itself on a page nobody has touched yet: no toast
 }) => {
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
-  await workerReady(page);
+  await returning(page);
   await page.evaluate(() => (window.__beforeUpdate = true));
   await page.evaluate(() => navigator.serviceWorker.register("sw.js?e2e=auto"));
   await reloaded(page);
@@ -103,7 +112,7 @@ test("a new version applies by itself on a page nobody has touched yet: no toast
 test("a version the toast offers applies as soon as the page goes to the background", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
-  await workerReady(page);
+  await returning(page);
   await page.keyboard.press("Shift");
   await page.evaluate(() => navigator.serviceWorker.register("sw.js?e2e=hidden"));
   await expect(page.getByText("Neue Version von Jahgenda")).toBeVisible({ timeout: 15_000 });
@@ -122,7 +131,7 @@ test("a version the toast offers applies as soon as the page goes to the backgro
 test("«Neu laden» in the Info sheet takes a waiting version, or else just reloads", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
-  await workerReady(page);
+  await returning(page);
   await page.keyboard.press("Shift");
 
   // Nothing new: a plain reload.
@@ -141,6 +150,15 @@ test("«Neu laden» in the Info sheet takes a waiting version, or else just relo
   await info.getByRole("button", { name: "Neu laden" }).click();
   await reloaded(page);
   await expect(page.locator("#list .show, #status .big").first()).toBeVisible();
+});
+
+test("a first visit never reloads itself while its own worker installs and takes over", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => (window.__firstPage = true));
+  await workerReady(page);
+  expect(await page.evaluate(() => Boolean(navigator.serviceWorker.controller))).toBe(true);
+  await page.waitForTimeout(4000); // longer than the 3 s fallback reload of applyUpdate
+  expect(await page.evaluate(() => window.__firstPage === true)).toBe(true);
 });
 
 test("the owners' console is never served from the worker's cache: a new deploy shows on reload", async ({

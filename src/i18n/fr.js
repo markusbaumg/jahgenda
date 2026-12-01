@@ -195,6 +195,8 @@ export default {
   "map.osmTitle": "Ouvrir la licence OpenStreetMap",
   "map.osm": "contributeurs d'{osm}",
   "map.pinTitle": "{names}, {city} : afficher {count}",
+  "step.toShow": "Retour au concert",
+  "step.back": "Retour",
 
   // --- The sheet, install, subscribe, toasts ------------------------------------------------------
   "sheet.close": "Fermer",
