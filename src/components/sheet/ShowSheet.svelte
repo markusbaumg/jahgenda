@@ -139,7 +139,10 @@
 
       <div class="show-buttons">
         {#if soldOut}
-          <p class="show-sold-out">{t("row.soldOut")}</p>
+          <!-- The caps are hidden from screen readers (Chromium would pass «SOLD OUT» on), a copy speaks. -->
+          <p class="show-sold-out">
+            <span aria-hidden="true">{t("row.soldOut")}</span><span class="sr">{t("row.soldOut")}</span>
+          </p>
         {:else if main}
           <a class="show-btn go" href={main.href} target="_blank" rel="noopener" data-act={main.act}
             >{main.label}<span aria-hidden="true">&nbsp;↗</span><span class="sr">{t("row.external")}</span

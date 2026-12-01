@@ -227,6 +227,7 @@
 /* Sold out (#98): a red plate where the green Tickets button would be – the word in the display face, a
  * stamp, not a control (no ↗, no hover, no pointer). */
 .show-sold-out {
+  container-type: inline-size; /* the word's size below asks how wide the plate is */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -237,15 +238,20 @@
   font-size: var(--fs-d1);
   font-weight: 400;
   font-synthesis: none;
-  letter-spacing: 0.06em;
   line-height: var(--lh-tight);
   text-align: center;
-  text-transform: uppercase;
-  overflow-wrap: anywhere;
   color: var(--red-text);
   background: var(--red-tint);
   border: 1px solid var(--red);
   border-radius: var(--r-3);
+}
+/* The word, never broken inside: «Ausverkauf» on its own is a clearance sale. It is smaller only where the
+ * plate is too narrow for it – «AUSVERKAUFT», the longest of the three, is 5.7 em wide with its tracking, so
+ * at 16 % of the plate it fits with room to spare (320 px at 200 % text: 42 px instead of 48 px). */
+.show-sold-out > [aria-hidden="true"] {
+  font-size: min(1em, 16cqi);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 @media (forced-colors: active) {
   .show-sold-out {

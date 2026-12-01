@@ -31,6 +31,8 @@ const SOLD_OUT_ONE_PAGE = {
 };
 
 const row = (page, s) => page.locator(`#list .show[data-id="${s.id}"]`);
+// The plate's visible word (in capitals, hidden from screen readers; a plain .sr copy speaks).
+const word = (sheet) => sheet.locator('.show-buttons > .show-sold-out > [aria-hidden="true"]');
 const card = (page, s) => page.locator(`.plan-card[data-id="${s.id}"]`);
 const style = (loc) =>
   loc.evaluate((el) => {
@@ -79,7 +81,8 @@ test("a sold-out show says so in its row; its sheet leads with the word, not a g
   // Sold out: no green button; the plate says it where Tickets would be, above the plan and calendar.
   sheet = await open(page, SOLD_OUT);
   const plate = sheet.locator(".show-buttons > .show-sold-out");
-  await expect(plate).toHaveText("Ausverkauft");
+  await expect(word(sheet)).toHaveText("Ausverkauft");
+  await expect(plate.locator(".sr")).toHaveText("Ausverkauft"); // the spoken copy (caps hidden)
   await expect(plate).toBeVisible();
   expect(await plate.evaluate((el) => [el.tagName, el === el.parentElement.firstElementChild])).toEqual([
     "P",
@@ -117,6 +120,59 @@ test("a sold-out show says so in its row; its sheet leads with the word, not a g
   await axe(page, "the show sheet of a sold-out show");
 });
 
+// At 320 px (an iPhone SE or mini in Display Zoom) the word stays whole on one line in every language; on the
+// iPhone SE WebKit project that is at 200 % text, where «AUSVERKAUFT» at the full display size does not fit and
+// a break inside it left «AUSVERKAUF» (a clearance sale) over a lone «T». Chromium puts text-transform into
+// the accessibility tree: the caps are hidden from it, and a plain copy speaks the word in normal case.
+test("at 320 px the plate's word stays whole on one line in DE, FR and EN, and is spoken in normal case", async ({
+  page,
+  browserName,
+}) => {
+  await page.setViewportSize({ width: 320, height: 667 });
+  for (const [lang, text] of [
+    ["de", "Ausverkauft"],
+    ["fr", "Complet"],
+    ["en", "Sold out"],
+  ]) {
+    await page.goto(`/?lang=${lang}`);
+    const sheet = await open(page, SOLD_OUT);
+    await page.evaluate(() => document.fonts.ready);
+    await expect(word(sheet)).toHaveText(text);
+    await expect(sheet.locator(".show-sold-out > .sr")).toHaveText(text);
+    const m = await word(sheet).evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const rects = [...range.getClientRects()];
+      const plate = el.parentElement;
+      const cs = getComputedStyle(plate);
+      const box = plate.getBoundingClientRect();
+      const inner = {
+        left: box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft),
+        right: box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight),
+      };
+      return {
+        lines: new Set(rects.map((r) => Math.round(r.top))).size,
+        left: Math.min(...rects.map((r) => r.left)) - inner.left,
+        right: inner.right - Math.max(...rects.map((r) => r.right)),
+      };
+    });
+    expect(m.lines, `«${text}» on one line`).toBe(1);
+    expect(m.left, `«${text}» inside the plate (left)`).toBeGreaterThanOrEqual(-0.5);
+    expect(m.right, `«${text}» inside the plate (right)`).toBeGreaterThanOrEqual(-0.5);
+    if (browserName === "chromium") {
+      const cdp = await page.context().newCDPSession(page);
+      const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+      const caps = nodes
+        .filter((n) => !n.ignored)
+        .map((n) => n.name?.value || "")
+        .filter((n) => /^(AUSVERKAUFT|COMPLET|SOLD OUT)$/.test(n));
+      expect(caps).toEqual([]);
+    }
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+  }
+});
+
 test("a sold-out show without tickets has no green «Infos ↗» either; a shop that is the event page is one row", async ({
   page,
 }) => {
@@ -127,7 +183,7 @@ test("a sold-out show without tickets has no green «Infos ↗» either; a shop 
 
   // Only the organiser's page: the plate, and the page as the «Infos beim Veranstalter» row.
   let sheet = await open(page, SOLD_OUT_NO_TICKETS);
-  await expect(sheet.locator(".show-buttons > .show-sold-out")).toHaveText("Ausverkauft");
+  await expect(word(sheet)).toHaveText("Ausverkauft");
   await expect(sheet.locator(".show-btn.go, [data-act='info'], [data-act='tickets']")).toHaveCount(0);
   const organiser = sheet.locator('a.show-link[data-act="organiser"]');
   await expect(organiser).toHaveAttribute("href", SOLD_OUT_NO_TICKETS.url);
@@ -137,7 +193,7 @@ test("a sold-out show without tickets has no green «Infos ↗» either; a shop 
 
   // The shop is the event page: the muted shop row only, no second link to the same address.
   sheet = await open(page, SOLD_OUT_ONE_PAGE);
-  await expect(sheet.locator(".show-buttons > .show-sold-out")).toHaveText("Ausverkauft");
+  await expect(word(sheet)).toHaveText("Ausverkauft");
   await expect(sheet.locator(".show-btn.go")).toHaveCount(0);
   await expect(sheet.locator('a.show-link[data-act="tickets"]')).toHaveAttribute(
     "href",
@@ -193,24 +249,24 @@ test("the list with a sold-out row passes axe", async ({ page }) => {
   await axe(page, "the list with a sold-out row");
 });
 
-for (const [lang, word, shop] of [
+for (const [lang, text, shop] of [
   ["fr", "Complet", /^Billetterie ?, Peut-être avec liste d'attente \(ouvre un site externe\)$/],
   ["en", "Sold out", /^Ticket page ?, Maybe with a waiting list \(opens an external site\)$/],
 ]) {
-  test(`the sold-out word in ${lang.toUpperCase()}: «${word}»`, async ({ page }) => {
+  test(`the sold-out word in ${lang.toUpperCase()}: «${text}»`, async ({ page }) => {
     await seedPlan(page, { [SOLD_OUT.id]: "interested" });
     await page.goto(`/?lang=${lang}`);
     const sold = row(page, SOLD_OUT);
-    await expect(sold.locator(".row-meta .sold-out-word")).toHaveText(word);
-    await expect(sold.locator("button.row")).toHaveAccessibleName(new RegExp(word));
+    await expect(sold.locator(".row-meta .sold-out-word")).toHaveText(text);
+    await expect(sold.locator("button.row")).toHaveAccessibleName(new RegExp(text));
     await expect(row(page, ON_SALE).locator(".sold-out-word")).toHaveCount(0);
     const sheet = await open(page, SOLD_OUT);
-    await expect(sheet.locator(".show-buttons > .show-sold-out")).toHaveText(word);
+    await expect(word(sheet)).toHaveText(text);
     await expect(sheet.locator(".show-btn.go")).toHaveCount(0);
     await expect(sheet.locator('a.show-link[data-act="tickets"]')).toHaveAccessibleName(shop);
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await tab(page, "plan").click();
-    await expect(card(page, SOLD_OUT).locator(".card-sold-out")).toHaveText(word);
+    await expect(card(page, SOLD_OUT).locator(".card-sold-out")).toHaveText(text);
   });
 }
