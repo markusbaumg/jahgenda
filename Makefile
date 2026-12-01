@@ -86,8 +86,13 @@ deploy: check ## Check, commit (if needed) and push → GitHub Pages deploys
 icons: ## Render PWA icons (public/img/icons/*.png) from public/img/logo/jahgenda.svg
 	scripts/make_icons.sh
 
-stickers: ## Sticker print files (design/stickers/): SVG + PDF via headless Chrome, QR via segno in .venv-stickers
-	@test -x .venv-stickers/bin/python || (python3 -m venv .venv-stickers && .venv-stickers/bin/pip install --quiet segno)
+# The sticker tools, pinned: segno (QR), fontTools + brotli (read the woff2 fonts), uharfbuzz (shaping).
+STICKER_PY := segno==1.6.6 fonttools==4.69.1 brotli==1.2.1 uharfbuzz==0.57.0
+
+stickers: ## Sticker print files (design/stickers/): type outlined, SVG + PDF via headless Chrome, tools in .venv-stickers
+	@test -x .venv-stickers/bin/python || python3 -m venv .venv-stickers
+	@test "$$(cat .venv-stickers/.pins 2>/dev/null)" = "$(STICKER_PY)" || \
+	  (.venv-stickers/bin/pip install --quiet $(STICKER_PY) && echo "$(STICKER_PY)" > .venv-stickers/.pins)
 	.venv-stickers/bin/python scripts/make_stickers.py --verify
 
 cron-install: ## Local fallback: daily at 08:40 this Mac scrapes if the cloud run missed (no scrape in 12 h)
