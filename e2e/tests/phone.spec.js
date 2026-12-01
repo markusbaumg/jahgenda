@@ -1,5 +1,6 @@
-// Phone layout (S8): a row is one full-width tap target that opens the show sheet – nothing else to hit in
-// it, the crest included; the sheet's buttons are finger-sized; nothing widens the page, down to 320 px.
+// Phone layout (S8): a row is one tap target across the list column (a card on the month rule since the
+// look of 1.12.2026) that opens the show sheet – nothing else to hit in it, the crest included; the sheet's
+// buttons are finger-sized; nothing widens the page, down to 320 px.
 const {
   test,
   expect,
@@ -40,14 +41,18 @@ const size = async (locator) => {
   return [b.width, b.height];
 };
 
-test("a row is one full-width target of at least 64 px; a tap anywhere on it – the crest too – opens its sheet", async ({
+test("a row is one target across the list column, at least 64 px high; a tap anywhere on it – the crest too – opens its sheet", async ({
   page,
 }) => {
   const width = page.viewportSize().width;
+  // The column is the month rule: the cards start and end on it (16 px from the screen edges).
+  const rule = await page.locator("#list h2.month").first().boundingBox();
+  expect(rule.width).toBeGreaterThanOrEqual(width - 32 - 1);
   for (const row of await page.locator("#list .show button.row").all()) {
-    const [w, h] = await size(row);
-    expect(w).toBeGreaterThanOrEqual(width - 1); // edge to edge
-    expect(h).toBeGreaterThanOrEqual(64 - 0.05);
+    const b = await row.boundingBox();
+    expect(Math.abs(b.x - rule.x)).toBeLessThan(1);
+    expect(b.width).toBeGreaterThanOrEqual(rule.width - 1);
+    expect(b.height).toBeGreaterThanOrEqual(64 - 0.05);
   }
   await expect(page.locator("#list .show .act, #list .show .actions")).toHaveCount(0);
   const first = page.locator("#list .show").first();
