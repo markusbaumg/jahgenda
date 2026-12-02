@@ -66,8 +66,8 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   project board https://github.com/users/markusbaumg/projects/2 (public; columns Backlog / Let's Build /
   In progress / In review / Done; every story has an area prefix `scraper:` `data:` `ui:` `ops:` `docs:`
   and matching labels; keep it in sync with real work; the redesign is one card per story: S1–S6 the PRs #86,
-  #83, #82, #79, #81, #80, S7–S11 the issues #87–#91, S13 #96, S12 dropped; a closed card of a feature the
-  redesign removed carries a one-line comment saying so).
+  #83, #82, #79, #81, #80, S7–S11 the issues #87–#91, S13 #96, S12 dropped; closed cards of removed features
+  are listed in the «Reversed» block below; some carry a one-line comment saying so).
 - **Routines (Claude Code cloud scheduled tasks, on Kusi's personal account again since 2026-11-30; full spec and
   how to move them to another account: `scraper/routines.md`):** "Jahgenda –
   Shows (täglich)" `trig_01A32b5MMKD4WP9LRWVahoJF`, cron `7 5 * * *` UTC (06:07 Zurich in winter), model
@@ -114,8 +114,8 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   counters too.
 - **Redesign decisions (owners, 2026-11-30; plan «Jahgenda Pocket», stories S1–S13, S12 dropped):** Kusi: «the
   UX is broken … too many features» – simplify a lot, phone-first installed app, keep the look. His five
-  answers: (1) Seraina checks install on a real iPhone, after S1 and before the release (#93, #95; her iOS
-  version is still to ask) – Playwright cannot open Safari's Share menu; (2) the scraper fix (#72) before the
+  answers: (1) Seraina checks install on a real iPhone; since 30.11 the check follows a release instead of
+  gating it (#93, #95; her iOS version is still to ask) – Playwright cannot open Safari's Share menu; (2) the scraper fix (#72) before the
   release – done, daily cloud routine; (3) the tagline with the tricolour dots, no dash; logo, stripes and the
   rotating slogan stay; the tab is «Mein Plan» / «Mon programme» / «My plan»; (4) «Party» stays a type of its
   own next to «Soundsystem & DJ», dancehall is Reggae; (5) exactly one «Teilen» per show, in its sheet (the
@@ -148,7 +148,8 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   - past shows on request → never shown (a running festival is not past);
   - the weekly quality-review issue (#35) → dropped (#75; S12 dropped); dead links: `scripts/check_links.py` by hand.
   Still in force from 2026-10-13: «Show» everywhere, the logo link to «./», no logo watermark in About, Back
-  closes sheets, the filters in the hash, DE · FR · EN, the Mischpult. #54 (closed) points here.
+  closes sheets, the filters in the hash, DE · FR · EN, the Mischpult, the Playwright suite in `e2e/` as its own
+  CI job. #54 (closed) points here.
 - **List look (owner, 2026-12-01, after the redesign release):** «the days need more space in the vertical
   direction», «It looks too packed in the vertical direction», «It's too flat somehow: the shows and the
   dividers.» → every show is a raised card on the 16 px column edge, 8 px apart, no divider lines; bold day
@@ -186,8 +187,8 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   try that path first).
 - **Design documents:** `design/logos.html` (picker), `design/festival-spec.md` (the data model holds; its
   rendering is superseded), `design/pwa-spec.md` (superseded in part: install, sharing, updates – notes at its
-  top), `design/ui-revamp.md` (the look, motion and a11y rules hold; its components are superseded by the
-  redesign – note at its top), `design/redesign/` (the redesign mocks, A17), `design/promo-plan.md` (domain
+  top), `design/ui-revamp.md` (the look, the motion tokens and the contrast / size / focus / reduced-motion rules
+  hold; its components and the gestures and a11y semantics of removed features are superseded – note at its top), `design/redesign/` (the redesign mocks, A17), `design/promo-plan.md` (domain
   jahgenda.ch, registered 2026-11-30; stickers; QR), `design/monitoring-plan.md`. Where a design document and
   README / this file disagree, README and this file win. Promo concept for Seraina as a Claude artifact:
   https://claude.ai/artifact/V4gf752tMY4EaeDRgaaoAD

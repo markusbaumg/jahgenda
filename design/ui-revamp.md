@@ -2,7 +2,11 @@
 
 > **Superseded where it conflicts (30.11.2026, the redesign S1–S13, owner: «the UX is broken … too many
 > features»).** What still holds: the look – tokens and colour jobs (§2), the display face, the tricolour,
-> the motion tokens and gestures (§4) and the accessibility rules (§5). What is replaced: the constraints
+> the motion tokens, press, stagger and switch-on (§4), the reduced-motion, contrast and forced-colours rules,
+> and the contrast, size and focus-ring rules (§5). Not the §4 gestures and §5 semantics of removed features:
+> the fader and echo on marking, the gold hairline under a stuck month, the locate ring and distances, the
+> star's aria-pressed, the Interessiert | Ich gehe group, the canton buttons, the geo pin, the install banner
+> region, and «German only, lang=de-CH» (the page is DE · FR · EN). What is replaced: the constraints
 > (the page is Svelte 5 + Vite since #33), the filter bar with chips and pills (§3.2–3.4: now one line
 > «Suche · Wann · Wo · Was» with sheets), the row with its inline actions and the ★ / Interessiert / Ich gehe
 > states (§3.6, S4, S5: one tap opens the show sheet; «Mein Plan»), «≈ 4 km» and every distance (§1), the
