@@ -235,7 +235,7 @@
             what: "Concert · Festival",
           },
         };
-        const ok = (l) => (typeof l === "string" && WORDS[l] ? l : "");
+        const ok = (l) => (typeof l === "string" && Object.prototype.hasOwnProperty.call(WORDS, l) ? l : "");
         let lang = "";
         try {
           lang = ok(new URLSearchParams(location.search).get("lang"));
@@ -292,6 +292,15 @@
         const mobile =
           /iPhone|iPod|iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
         if (standalone || !mobile) boot.querySelector(".app-pill").remove();
+        // «Suche» as FilterBar draws it at the first paint: a search term in the link shows the term, and with
+        // no filter set (an «Alle» link) it shows its word; both make the line 4 px lower than the magnifier.
+        try {
+          const h = new URLSearchParams(location.hash.slice(1));
+          const set = ["wo", "stil", "wann", "g"].some((k) => h.get(k)) || h.get("art") !== "all";
+          if (h.get("q") || !set) boot.querySelector(".fl-search").classList.remove("compact");
+        } catch {
+          /* no URLSearchParams: the first-visit line */
+        }
         boot.hidden = false;
       })();
     </script>

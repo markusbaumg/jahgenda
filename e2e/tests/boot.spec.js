@@ -106,6 +106,17 @@ test("the boot shell is the app's first frame: the hand-over moves nothing", asy
   await expect(page.locator("h1")).toHaveCount(1);
 });
 
+// A link from a chat can carry a search or «Alle»: «Suche» then shows the term or its word, not the
+// magnifier alone, and the boot shell draws a line of the same height. Its controls are unseen and keep the
+// first-visit words, so only what is seen is compared: the line and everything under it.
+for (const url of ["/#q=roots&art=concert,festival", "/#art=all"]) {
+  test(`the hand-over moves nothing on a link: ${url}`, async ({ page }) => {
+    const { boot, app } = await handOver(page, url);
+    const seen = ({ [".fl-btn.on"]: _on, what: _what, ...rest }) => rest;
+    expect(seen(boot)).toEqual(seen(app));
+  });
+}
+
 // The words follow the language the app picks: ?lang=, the saved choice, the browser's. Two projects are
 // enough here: a 390 px phone and the 375 px one at 200 % text (where longer words wrap first).
 const LANG_PROJECTS = ["iPhone 13", "iPhone SE WebKit"];
