@@ -12,15 +12,31 @@
    *   magnifier, so all three controls fit on a 360 px phone. «Suche» gives way first: where the line has
    *   no room for its word or the search term (fit(), measured), only the magnifier stays (.tight).
    * - The bar's height is the scroll offset of the sticky day strips (--bar-h): measured, so a line that
-   *   wraps at 200 % text still keeps them clear of it. */
+   *   wraps at 200 % text still keeps them clear of it.
+   * - The logo moves over (owner, 2026-12-01: «when scrolled down, show the jahgenda logo on the right, so
+   *   it moves over»): once the header's lockup is off screen (an IntersectionObserver on it, not a scroll
+   *   listener; in the installed app the status bar counts as off screen), Jahgenda slides in at the right
+   *   end of the line – a button «Jahgenda – nach oben» that scrolls back to the top and leaves the focus
+   *   on the header's logo link, the first stop of the page after the skip links. The chips come first: the
+   *   logo is out of the flow (absolute), so they never move or shrink for it, and it takes only the room
+   *   they leave right of the last chip, on that chip's row (room(), measured like fit()): the mark and the
+   *   wordmark, else the mark alone, else nothing – on most phones the default line is full (at 100 %
+   *   text «Konzert · Festival» fills a 390 px line in German). Hidden while the search is open and on
+   *   Karte (no header there, nothing to scroll); hidden it is inert: no tab stop, nothing for a screen
+   *   reader, no clicks. */
   import { flushSync, onMount } from "svelte";
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui } from "../../stores/filters.svelte.js";
-  import { ID } from "../../lib/dom.js";
+  import { CLASS, ID } from "../../lib/dom.js";
+  import { quietScroll } from "../../lib/scroll.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   // The set search keeps its term only with this much room (filters.css .fl-pair min-width): «rocks…».
   const PAIR_MIN_REM = 7.5;
+  // The logo in the line (room()): its least distance from the last chip – a clear gap before the wordmark,
+  // a little more than the chips' own 6 px before the mark alone (its hit area reaches into the gutter).
+  const GAP_FULL = 16;
+  const GAP_MARK = 8;
 
   const f = agenda.filters;
   let form = $state();
@@ -29,6 +45,17 @@
   let searching = $state(false);
   let tight = $state(false); // «Suche» shows only its magnifier: no room for its word or the term
   let pairMin = $state(0); // px: the set search's least width, its term in full up to PAIR_MIN
+  let logo = $state(); // the logo in the line, its mark and its wordmark
+  let mark = $state();
+  let word = $state();
+  let past = $state(false); // the header's lockup is off screen, above it
+  let room = $state("none"); // what fits right of the chips: "full" (mark + JAHGENDA), "mark" or "none"
+  let logoAt = $state(null); // { top, height }: the last chip's row, where the logo sits
+  let logoKey = ""; // logoAt as last set (plain: measureRoom runs inside an effect and must not track it)
+  // A focused logo stays until the focus leaves it: Tab onto a control of the stuck bar can scroll the page
+  // back to the bar's place under the header (Chromium, WebKit), which would pull it from under the focus.
+  let logoFocused = $state(false);
+  const logoOn = $derived((past || logoFocused) && !searching && ui.view !== "map" && room !== "none");
   let before = ""; // the search the field opened with: «Abbrechen» goes back to it
   let searchTimer = 0;
   let closeTimer = 0;
@@ -158,19 +185,84 @@
     }
     tight = search + others + 3 * px(getComputedStyle(controls).columnGap) > controls.clientWidth + 0.5;
   }
+  // The room for the logo: what the chips leave right of the last one, on its row (a line that wraps at
+  // 200 % text has room on its last row). The logo is out of the flow, so the answer never moves a chip
+  // and never flips back. The wordmark is measured while only the mark shows (filters.css keeps it in the
+  // layout, unseen).
+  function measureRoom() {
+    if (!controls || !logo || !mark || !word || controls.offsetParent === null) return;
+    const last = [...controls.children].filter((el) => el !== logo && el.getClientRects().length > 0).at(-1);
+    if (!last) return;
+    const free = controls.clientWidth - (last.offsetLeft + last.offsetWidth);
+    const gap = parseFloat(getComputedStyle(mark.parentElement).columnGap) || 0;
+    const full = mark.offsetWidth + gap + word.offsetWidth;
+    room = free >= full + GAP_FULL ? "full" : free >= mark.offsetWidth + GAP_MARK ? "mark" : "none";
+    const key = `${last.offsetTop}/${last.offsetHeight}`;
+    if (key !== logoKey) {
+      logoKey = key;
+      logoAt = { top: last.offsetTop, height: last.offsetHeight };
+    }
+  }
+  // «Jahgenda – nach oben»: back to the top (smooth, unless reduced motion), the focus to the header's logo
+  // link – the logo goes back there, and the button goes once the header is in view.
+  function toTop() {
+    quietScroll(1000);
+    document.querySelector(`#${ID.top} .${CLASS.homeLink}`)?.focus({ preventScroll: true });
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });
+  }
+
   let fitRo = null;
+  let roomRo = null;
   // Measure again whenever the line, a control or the word changes size (language, a value, the text
-  // size) – and whenever the search or the filters swap the controls.
+  // size) – and whenever the search or the filters swap the controls. The room for the logo is measured
+  // in the observer's own callback, before the frame is painted: a chip that grew never sits under it.
   function watchFit() {
     if (!fitRo || !controls) return;
     fitRo.disconnect();
-    for (const el of [controls, ...controls.querySelectorAll(".fl-btn, .fl-word, .fl-val")])
+    roomRo?.disconnect();
+    for (const el of [controls, ...controls.querySelectorAll(".fl-btn, .fl-word, .fl-val")]) {
       fitRo.observe(el);
+      roomRo?.observe(el);
+    }
+    for (const el of [mark, word]) if (el) roomRo?.observe(el);
     fit();
+    measureRoom();
   }
   $effect(() => {
     void [controls, q, agenda.filtered, f.wann, f.wo, f.art.join(), f.stil, ui.onPlan, searching];
     watchFit();
+  });
+
+  // The header's lockup: off screen = above the window, or above the status bar of an installed app (the
+  // bar's own top padding). Karte hides the header (views.css): no box is not off screen. Observed anew
+  // when the inset changes (the phone turned) and when Karte comes or goes – an observer reports changes
+  // only, and «hidden on Karte» and «scrolled past» are both «not intersecting».
+  let lockIo = null;
+  let lockInset = -1;
+  function watchLockup(again = false) {
+    const lockup = document.querySelector(`#${ID.top} .${CLASS.lockup}`);
+    if (!form || !lockup || !("IntersectionObserver" in window)) return;
+    const inset = Math.round(parseFloat(getComputedStyle(form).paddingTop) || 0);
+    if (lockIo && inset === lockInset && !again) return;
+    lockIo?.disconnect();
+    lockInset = inset;
+    lockIo = new IntersectionObserver(
+      ([e]) => {
+        const r = e.boundingClientRect;
+        past = !e.isIntersecting && r.height > 0 && r.bottom <= (e.rootBounds ? e.rootBounds.top : inset) + 1;
+      },
+      { rootMargin: `${-inset}px 0px 0px 0px` },
+    );
+    lockIo.observe(lockup);
+  }
+  let wasMap = ui.view === "map";
+  $effect(() => {
+    const onMap = ui.view === "map";
+    if (onMap === wasMap) return;
+    wasMap = onMap;
+    past = false;
+    watchLockup(true);
   });
 
   onMount(() => {
@@ -187,12 +279,17 @@
             fitFrame = requestAnimationFrame(fit);
           })
         : null;
+    // The logo changes only itself (out of the flow, its mark and word keep their size): no loop.
+    roomRo = "ResizeObserver" in window ? new ResizeObserver(measureRoom) : null;
     watchFit();
-    // The bar's real height for the sticky day strips (a wrapped line at large text is taller).
+    watchLockup();
+    // The bar's real height for the sticky day strips (a wrapped line at large text is taller); a new
+    // status-bar inset (the bar's padding) moves the edge where the lockup counts as gone.
     const ro =
       "ResizeObserver" in window
         ? new ResizeObserver(() => {
             if (form && !form.hidden) root.style.setProperty("--bar-h", `${form.offsetHeight}px`);
+            watchLockup();
           })
         : null;
     ro?.observe(form);
@@ -207,6 +304,8 @@
       ro?.disconnect();
       io?.disconnect();
       fitRo?.disconnect();
+      roomRo?.disconnect();
+      lockIo?.disconnect();
       cancelAnimationFrame(fitFrame);
     };
   });
@@ -305,6 +404,35 @@
         aria-label={ui.names.what}
         onclick={() => ui.openSheet("what")}
         ><span class="fl-val">{ui.was || t("filter.what")}</span>{@render caret()}</button
+      >
+      <!-- The logo moves over: Jahgenda at the line's right end while the header's lockup is off screen. -->
+      <button
+        type="button"
+        class="bar-logo"
+        class:on={logoOn}
+        class:full={room === "full"}
+        class:none={room === "none"}
+        inert={!logoOn}
+        aria-label={t("bar.top")}
+        title={t("bar.top")}
+        style:top={logoAt ? `${logoAt.top}px` : null}
+        style:height={logoAt ? `${logoAt.height}px` : null}
+        onclick={toTop}
+        onfocus={() => (logoFocused = true)}
+        onblur={() => (logoFocused = false)}
+        bind:this={logo}
+        ><span class="bar-logo-face"
+          ><img
+            class="bar-logo-mark"
+            src="img/logo/jahgenda.svg"
+            alt=""
+            width="26"
+            height="26"
+            bind:this={mark}
+          /><span class="bar-logo-word" aria-hidden="true" bind:this={word}
+            ><span>Jah</span><span class="genda">genda</span></span
+          ></span
+        ></button
       >
     </div>
   </div>

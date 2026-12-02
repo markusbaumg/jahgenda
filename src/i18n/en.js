@@ -27,6 +27,7 @@ export default {
   "filter.where": "Where",
   "filter.what": "What",
   "filter.named": "{name}: {value}",
+  "bar.top": "Jahgenda – back to the top",
   "search.label": "Search",
   "search.placeholder": "Band, club, place …",
   "search.cancel": "Cancel",

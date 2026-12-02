@@ -27,6 +27,7 @@ export default {
   "filter.where": "Où",
   "filter.what": "Quoi",
   "filter.named": "{name} : {value}",
+  "bar.top": "Jahgenda – haut de page",
   "search.label": "Recherche",
   "search.placeholder": "Groupe, club, lieu …",
   "search.cancel": "Annuler",

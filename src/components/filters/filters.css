@@ -56,6 +56,7 @@
   padding: 4px 0;
 }
 .fl-controls {
+  position: relative; /* the logo's box (.bar-logo) */
   display: flex;
   flex-wrap: wrap; /* only at large text (200 %): never a sideways scroll */
   align-items: center;
@@ -184,6 +185,99 @@
   .fl-clear {
     border: 3px solid;
   }
+}
+
+/* The logo moves over (FilterBar.svelte): once the header's lockup is off screen, Jahgenda sits at the
+ * line's right end, on the last chip's row (top and height set from it). Out of the flow, so the chips
+ * never move for it; FilterBar.svelte's room() picks what fits in the room they leave: .full = the mark
+ * and JAHGENDA in the header's face and colours («Jah» cream, «genda» gold), else the mark alone,
+ * .none = nothing. It slides in from the right with a fade and back out the same way (the face moves,
+ * the button fades: transform and opacity, --t-2 – nothing moves under reduced motion); the slide stays
+ * inside the 16 px gutter and the hit area reaches just to the screen's edge (44 px wide around the mark
+ * alone), so nothing ever reaches past it. Hidden it is inert and invisible: no tab stop, nothing for a
+ * screen reader, no clicks – and a lack of room hides it at once, never over a chip. */
+.bar-logo {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  height: 2.5rem;
+  padding: 0;
+  font: inherit;
+  color: var(--text);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity var(--t-2) ease-out,
+    visibility 0s linear var(--t-2);
+}
+.bar-logo.on {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+.bar-logo.none,
+.bar-logo.none .bar-logo-face {
+  transition: none;
+}
+/* The hit area: 44 px high around the 40 px row, like the chips', and on to the screen's edge. */
+.bar-logo::after {
+  content: "";
+  position: absolute;
+  inset: -2px calc(-1 * var(--gutter)) -2px -4px;
+}
+/* The lockup as in the header (header.css .logo): the mark on the type baseline, one unbreakable word. */
+.bar-logo-face {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.3em;
+  font-family: var(--font-display);
+  font-size: 1.625rem;
+  font-weight: 400;
+  font-synthesis: none;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-transform: uppercase;
+  transform: translateX(12px);
+  transition: transform var(--t-2) ease-out;
+}
+.bar-logo.on .bar-logo-face {
+  transform: none;
+}
+.bar-logo-mark {
+  flex: none;
+  width: 1em;
+  height: 1em;
+  border-radius: 0.2em;
+}
+.bar-logo-word {
+  display: inline-flex;
+  white-space: nowrap;
+}
+.bar-logo-word .genda {
+  color: var(--gold-text);
+}
+/* The mark alone: the word stays in the layout, unseen, so room() can still measure it. */
+.bar-logo:not(.full) .bar-logo-word {
+  position: absolute;
+  right: 0;
+  visibility: hidden;
+}
+.bar-logo:focus-visible {
+  outline: none;
+}
+.bar-logo:focus-visible .bar-logo-face {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+  border-radius: 6px;
 }
 
 /* The search field: the whole line while open, with «Abbrechen». */
