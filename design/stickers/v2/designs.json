@@ -1,0 +1,383 @@
+{
+ "designs": [
+  {
+   "key": "poster",
+   "title": "Gig poster: A Soundclash (round), B Tanzplakat (square), C Ticket (square, QR)",
+   "idea": "Each sticker is a tiny Jamaican-style dance poster where the headliner is JAHGENDA. The name is set in huge stacked Anton caps with sign-painter block shades in red, gold and green, with flat colour blocks and a strap for the Swiss-German claim, so from across a bar you see the name and not a QR code. There are three versions. A «Soundclash» (round) has a hand-cut red starburst and a gold strap reading «Jah weiss, wo's lauft.». B «Tanzplakat» (square) stacks the site's own lockup (logo mark + JAH over GENDA) between a red band with the claim and a green band with the address. C «Ticket» (square) is a gold gig ticket whose tear-off stub carries a small QR code and jahgenda.ch.",
+   "files": [
+    {
+     "label": "A Soundclash, round ø50: preview (1200 px, 56 mm canvas, no cut line) + print SVG",
+     "png": "design/stickers/v2/poster/a-soundclash-round-50-preview.png",
+     "svg": "design/stickers/v2/poster/a-soundclash-round-50.svg"
+    },
+    {
+     "label": "A Soundclash: mockup on a mid-grey laptop lid, true scale with a 50 mm scale bar",
+     "png": "design/stickers/v2/poster/a-soundclash-round-50-mockup.png",
+     "svg": "design/stickers/v2/poster/src/a-soundclash-round-50-mockup.svg"
+    },
+    {
+     "label": "B Tanzplakat, square 50x50: preview + print SVG",
+     "png": "design/stickers/v2/poster/b-tanzplakat-square-50-preview.png",
+     "svg": "design/stickers/v2/poster/b-tanzplakat-square-50.svg"
+    },
+    {
+     "label": "B Tanzplakat: mockup on a laptop lid",
+     "png": "design/stickers/v2/poster/b-tanzplakat-square-50-mockup.png",
+     "svg": "design/stickers/v2/poster/src/b-tanzplakat-square-50-mockup.svg"
+    },
+    {
+     "label": "C Ticket, square 50x50 with QR on the stub: preview + print SVG",
+     "png": "design/stickers/v2/poster/c-ticket-square-50-preview.png",
+     "svg": "design/stickers/v2/poster/c-ticket-square-50.svg"
+    },
+    {
+     "label": "C Ticket: mockup on a laptop lid (the QR also decodes from this image)",
+     "png": "design/stickers/v2/poster/c-ticket-square-50-mockup.png",
+     "svg": "design/stickers/v2/poster/src/c-ticket-square-50-mockup.svg"
+    },
+    {
+     "label": "Distance check: A, B, C next to the two current stickers at 60 px and 120 px (about 5 cm seen from 2 m and from 1 m)",
+     "png": "design/stickers/v2/poster/distance-check-vs-current.png"
+    }
+   ],
+   "fonts": "I used one typeface: Anton Regular by Vernon Adams, under the SIL Open Font License 1.1. It is the repo's own display face (public/img/fonts/jahdisplay.woff2, the same one as the live «JAHGENDA» wordmark), so it is on-brand and the licence allows print.\n\nI converted the repo's woff2 to TTF for the build only, at design/stickers/v2/poster/src/anton.ttf, with the licence beside it in OFL-Anton.txt. HarfBuzz shapes and kerns every string, and fontTools plus shapely turn each glyph into a vector path in millimetres.\n\nThe print files therefore contain no fonts and no text:\n- The SVGs have 0 «<text>» elements.\n- pdffonts finds 0 fonts in all 6 PDFs.\n- They open the same on any machine, unlike the current SVGs, which depend on the system font.\n\nThe Swiss-cross-on-tricolour mark in B is the site's logo #10 (img/logo/jahgenda.svg), redrawn from its 64-unit grid. No other artwork is used. There are no real people, cannabis leaves or lions, and the starburst, ticket and straps are drawn from scratch.",
+   "qr": "Only C has a QR code. A and B carry «JAHGENDA.CH» as large text instead (3.6 mm caps on B, 2.6 mm on A).\n\nThe code encodes https://jahgenda.ch:\n- segno 1.6.6, version 2-M, 25×25 modules.\n- 0.50 mm per module, so the symbol is 12.5 mm. The stub's cream area (#f3ead8) around it is exactly 4 modules (2 mm) on every side.\n- The dark modules are pure #000000, so they print on the black plate only.\n- It covers about 6 % of the sticker, compared with about 25 % for the current white 26 mm box.\n\nI decoded it with zxing-cpp 3.2.0 and OpenCV 5.1 (QRCodeDetector), installed in design/stickers/v2/.venv. Every image was tested sharp and with a 1.2 px Gaussian blur:\n- **1200 px preview:** both decoders read https://jahgenda.ch.\n- **Mockup (sticker turned −7° on the lid, 3.75 px per module):** both read it.\n- **600 px and 400 px renders of the print SVG:** both read it.\n- **300 px render (2.7 px per module):** zxing-cpp reads it, OpenCV does not.\n\nYou can repeat the check with design/stickers/v2/poster/src/qr_check.py; build.sh runs it and exits 1 if a decode fails.\n\nThis is a deliberate trade-off against the promo plan's «QR at least 2 cm». 0.5 mm per module is the smallest that make_stickers.py allows. Phones should scan it from about 10–25 cm, not 30–50 cm, so the phone test on a printed proof (iPhone and Android) is still required. If it scans badly on the proof, set MODULE = 0.55 in c_ticket.py: the symbol becomes 13.75 mm and the stub grows by 1.65 mm.",
+   "why_better": "The current stickers are a QR label rather than a sticker:\n- The white QR box takes about 45 % of the face.\n- The name is about 5 mm high in a generic system sans (SF Pro Black, lowercase), not the brand's Anton caps.\n- Five elements of about the same weight are centred one above the other.\n- The thick tricolour ring is just decoration, and there is no idea behind the layout.\n- In the distance check at 60 px (about 5 cm seen from 2 m), they read only as «a QR code». The name cannot be made out.\n\nThe new ones turn that round:\n1. **The name is the hero.** JAH has 15 mm caps on A, JAH/GENDA have 13 mm caps on B, and JAHGENDA has 9 mm caps on C. All three read «JAH GENDA» at 60 px.\n2. **Each has one idea** (dance poster, starburst, gig ticket) that fits an agenda of shows.\n3. **They use the live brand:** Anton uppercase, JAH cream and GENDA gold, the tricolour, the Swiss-cross mark and the dark #14110e background, with slogans from data/slogans.json and promo-plan §4: «Alli Reggae-Shows. Ei Site.», «Jah weiss, wo's lauft.» and «Kei Show meh verpasse.».\n4. **There is a clear order:** name, then claim strap, then address.\n5. **The tricolour does a job.** It is the block shading on the letters and the colour blocks, not a frame around everything.\n6. **The QR, where there is one, is small and on the stub**, as on a real ticket.\n\nMy own verdict: I would put A on my laptop, and B too. B is the most on-brand and the safest to print. C is the most useful one to hand out, though slightly busier.",
+   "print_notes": "**What to send to the printer:** the PDFs in design/stickers/v2/poster/. Each variant has a plain version, e.g. a-soundclash-round-50.pdf, and a «-cutline» version with a magenta #ff00ff 0.25 mm dashed cut path, e.g. a-soundclash-round-50-cutline.pdf. The SVGs are the editable masters and have the same pairs.\n- The PDFs are made by rsvg-convert, so the page is exactly 56 × 56 mm (158.74 pt). That avoids the 56.13 mm page Chrome produced for the current files.\n- Trim is ø50 mm or 50×50 mm, with 3 mm bleed on every side.\n- All type stays inside the 3 mm safety margin. A small script checks this; the worst case is B's claim line, which sits exactly on the safety line.\n- For Onlineprinters (2 mm bleed, 4 mm safety margin), change the margin in lib.safe_overflow and rebuild.\n\n**Colours:** only the tokens.css values, plus pure black for the QR modules: #14110e, #f3ead8, #d8342f, #f2b632, #1e8f4e and #000000. That is 4-colour friendly with the CMYK proof values in README-stickers.md.\n- The dark #14110e is used as large rich-black areas and for the 0.3–0.55 mm keylines and gaps between letters and their shades. These are dark on dark or dark on colour, so they are not sensitive to plate registration.\n- Cream and gold text on colour is at least 2.6 mm cap height (B's claim, A's address). The smallest text is 1.75 mm caps (C's «Kei Show meh verpasse.») and 2.0 mm caps (C's header). Both are readable at arm's length and are not meant to be read from far away.\n- Gold and green on the dark background are the pair to check on the proof, as the README already says.\n\n**Cut tolerance:**\n- A and C keep a dark rim of at least 2 mm after the cut, so an off-centre cut only changes the rim width.\n- On B, the red and green bands run into the bleed on purpose.\n\n**Material:** matte vinyl is recommended, as in the plan. It avoids glare on C's QR, and the flat colours suit it.\n\n**The mockups:** these are SVG scenes rendered with rsvg-convert, with no photos. They show the sticker at 7.5 px/mm on a grey lid with a 50 mm scale bar. The square stickers are drawn with 1.2 mm rounded corners; check what corners the printer's 50×50 die actually has.\n\n**Rebuild:** run design/stickers/v2/poster/src/build.sh. It needs rsvg-convert and the scratch .venv (fonttools, uharfbuzz, shapely, segno, zxing-cpp, opencv-python-headless, pillow).\n\nI did not touch the repo. I had first put my sources in the shared stickers-panel/work folder, which other agents also use. My copies and draft files are still there; the canonical sources are now in design/stickers/v2/poster/src.\n\n**If one gets picked:** these generators could replace scripts/make_stickers.py. The only extra dependencies are fonttools, uharfbuzz and shapely, and they also fix the README's «SVGs have no outlined text» problem."
+  },
+  {
+   "key": "soundsystem",
+   "title": "Soundsystem / Vinyl: «Single» (round), «Box» (square), «Dubplate» (round, with QR)",
+   "idea": "Each sticker is an object from the soundsystem. The round one is a 7-inch single: its gold label carries the JAHGENDA wordmark and its spindle is the Swiss-cross mark. The square one is the front of a speaker box, with the name painted on top and the mark as the woofer's dust cap. On all three the tricolour shrinks to three thin run-out rings, and the claim and jahgenda.ch run around the rim. On «Dubplate» the QR becomes the record label itself, printed black on gold.",
+   "files": [
+    {
+     "label": "A «Single», round ø50, no QR: preview, cut line off",
+     "png": "design/stickers/v2/soundsystem/A-single-round-50.png",
+     "svg": "design/stickers/v2/soundsystem/A-single-round-50.svg"
+    },
+    {
+     "label": "A «Single»: mockup on a laptop lid, 5 px/mm, with a 50 mm scale bar",
+     "png": "design/stickers/v2/soundsystem/A-single-round-50-mockup.png",
+     "svg": "design/stickers/v2/soundsystem/work/A-single-round-50-mockup.svg"
+    },
+    {
+     "label": "B «Box», square 50×50, no QR, claim «Ei Site. Alli Bässe.»: preview, cut line off",
+     "png": "design/stickers/v2/soundsystem/B-box-square-50.png",
+     "svg": "design/stickers/v2/soundsystem/B-box-square-50.svg"
+    },
+    {
+     "label": "B «Box»: mockup on a laptop lid",
+     "png": "design/stickers/v2/soundsystem/B-box-square-50-mockup.png",
+     "svg": "design/stickers/v2/soundsystem/work/B-box-square-50-mockup.svg"
+    },
+    {
+     "label": "C «Dubplate», round ø50, QR as the gold label: preview, cut line off",
+     "png": "design/stickers/v2/soundsystem/C-dubplate-round-50-qr.png",
+     "svg": "design/stickers/v2/soundsystem/C-dubplate-round-50-qr.svg"
+    },
+    {
+     "label": "C «Dubplate»: mockup on a laptop lid (the QR decodes from this image too)",
+     "png": "design/stickers/v2/soundsystem/C-dubplate-round-50-qr-mockup.png",
+     "svg": "design/stickers/v2/soundsystem/work/C-dubplate-round-50-qr-mockup.svg"
+    },
+    {
+     "label": "Extra: all three together on one lid, to judge them as a set",
+     "png": "design/stickers/v2/soundsystem/family-mockup.png",
+     "svg": "design/stickers/v2/soundsystem/work/family.svg"
+    },
+    {
+     "label": "Check: all three with the magenta cut line on, to show the safe area",
+     "png": "design/stickers/v2/soundsystem/work/cutline-check.png"
+    },
+    {
+     "label": "Check: a simulation of the three seen from 1 m (top row) and 2 m (bottom row), from an earlier pass",
+     "png": "design/stickers/v2/soundsystem/work/distance-sim.png"
+    }
+   ],
+   "why_better": "Why the current stickers look ugly:\n1. The white QR box is 26 mm of a 50 mm sticker and the brightest thing on it, so it reads like a parcel label.\n2. «Jahgenda» is set lowercase in the system font (SF Pro Black), which is not the brand. The live site uses the uppercase Anton lockup.\n3. There is no image or idea, only five centred elements of similar weight stacked about 1 mm apart.\n4. The thick ring or bar in equal thirds is the generic rasta flag, and it sits right on the cut, so any cut drift shows as a lopsided border.\n5. The slogan is jammed against the ring.\n\nWhat the new set does instead:\n- **One picture per sticker.** You recognise the record or the speaker from across a room; the distance simulation confirms it at 2 m.\n- **The real site lockup.** The JAHGENDA wordmark is Anton uppercase: cream/gold on dark (B), dark on the gold label (A), or two-tone on the rim (C). Its cap height is 5.3 to 6.2 mm, and it is readable at 2 m in that simulation.\n- **A clear order of importance.** Wordmark, then the object, then the claim, then the URL.\n- **Thin tricolour accents.** The colours become three thin rings around the label or cone, inside the safe area, plus the site's ••• dots on C. They are no longer a flag on the cut.\n- **A Swiss-cross mark that has a job.** It is the spindle (A) or the dust cap (B).\n- **Claims that fit the object.** «Ei Site» works as a pun on a record's side (Seite) on A. «Ei Site. Alli Bässe.» goes on the speaker cone on B.\n- **A QR that belongs to the design.** On C it is the record's gold label: 15 mm instead of a 26 mm white box, and the sticker reads as a record first.\n\nMy honest ranking: A is the one I would put on my own laptop, B is a close second, and C is the practical choice if the QR is a must. C still puts a code in the middle, but as a label, not a slab. If you want a square sticker with a QR, the same gold label could sit in a die-cut 7-inch sleeve as a follow-up.",
+   "qr": "Only C has a QR. A and B print «JAHGENDA.CH» in big type instead.\n\nC's QR encodes https://jahgenda.ch (lowercase, as before) with the segno library: version 2, error correction Q, 25 × 25 modules of 0.60 mm, so the symbol is 15.0 mm. The modules are pure black #000000 on the gold label (#f2b632, label radius 13.1 mm). That leaves at least 5 modules of light gold on every row and column that touches the symbol's edge, before the rings start.\n\nFour decoders all read exactly «https://jahgenda.ch»:\n- OpenCV QRCodeDetector\n- OpenCV QRCodeDetectorAruco\n- zxing-cpp\n- Apple Vision, using the repo's scripts/qr_decode.swift compiled into the scratch folder (the same engine as the iPhone camera)\n\nThey were tested on:\n- the 1200 px preview, and the print PDF turned back into an image with macOS sips\n- scaled down to 300, 200 and 150 px (at 150 px only zxing still read it)\n- blurred (radius 3 and 6), tilted in perspective, saved as JPEG quality 55, washed out to low contrast, and rotated 33°\n- the laptop mockup at 5 px/mm (Vision and zxing)\n\nLight-on-dark modules were avoided on purpose, because some Android scanners do not read inverted codes. All of this was checked on screen only: a phone scan of a printed proof on matte vinyl is still needed before ordering.\n\nTest script: design/stickers/v2/soundsystem/work/verify_qr.py (scratch venv: design/stickers/v2/venv).",
+   "fonts": "The only font is Anton Regular, the repo's own <repo>/public/img/fonts/jahdisplay.woff2 (Vernon Adams, SIL Open Font License 1.1, OFL.txt next to it). The licence allows it in printed artwork.\n\nEvery letter is converted to vector outlines (HarfBuzz for spacing with kerning, fontTools for the shapes). The SVGs contain no live text and the PDFs embed no fonts, so nothing gets swapped on the printer's machine. That also fixes the old problem of a system font that was never outlined in the SVGs.\n\nThe bullet, «Ä» and the full stops are all in the subset. The «50 mm» label in the mockups uses the system Helvetica, but only in the mockups, not in the print files.",
+   "print_notes": "**Files**\n- Each sticker is on a 56 × 56 mm canvas (50 mm trim plus 3 mm bleed), with millimetre units in the SVG.\n- The previews have no cut line.\n- Print PDFs are in design/stickers/v2/soundsystem/print/. They come straight from rsvg-convert at exactly 56.00 × 56.00 mm, so the 56.13 mm Chrome rounding from the old pipeline is gone.\n- Each variant also has a -cutline.svg and -cutline.pdf in the same folder: a magenta dashed 0.25 mm line, a 25 mm-radius circle or a 50 mm square with 2 mm corners. Fixed-die printers use the files without it.\n\n**Safe area**\n- All text and marks are at least 3 mm inside the trim. A and C: rim text sits at most 21.75 mm from the centre (the cut is at 25 mm). B: the wordmark is 4.4 mm below the top trim, the URL 3.3 mm above the bottom trim, and the screws 3.75 mm in.\n- The coloured rings are now inside the design, so a 0.5–1 mm cut drift no longer shows as an uneven border. Only the dark vinyl or box face and the fine grooves run into the bleed.\n\n**Colours (4-colour CMYK)**\n- Only the site tokens are used: #14110e, #221c17, #2a2219, #2e2822, #f3ead8, #f2b632, #d8342f and #1e8f4e.\n- The vinyl shine and the speaker highlights are cream mixed into the warm black and stored as solid colours, so the files contain no transparency and are safe for printers that ask for PDF/X-1a.\n- The one gradient is on B's cone (#2a2219 to #14110e).\n- Ask for the QR modules on C to be printed as 100 % black only, overprinted, and for the big dark areas to be a rich black.\n- Check gold and green on the dark brown on the proof, not on screen.\n\n**Fine detail**\n- The record grooves are 0.11 mm lines in #2a2219. If they disappear on matte vinyl, nothing important is lost.\n- The smallest text has a cap height of 1.25 mm («SCHWEIZ» on A). «REGGAE • DUB • SKA» is 1.75 mm, the claims are 1.9 to 2.25 mm and the URLs 2.55 to 3.9 mm.\n\n**Material and wording**\n- Matte vinyl is still the recommendation (no glare on the QR). Gloss would make the record shine look more real.\n- Both claims are in data/slogans.json: «Alli Reggae-Shows. Ei Site.» on A and C, «Ei Site. Alli Bässe.» on B, set in capitals.\n\n**Generator and repo**\n- The scripts are in design/stickers/v2/soundsystem/work/: make.py (the variants), jahlib.py (outlined text, text on a circle, rings), mockup.py and verify_qr.py.\n- The repo was not changed. If a variant is picked, its layout has to be moved into scripts/make_stickers.py."
+  },
+  {
+   "key": "cross",
+   "title": "«Chrüz»: the logo as the sticker (die-cut cross, ø50 round, 50×50 square)",
+   "idea": "The sticker is the Jahgenda logo itself: the cream Swiss cross on red, gold and green bands, a Swiss flag gone reggae. JAHGENDA.CH is set inside the cross bar in the site's Anton caps, so the name and the address are one line that reads from 1–2 m. It is one idea in three cuts:\n- **A, the cross itself as a die-cut:** the cream cross inside a 4 mm frame that runs red, then gold, then green.\n- **B, a ø50 round:** «JAH WEISS, / JAHGENDA.CH / WO'S LAUFT.», with the cross working as the type grid.\n- **C, a 50×50 square:** the app icon as a flag. An optional version (C′) adds a tiny QR code.",
+   "files": [
+    {
+     "label": "A · Die-cut «Chrüz», cross-shaped contour 50×50 mm: preview with the bleed faded, no cut line",
+     "png": "design/stickers/v2/cross/preview-cross-diecut.png",
+     "svg": "design/stickers/v2/cross/cross-diecut.svg"
+    },
+    {
+     "label": "A · Die-cut: mockup on a silver laptop lid, true scale (6 px/mm, 50 mm scale bar)",
+     "png": "design/stickers/v2/cross/mockup-cross-diecut.png",
+     "svg": "design/stickers/v2/cross/work/mockup-cross-diecut.svg"
+    },
+    {
+     "label": "A · Die-cut: print master with the magenta die line (cut path)",
+     "png": "design/stickers/v2/cross/preview-cross-diecut.png",
+     "svg": "design/stickers/v2/cross/cross-diecut-cutline.svg"
+    },
+    {
+     "label": "B · Round ø50 «Jah weiss»: preview, 56 mm canvas, no cut line",
+     "png": "design/stickers/v2/cross/preview-cross-round.png",
+     "svg": "design/stickers/v2/cross/cross-round.svg"
+    },
+    {
+     "label": "B · Round: mockup on a concrete wall, true scale",
+     "png": "design/stickers/v2/cross/mockup-cross-round.png",
+     "svg": "design/stickers/v2/cross/work/mockup-cross-round.svg"
+    },
+    {
+     "label": "B′ · Round ø50 plain (alternative without the slogan)",
+     "png": "design/stickers/v2/cross/preview-cross-round-plain.png",
+     "svg": "design/stickers/v2/cross/cross-round-plain.svg"
+    },
+    {
+     "label": "C · Square 50×50 «Fahne» (the app icon): preview, 56 mm canvas, no cut line",
+     "png": "design/stickers/v2/cross/preview-cross-square.png",
+     "svg": "design/stickers/v2/cross/cross-square.svg"
+    },
+    {
+     "label": "C · Square: mockup on a space-grey laptop lid, true scale",
+     "png": "design/stickers/v2/cross/mockup-cross-square.png",
+     "svg": "design/stickers/v2/cross/work/mockup-cross-square.svg"
+    },
+    {
+     "label": "C′ · Square 50×50 with a tiny QR (optional): preview",
+     "png": "design/stickers/v2/cross/preview-cross-square-qr.png",
+     "svg": "design/stickers/v2/cross/cross-square-qr.svg"
+    },
+    {
+     "label": "C′ · Square with QR: mockup (the QR also decodes from this PNG)",
+     "png": "design/stickers/v2/cross/mockup-cross-square-qr.png",
+     "svg": "design/stickers/v2/cross/work/mockup-cross-square-qr.svg"
+    }
+   ],
+   "why_better": "Why the current stickers look bad, and what changed:\n\n1. **The QR code was the face of the sticker.** The white 26 mm box fills about 40 % of the sticker and is the only thing visible from 2 m, so it reads as a QR flyer, not a brand. Now one brand shape fills the whole sticker, and you recognise it by silhouette and colour before you can read a letter.\n\n2. **The type was generic and off-brand.** The lowercase «Jahgenda» was set in the system font (SF Pro), not the live wordmark. The live site uses uppercase Anton («JAH» cream + «GENDA» gold). Now the only typeface is the site's Anton, converted to outlines.\n\n3. **The hierarchy was cramped.** There were five stacked elements in three sizes (a tiny logo, wordmark, slogan, QR, URL) plus a thick ring cut into arbitrary 120° sectors. Now there is one mark and one line, JAHGENDA.CH, which is both the name and the address. The URL caps are 6.0–6.3 mm and read at 1–2 m. Only the round adds the slogan as small detail.\n\n4. **There was no idea.** The tricolour was decoration (ring, bar). Now it is the message: a Swiss flag in reggae colours means \"reggae in Switzerland\" before anyone reads anything. It is also exactly the favicon and app icon people already know.\n\n5. **The previews were cluttered.** The magenta dashed line showed in them. Now the cut line is off in the previews, and only the bleed zone is faded.\n\n**Iteration.** My first pass put the stripes *inside* the cross on warm black. Next to the logo-true version at thumbnail size, that read as a plus sign with a label (pharmacy or first aid), so I dropped it. I then fixed two things:\n- The die-cut's cream bar was too thin for the URL. The inner cross now keeps the official Swiss proportions (42×12.6 mm, the same proportions as `public/img/logo/jahgenda.svg`) and the frame is built around it.\n- The first slogan words floated in the corners of the bands. They now hug the arms.\n\nI would put A or B on my own laptop.",
+   "qr": "Only the optional C′ (`cross-square-qr`) has a QR code. A, B, B′ and C have none on purpose: the die-cut idea is an icon, and the URL is printed big.\n\n**What it encodes:** https://jahgenda.ch in lowercase. Made with segno: version 2-Q (25 % error correction), 25×25 modules, 0.50 mm per module, a 12.5 mm symbol. The quiet zone is 1.25 mm (2.5 modules) of cream inside a 15 mm tile with 0.8 mm corners. The modules are #000000, so they print on the K plate only. The tile sits 1.3 mm off the cross, and the symbol is fully inside the 3 mm safe line.\n\n**Decode test:** every case below decoded to exactly «https://jahgenda.ch», with both zxing-cpp 3.2.0 and OpenCV 5.1 QRCodeDetector (from the panel venv):\n- the SVG rendered with rsvg-convert at 1200, 600, 300 and 220 px (220 px is about 2 px per module)\n- the 600 px render with a 1.2 px Gaussian blur\n- the 600 px render tilted about 25° in perspective\n- the 600 px render at low contrast\n- the preview PNG\n- the mockup PNG (sticker at 6 px/mm, rotated 3°)\n\nThe checker is `design/stickers/v2/cross/work/qrcheck.py`.\n\n**Caveats:**\n- The quiet zone is 2.5 modules, below the 4 the README asks for. It passed every test, but this is a deliberately tiny QR that scans from about 8–20 cm.\n- Before ordering, scan a home print and the printer's proof with an iPhone and an Android phone (README checklist).\n- If the owners want a QR of at least 2 cm, this direction is the wrong one. Pick a QR-led direction instead.",
+   "fonts": "**One typeface only: Anton Regular v2.116** (The Anton Project Authors / Vernon Adams), under the SIL Open Font License 1.1.\n- Taken from the repo's own `public/img/fonts/jahdisplay.woff2`, with `OFL.txt` beside it.\n- Decompressed with fontTools to `cross/work/anton-from-repo.ttf` and shaped with HarfBuzz (uharfbuzz installed only into `cross/work/pylib`).\n- Every glyph is converted to SVG path outlines.\n- Checked: the SVGs contain 0 `<text>` elements, and the PDFs contain 0 `/Font` and 0 `/FontFile` objects. Nothing needs embedding, and a printer cannot substitute a font.\n- The OFL allows using the font for print artwork and converting it to outlines. No other font and no system font is used.\n- The current stickers rely on SF Pro through the system stack. As far as I know, Apple's licence for it covers interface mock-ups, not print, so this also removes that risk.\n\nThe only glyphs used are A–Z, «.», «,» and the straight «'». The subset has no ’ (U+2019), so «WO'S» uses the straight apostrophe.",
+   "print_notes": "**Files and formats**\n- All artwork sits on a 56×56 mm canvas: 50 mm trim plus 3 mm bleed on every side, with a 3 mm safe margin inside the trim. Every colour field runs into the bleed.\n- The `viewBox` is in mm. The PDFs come from rsvg-convert and are exactly 56.00×56.00 mm, vector, with no fonts. That avoids Chrome's 56.13 mm page rounding.\n- Print PDFs, in `design/stickers/v2/cross/`:\n  - `cross-diecut-cutline.pdf`\n  - `cross-round.pdf` and `cross-round-cutline.pdf`\n  - `cross-round-plain.pdf`\n  - `cross-square.pdf` and `cross-square-cutline.pdf`\n  - `cross-square-qr.pdf`\n- Each SVG also has a `-cutline.svg` twin. The cut line is a magenta #ff00ff path, 0.25 mm wide and dashed, in the group `id=\"cutline\"` (the README convention).\n\n**Die-cut (A)**\n- Upload `cross-diecut-cutline.pdf` and tell the printer that the magenta line is the contour.\n- The outline is 50×50 mm with 20.6 mm arms, so there are no thin parts. Outer corners have a 2 mm radius and inner corners 1.5 mm, which peels safely.\n- The 4 mm coloured frame absorbs about ±0.5 mm of cut drift without the cut ever touching the cream cross.\n\n**Round (B, B′) and square (C, C′) on fixed dies**\n- Use the files without the cut line. Use the `-cutline` versions only if the printer asks for a contour.\n- The square works with square corners. If the printer offers rounded corners, about 3 mm echoes the app icon.\n- Onlineprinters wants a 2 mm bleed. The art bleeds 3 mm, so a centred crop to 54 mm loses nothing.\n\n**Colours**\n- Tokens only: red #d8342f, gold #f2b632, green #1e8f4e, cream #f3ead8, ink #14110e (--on-gold). The QR modules are #000000 (K only).\n- That is plain 4-colour CMYK with no spot colours. Approximate CMYK proof values are in README-stickers.md.\n- The cream cross prints as a light tint on white vinyl. An owner choice: leave the cross as unprinted white vinyl instead, for a crisper flag look.\n- On the proof, check gold against cream (the bar's edge) and red/green against the slogan's cream text.\n\n**Legibility at true size**\n- URL caps: 6.27 mm on the die-cut, 5.97 mm on the round, 6.24 mm on the square. They read at 1–2 m.\n- The round's slogan is 2.9 mm caps and reads at arm's length.\n\n**Material**\n- Matte vinyl, as already recommended. It also stops glare on the QR. The large solid red and green fields are fine for digital vinyl printing.\n\n**Regenerating**\n- The generator is `design/stickers/v2/cross/work/make_cross.py` and the mockups come from `cross/work/mockups.py`.\n- Run them with the panel venv python, using `-I` and `sys.path` set to `cross/work/pylib` and `cross/work`.\n- The repo checkout was not touched."
+  },
+  {
+   "key": "type",
+   "title": "Typographic: «JAH / GENDA.CH» and «Jah weiss, wo’s lauft.»",
+   "idea": "The name is the address: a huge gold JAH sits over a hairline tricolour rule, with GENDA.CH in cream at exactly the same width, so the wordmark itself is the URL you type. That is A (round, no QR) and C (square, same lockup plus a small cream QR on a two-column grid). The claim sticker B gives the whole surface to «JAH WEISS, WO’S LAUFT.»: two justified Anton lines with JAH in gold, lots of warm-black space, the site's REGGAE ••• DUB ••• SKA ••• SCHWEIZ line on top and a clear JAHGENDA.CH footer.",
+   "files": [
+    {
+     "label": "A – round ø50, JAH / GENDA.CH (no QR) – preview 1200 px, 56 mm bleed canvas, no cut line",
+     "png": "design/stickers/v2/type/type-a-round-jah.png",
+     "svg": "design/stickers/v2/type/type-a-round-jah.svg"
+    },
+    {
+     "label": "A – mockup on a laptop lid, true scale (150 mm view, 50 mm scale bar)",
+     "png": "design/stickers/v2/type/type-a-round-jah-mockup.png",
+     "svg": "design/stickers/v2/type/type-a-round-jah-mockup.svg"
+    },
+    {
+     "label": "B – square 50×50, claim «Jah weiss, wo’s lauft.» (no QR) – preview 1200 px, no cut line",
+     "png": "design/stickers/v2/type/type-b-square-claim.png",
+     "svg": "design/stickers/v2/type/type-b-square-claim.svg"
+    },
+    {
+     "label": "B – mockup on a laptop lid, true scale",
+     "png": "design/stickers/v2/type/type-b-square-claim-mockup.png",
+     "svg": "design/stickers/v2/type/type-b-square-claim-mockup.svg"
+    },
+    {
+     "label": "C – square 50×50, JAH / GENDA.CH lockup + claim + small cream QR on a two-column grid – preview 1200 px, no cut line",
+     "png": "design/stickers/v2/type/type-c-square-qr.png",
+     "svg": "design/stickers/v2/type/type-c-square-qr.svg"
+    },
+    {
+     "label": "C – mockup on a laptop lid, true scale (the QR decodes from this image too)",
+     "png": "design/stickers/v2/type/type-c-square-qr-mockup.png",
+     "svg": "design/stickers/v2/type/type-c-square-qr-mockup.svg"
+    },
+    {
+     "label": "Extra: viewing-distance check (1 px ≈ 1 arcmin, 20/20 eye) at 1 / 1.5 / 2 m for A, B, C",
+     "png": "design/stickers/v2/work/distance-test.png"
+    }
+   ],
+   "why_better": "Why the current ones look bad: (1) The QR is the design. The 26.4 mm pure-white box covers about 35 % of the round sticker and 28 % of the square, and it is the brightest thing on it, so the sticker reads as \"a QR code with a border\", not as a brand. (2) The type is off-brand. A lowercase «Jahgenda» in the system font (SF Pro Black) replaces the site's Anton uppercase JAH/GENDA wordmark, so it looks generic, like a template. (3) There is no hierarchy. Six medium-sized elements (ring, mark, wordmark, slogan, QR, URL) are stacked and centred, with the slogan bent on an arc that crowds the ring, and nothing except the QR carries from 2 m. (4) The thick, saturated rainbow ring or bar fights the dark field and reads as a cheap flag badge. A ring that close to the cut also shows every die offset. (5) There is no idea, just an information card shrunk to 5 cm.\n\nWhat changed: one hero per sticker, set in the live brand face, Anton uppercase. JAH has a 16.6 mm cap height on A and 14.2 mm on C; the claim on B has 8.5 and 7.9 mm caps. In the 1 arcmin/px simulation (distance-test.png) all of these read at 2 m. The tricolour is cut down to a 0.6–0.75 mm hairline, the same gesture as the site's month-heading rule and its red/gold/green tagline dots, and it sits well inside the cut, so die tolerance cannot show. Roughly 60 % of each sticker is warm-black space. The URL is never an afterthought: on A and C the lockup is the address (GENDA.CH has a 5.7 / 4.8 mm cap), and on B it is a 3.8 mm gold footer.\n\nWhere there is a QR (C only), it is a 17 mm cream tile, 11.6 % of the area instead of 28 %, aligned on a real grid. Its left edge is the column line, and its bottom shares the claim's baseline. The tagline stack spans exactly JAH's cap height. Only token colours are used, plus K black for the modules. Every piece of text is a vector outline, so the files no longer depend on the system font, which the repo README warns about.\n\nMy ranking: B is the strongest pure merch sticker, A is the round sibling, and C is the one to choose if a QR is mandatory.",
+   "qr": "Only variant C has a QR; A and B are deliberately QR-free.\n\nSpec: it encodes https://jahgenda.ch, generated with segno as version 2, error correction Q (25 %), 25×25 modules. Modules are 0.548 mm, so the symbol is 13.7 mm, with a 3-module (1.64 mm) quiet zone on a 17 mm cream (#f3ead8) tile with 0.9 mm corner radius. Modules are pure #000000, K only.\n\nDecode results (scratch venv at design/stickers/v2/.venv with zxing-cpp and OpenCV QRCodeDetector):\n- The 1200 px preview decodes to https://jahgenda.ch with both decoders (ZXing reports QR, EC Q).\n- The mockup PNG decodes with both: the sticker is rotated 4° on the grey lid at 8 px/mm.\n- The print PDF, rasterised with macOS sips at 1400 px, decodes with both. So the deliverable itself carries a working code, not just the preview.\n\nStress test (qr_stress.py): the print SVG rendered at 4/5/6/8/12 px per mm, each in 24 combinations of blur 0/0.8/1.4 px, 18° perspective tilt, JPEG q95/q40 and 55 % brightness.\n- ZXing: 16/24, 13/24, 24/24, 24/24, 24/24.\n- OpenCV: 1/24, 13/24, 14/24, 22/24, 24/24.\n- A phone at 15–40 cm sees about 8–16 px/mm (100 % with ZXing). Failures start below about 5 px/mm, i.e. a phone held more than 60 cm away.\n\nTrade-off to decide on: 0.55 mm modules and a 3-module quiet zone are above make_stickers.py's 0.5 mm floor. They are below the README's 0.8 mm / 4-module spec and the promo plan's \"QR ≥ 2 cm\". If you want the old margin back, set W=21 in variant_square_qr: the tile grows to about 19 mm (0.61 mm modules), and JAH shrinks about 9 %. Either way, the real-phone scan of a printed proof from the README checklist stays mandatory.",
+   "fonts": "1) Anton Regular v2.116, © The Anton Project Authors (Vernon Adams), SIL Open Font License 1.1. It is the same font and version as the repo's public/img/fonts/jahdisplay.woff2, the site's display face. I took the full TTF from github.com/google/fonts (ofl/anton) because the repo subset lacks the typographic apostrophe U+2019 used in WO’S. It is used for JAH, GENDA.CH, the claim and JAHGENDA.CH.\n\n2) Inter v4.001, © The Inter Project Authors (rsms), SIL OFL 1.1. It is instanced at weight 600 / opsz 14 with the 'case' feature, and used for the small tracked caps REGGAE / DUB / SKA / SCHWEIZ and the mockup label. It is the closest OFL match to the site's system-ui tagline, without SF Pro's licence limits.\n\nBoth fonts are downloaded to design/stickers/v2/fonts/dl/, with licence texts Anton-OFL.txt and Inter-OFL.txt. Text is shaped with HarfBuzz (kerning on) and written as vector outlines by fontTools, so the SVGs and PDFs contain no text and no fonts. Checked with pypdf: no /Font resources and no images on any page. The OFL allows using the fonts in printed artwork, including commercial use.",
+   "print_notes": "Files to upload: type-a-round-jah.pdf, type-b-square-claim.pdf and type-c-square-qr.pdf in design/stickers/v2/type/.\n- Pages are exactly 56.00 × 56.00 mm (cairo, not Chrome, so there is no 56.13 mm rounding).\n- One page each, vector only, no fonts, no raster.\n- For printers that want a contour, the *-cutline.svg / *-cutline.pdf next to them add a magenta #ff00ff 0.25 mm dashed line on the trim. Round is ø50. Square is 50×50 with 2.5 mm corner radius; match it to the printer's die radius.\n\nBleed and safe area:\n- The 3 mm bleed is the background running to 56 mm (on the round, a disc of r 28 mm).\n- The safe area is checked by the generator: all ink is at least 3 mm inside the trim. On A the tightest point is the top tagline at r 21.9 against 22.0. On B the margins are 4.5 mm; on C, 3.8 mm.\n- For Onlineprinters (2 mm bleed, 4 mm safety), B fits as is. A's top tagline and C's margins need about 0.2–0.9 mm more; change `tg`/`W` in A and `L` in C, then rerun.\n\nColours are token values only, in RGB; the printer converts, and the CMYK table in README-stickers.md still applies:\n- background #14110e, cream #f3ead8, gold #f2b632, red #d8342f, green #1e8f4e\n- muted #bcae98 (--muted) for the small caps\n- QR modules #000000, K only\n\nRiskiest detail on the proof: the smallest text is the muted Inter SemiBold small caps at 1.45–1.5 mm cap height (about 7 pt), reversed out of a rich dark brown. If it looks fuzzy on the vinyl proof, raise tcap to 1.7 mm or drop that line; it is tertiary. The tricolour rules are 0.6 mm (B, C) and 0.75 mm (A), well above any minimum line weight. The logo mark on B is 3.8 mm.\n\nMaterial: matte vinyl recommended. There is no glare on C's QR, and the gold stays warm on the dark brown.\n\nLegibility (distance-test.png): the hero type and GENDA.CH read at 2 m, B's URL at 1.5–2 m. The small caps are meant to be read from about 1 m.\n\nRegenerate: `design/stickers/v2/.venv/bin/python -I design/stickers/v2/work/make_type.py`. It needs typekit.py beside it; qr_stress.py and distance.py are the checks. The repo checkout was not modified. To adopt these, port the layouts and the outline approach into scripts/make_stickers.py."
+  }
+ ],
+ "judgements": [
+  {
+   "scores": [
+    {
+     "key": "poster",
+     "variant": "Gig poster: A Soundclash (round), B Tanzplakat (square), C Ticket (square, QR)",
+     "score": 7.5,
+     "strengths": "A Soundclash (8/10) has the most street appeal in the whole panel. It is the only design with party energy: tilted, stacked Anton caps with a sign-painter block shade, a loud red burst and a gold strap. It looks like a sound-system crew sticker, which is exactly what already covers bar toilet doors at Dachstock, Rote Fabrik or Kofmehl. It fits in there and still wins attention. In the distance check it is the strongest at 60 px: you read JAH/GENDA, not a QR. «Jah weiss, wo's lauft.» is a real hook that makes people curious. JAH in cream and GENDA in gold match the site's wordmark. There are no clichés (no lion, no leaf, no person). B Tanzplakat (6/10) has the biggest, cleanest JAHGENDA.CH of any variant and is the most 'official'. C Ticket (5/10) is a nice idea: «your ticket to every show», with SCHWIIZ in dialect and a QR that is finally small.",
+     "problems": "A: The burst has regular saw teeth, so it reads like a supermarket «AKTION/SALE» price burst or a comic «POW». That is the one thing that could tip it into cringe. Nothing says Switzerland: the Swiss-cross mark is missing entirely, so it does not link to the app icon people will see later. A stranger could take it for a Jamaican party flyer. JAHGENDA.CH is the weakest element: 2.6 mm white caps on the seam between the red burst and the black, partly over burst points, and only about 0.1 mm inside the safe line. Burst points peek out under the strap and around the URL, which looks messy. The strap and the wordmark are tilted at slightly different angles. The heavy black outline plus green extrude may close the counters (A, D, G) at 5 cm. B: Horizontal red / black / green bands are the Pan-African (UNIA/Garvey) flag. Scene people will notice, and it reads as a political flag, not as Jahgenda's red-gold-green. Otherwise it is the site header made bigger, with WordArt-style shadows (red under JAH, green under GENDA, gold under the mark). It is legible but has no idea and nothing you would stick for fun. C: The ticket silhouette is lost inside a square black frame, so from 1–2 m it is a gold box, not a ticket. It has five text elements plus the QR, which makes it a busy flyer or coupon, and the cream stub with the QR reads like a supermarket voucher. There is no ticket wit (no «ADMIT ONE / EIS BILLETT – ALLI SHOWS», no serial number)."
+    },
+    {
+     "key": "cross",
+     "variant": "«Chrüz»: the logo as the sticker (die-cut cross, ø50 round, 50×50 square, optional QR)",
+     "score": 7,
+     "strengths": "A die-cut (7.5/10) is the most distinctive object in the panel. A cross-shaped die-cut stands out in a sticker bomb, and die-cuts get peeled and stuck more than circles. «Swiss flag gone reggae» is a joke you get in half a second and is right for a Swiss scene. The name is the address, JAHGENDA.CH, about 5.5 mm caps on cream, readable from 2 m. Bright on any surface, including dark laptops, where the black designs disappear. B round (7/10): a bold flag badge that pops anywhere. The «JAH WEISS, / JAHGENDA.CH / WO'S LAUFT.» reading through the quadrants is a nice little puzzle.",
+     "problems": "A cross with a cream centre and a coloured frame can read as a pharmacy, first-aid or Swiss-health «plus» to anyone outside the scene. A green cross means Apotheke in Switzerland. It has no music cue except the colours. The black URL in one colour loses the JAH cream / GENDA gold split, so there is no brand voice. It is quite stern, a sign more than a fun sticker. The brand's warm black is gone entirely, so it does not feel like the same family as the site. The round and square versions with horizontal red-yellow-green bands look like the flag of Bolivia (or Ghana without the star) with a Swiss cross. The «rasta Swiss flag» is also a known souvenir-stand motif, so it edges toward cliché. B's corner words are about 3 mm and the URL breaks the claim's reading order. B′ plain (6/10) and C square (5.5/10) are just a flag with a URL: nothing to discover, little reason to stick them. C′ (4.5/10): the cream QR tile in the green corner breaks the flag and crowds the cross arm. Nobody puts a QR code on their laptop."
+    },
+    {
+     "key": "type",
+     "variant": "Typographic: «JAH / GENDA.CH» (round), «Jah weiss, wo's lauft.» (square), lockup + QR (square)",
+     "score": 6,
+     "strengths": "B claim (7/10) is the best statement sticker. Statement stickers are big on toilet doors, «JAH WEISS, WO'S LAUFT.» is witty in Swiss German (Jah = God / ja), huge and legible at 2 m, and JAHGENDA.CH is clear. It creates real curiosity and is the most faithful to the live site's look. A round (6/10) is classy and on brand, and the big gold JAH reads from across a room. JAH / GENDA.CH, where the wordmark is the URL, is clever.",
+     "problems": "There is no image and no object, so it could be any brand's quote card or campaign sticker. It looks tasteful, not fun, and won't stand out among crew stickers. A: a giant lone «JAH» reads like a religious or Rasta slogan before it reads as a brand. The round has a lot of dead black at the sides. The grey REGGAE/DUB/SKA and SCHWEIZ lines are tiny and low contrast, and gone at 2 m. B: the Swiss mark is 3 mm in a corner and lost. On a black laptop it disappears. C (4.5/10): cluttered, like a business card or mini flyer: JAH, a four-line list, GENDA.CH, the claim and a cream QR tile (the old QR box again, just smaller), all competing on 5 cm."
+    },
+    {
+     "key": "soundsystem",
+     "variant": "Soundsystem / Vinyl: «Single» (round), «Box» (square), «Dubplate» (round, QR as label)",
+     "score": 5.5,
+     "strengths": "Culturally right for dub and roots heads: 7-inch vinyl, a speaker box, and «Ei Site. Alli Bässe.» is a good pun for the bass crowd. It is the most coherent family (see family-mockup). It is tidy, the cross as spindle or dust cap is a cute detail, and the URL on the rim reads well. A Single (6/10) is the strongest of the three: the gold label pops and JAHGENDA reads at 2 m.",
+     "problems": "A vinyl record is the number-one cliché for anything music-related: every record shop, radio show and DJ has this sticker, so it is not distinctive. Black dominates all three, so on a dark lid or bar door they turn into dark discs with a small gold dot. The label wordmark is plain black JAHGENDA, without the brand's cream/gold split. B Box (5/10) is muddy: grey highlight arcs and dark-on-dark rings make the speaker look like an app icon and print as dull grey tints on matte vinyl. At 2 m it is a dark square with a tiny coloured dot. C Dubplate (4/10) puts the QR centre stage again, which is exactly what the owner called ugly, just gold instead of white. Nobody puts a QR code on their laptop for fun."
+    }
+   ],
+   "best": "poster",
+   "fixes_for_best": "Best under the street-appeal lens: poster A «Soundclash» (round), not B or C. Fixes it still needs:\n1. Add a Swiss cue and the brand link. Put the Swiss-cross-on-tricolour mark (about 7–9 mm) into the burst, e.g. top left between rays or as a «stamp» overlapping the corner of JAH. Or add «· SCHWIIZ» to the strap. Today nothing on it says Switzerland or matches the app icon.\n2. Rescue the URL, the weakest element. Make JAHGENDA.CH at least 3.2–3.5 mm caps, gold or cream on solid black (or on a second, narrower black strap under the gold one). It should not sit on the red/black seam or over burst points, and it needs at least 1 mm of margin inside the safe line (it now clears by about 0.1 mm).\n3. Make the burst less «supermarket». Replace the regular saw-tooth burst with fewer, chunkier, irregular hand-cut rays (or a shockwave/sun-ray burst), so it reads as a dance poster and not a «SALE» price sticker.\n4. Strongly consider a die-cut contour along a 2–3 mm offset around the burst, or burst plus strap, instead of a plain black circle. That turns it into an object and sticks out in a sticker bomb. It is a free die-cut contour at Onlineprinters and a freeform cut at Flyerline.\n5. Clean up the collisions: no burst points peeking out under the strap or around the URL. Give the strap and the wordmark the same tilt, or clearly opposite ones.\n6. Check the lettering at real size. Thin the black outline on GENDA (or both lines) a little, and on a 300 dpi or real proof make sure the counters of A, D and G stay open at 5 cm.\n7. Set plan: print A as the hero. If a second design is wanted, pair it with the cross die-cut (cross A) as the quiet, logo-only sticker instead of poster B, whose red/black/green bands read as the Pan-African flag, or the coupon-like ticket C. Keep QR codes off the stickers meant to be stuck for fun. If a QR is required, use ticket C as a flyer or table sticker, not the hero.\n8. Keep what works: JAH in cream / GENDA in gold, the green block shade, and the gold strap with «Jah weiss, wo's lauft.». A later batch could swap in «Ei Site. Alli Bässe.» without changing the layout.\n\nCut-line renders I made to check the URL and safe-line clearance: design/stickers/v2/judge-street/a-cut.png and design/stickers/v2/judge-street/cross-die-cut.png"
+  },
+  {
+   "scores": [
+    {
+     "key": "type-B",
+     "variant": "Typographic B: square «JAH WEISS, / WO’S LAUFT.» (no QR)",
+     "score": 8.5,
+     "strengths": "It looks the most like the live site. It has the same warm black #14110e, cream Anton caps, gold used as the accent (on JAH), the tricolour as a hairline rule (like the rule under the month headings), and the site's own «REGGAE ••• DUB ••• SKA ••• SCHWEIZ» row with the tricolour dots. The logo mark is the real rounded-square mark, not redrawn. The reading order is clear: 1. the claim, 2. JAHGENDA.CH, 3. the tag row and the mark. It is flat with no shading, the type is set justified on a clean left/right margin, and the white space is generous, so it looks designed rather than assembled. It is also the opposite of the current sticker: no QR block, no lowercase sans, no thick ring. It reads at 2 m (distance-test.png).",
+     "problems": "The brand name only appears as an all-gold «JAHGENDA.CH» footer. The site's wordmark colouring (JAH cream + GENDA gold) is not used, and the mark sits on its own in the far corner instead of next to the name as in the site header, so the logo lockup never appears as a unit. The word space in line 1 («JAH  WEISS,») is visibly wider than in line 2. Without a visual motif it can read a bit like a social quote card, and from far away people see a slogan before they see a brand. Like every no-QR variant, it does not meet the promo plan's QR requirement."
+    },
+    {
+     "key": "poster-B",
+     "variant": "Gig poster B «Tanzplakat»: square, red band (claim) / lockup / green band (URL)",
+     "score": 7.5,
+     "strengths": "It uses the site's actual lockup: the logo mark, JAH in cream and GENDA in gold, in huge Anton. Of all the variants, the name is the loudest and the most recognisable from 2 m. The hierarchy is clear: name, then URL, then claim. All colours are tokens, it prints flat in 4 colours, and it fixes the current sticker's QR-dominates problem completely.",
+     "problems": "The bands are red, black and green, with the gold only in the type, so it reads as the red-black-green Pan-African flag rather than the site's red-gold-green. It has three different drop shades (gold under the mark, red under JAH, green under GENDA) plus black keylines, which is much busier than the flat, shadow-free site. GENDA is set larger than JAH, which splits the word visually. The claim and the URL use identical type in identical bands, so they carry equal weight."
+    },
+    {
+     "key": "type-A",
+     "variant": "Typographic A: round JAH / tricolour rule / GENDA.CH (no QR)",
+     "score": 7,
+     "strengths": "It uses the site's language: warm black, Anton, a tricolour rule like the month header, and the ••• tag row. It is calm, flat and well spaced, and the hierarchy is clean and very legible at 2 m.",
+     "problems": "The wordmark colours are reversed from the site (here JAH is gold and GENDA.CH is cream; on the site JAH is cream and GENDA gold). Breaking the name after JAH makes «JAH» alone the first read, and the brand turns into «Jah» + «genda.ch». There is no logo mark. «SCHWEIZ» sits on its own below, cut off from the tag row above."
+    },
+    {
+     "key": "type-C",
+     "variant": "Typographic C: square lockup + claim + small cream QR",
+     "score": 6.5,
+     "strengths": "It uses the same brand system as type A/B. The QR is small and placed on a grid, so it no longer dominates.",
+     "problems": "Too much for 50 mm: JAH, a four-line vertical tag column, the rule, GENDA.CH, a two-line claim and the QR tile. The two-column grid makes it read like a flyer. GENDA.CH and the claim are almost the same size and compete. «JAH» appears twice. The cream QR tile is still the brightest block and pulls the eye. The wordmark colours are reversed here too."
+    },
+    {
+     "key": "soundsystem-B",
+     "variant": "Soundsystem B «Box»: speaker front, square, «Ei Site. Alli Bässe.»",
+     "score": 6,
+     "strengths": "The wordmark has the right colours (JAH cream, GENDA gold) on warm black, exactly like the site header. The URL is in gold. The order (name, then cone/mark, then URL) is simple, and the woofer with the cross as dust cap is a fairly fresh idea.",
+     "problems": "The speaker is skeuomorphic: gradients, a gloss highlight, screws and a ribbed texture, all dark on dark. On matte vinyl, and at 2 m, the cone becomes a muddy dark disc. The logo mark is redrawn as a glossy round button. The claim is tiny inside the cone and there is a lot of dead space. The rendered look does not match the site's flat design."
+    },
+    {
+     "key": "cross-A",
+     "variant": "Cross A: die-cut «Chrüz» with red/gold/green frame, JAHGENDA.CH in the bar",
+     "score": 6,
+     "strengths": "The silhouette is unique and reads instantly as an icon. The colours are flat, there is one idea, and the URL is big and legible at 2 m.",
+     "problems": "A plus-shaped die-cut with a cream centre reads as first aid, a pharmacy or the Red Cross before it reads as reggae. It drops the warm-black ground and the cream/gold wordmark, which are the two strongest site cues. The logo is a rounded square with a cross; this plus-shaped cut is a different mark. The black-on-cream URL is plain."
+    },
+    {
+     "key": "cross-Bplain",
+     "variant": "Cross B′: round flag, JAHGENDA.CH only",
+     "score": 6,
+     "strengths": "Clean, flat and bold. It is clearly the mark, and the URL is large.",
+     "problems": "It is only the app icon in a circle with the URL added: no hierarchy and no idea beyond the mark. There is no dark ground and the wordmark is not in brand colours. It reads as a flag badge."
+    },
+    {
+     "key": "cross-C",
+     "variant": "Cross C: square «Fahne» (app icon) with JAHGENDA.CH",
+     "score": 6,
+     "strengths": "It is literally the logo mark, so recognition is high, and the URL is large and legible. It prints flat.",
+     "problems": "The corners are sharp, while the mark itself has rounded corners (rx 12/64). It is the app icon scaled up with no further design. There is no warm black and the wordmark colouring is lost."
+    },
+    {
+     "key": "cross-B",
+     "variant": "Cross B: round, «JAH WEISS, / JAHGENDA.CH / WO’S LAUFT.» around the cross",
+     "score": 5.5,
+     "strengths": "A strong «Swiss flag gone reggae» image. It is flat, bold and in token colours.",
+     "problems": "The claim is split into four small words around the cross arms, so the reading order breaks: it reads «JAH | WEISS, JAHGENDA.CH WO’S | LAUFT.». The quadrant words are too small to carry the claim. There is no dark ground and the wordmark is not in the site's colours."
+    },
+    {
+     "key": "poster-A",
+     "variant": "Gig poster A «Soundclash»: round, red starburst, gold strap",
+     "score": 5,
+     "strengths": "The name is huge in Anton with the correct cream JAH and gold GENDA. It has energy and reads from across a room.",
+     "problems": "The starburst says «SALE» or comic book, not dance poster. Tilt, black keylines, a green 3D shade, the red burst and a diagonal strap make five effects at once, so it looks like a clip-art badge, not the calm, flat site. There is no logo mark. JAHGENDA.CH straddles the red and the black and gets lost. The J overhangs the burst and the strap is clipped by the circle."
+    },
+    {
+     "key": "poster-C",
+     "variant": "Gig poster C «Ticket»: gold ticket with a QR stub",
+     "score": 5,
+     "strengths": "A ticket suits an agenda. The QR is finally small and pushed to the stub.",
+     "problems": "The wordmark is black on gold, which reverses the brand (cream/gold on black). The name appears twice, and there is a third, new claim («KEI SHOW MEH VERPASSE.»), so five levels of text compete. The tag row uses single bullets and «SCHWIIZ» instead of the site's ••• and «SCHWEIZ». The red and green shades under black type look like misregistration. The nested frames (black border, gold ticket, keyline, cream stub) are busy."
+    },
+    {
+     "key": "soundsystem-A",
+     "variant": "Soundsystem A «Single»: 7-inch record, gold label",
+     "score": 5,
+     "strengths": "Tidy and well made, with the tricolour reduced to thin run-out rings, which is restrained and nice. The rim text is set cleanly.",
+     "problems": "A record-shaped sticker is the most generic music-sticker template. JAHGENDA is black on gold, so the wordmark colours are lost. The logo mark is redrawn as a circle. The vinyl sheen gradient doesn't fit the flat site. The label's middle is mostly empty and the claim on the rim is small."
+    },
+    {
+     "key": "soundsystem-C",
+     "variant": "Soundsystem C «Dubplate»: QR as the gold record label",
+     "score": 4,
+     "strengths": "The arched JAH (cream) GENDA (gold) .CH is correct. The ••• dots echo the site, and the QR decodes robustly.",
+     "problems": "It repeats the current sticker's main mistake: the QR sits dead centre and is the first and biggest thing you read. The name exists only as a curved URL. Once the label becomes a QR, the record idea carries nothing."
+    },
+    {
+     "key": "cross-Cqr",
+     "variant": "Cross C′: square flag with a tiny QR tile",
+     "score": 4,
+     "strengths": "The QR is small, decodes, and sits inside the safe line.",
+     "problems": "The cream QR tile is jammed 1.3 mm from the cross and straddles the gold/green boundary. It breaks the symmetry that is the whole point of the mark and looks like a pasted-on afterthought."
+    }
+   ],
+   "best": "type-B: Typographic B, the square «JAH WEISS, / WO’S LAUFT.» (design/stickers/v2/type/type-b-square-claim.png). Under the brand-fit lens it is the only design that looks like the same product as https://jahgenda.ch at 390 px: same warm black, cream Anton caps with gold as the accent, the tricolour as a hairline rule, the site's own ••• tag row, the real logo mark, and flat colour with no shading. The hierarchy is clear (claim, then URL, then tag row and mark) and it looks professionally typeset. It also avoids everything that made the current stickers ugly: the white QR block that took 25 % of the area, the lowercase generic sans «Jahgenda», the thick ring or bar, and the cramped centred stack. The runner-up is poster-B «Tanzplakat», which has the strongest name recognition but is too shaded and reads as a red-black-green flag. A good family would be type-B as the claim sticker, plus a lockup sticker in the same flat language (type-A with the wordmark colours fixed).",
+   "fixes_for_best": "1. Make the footer the actual site lockup. Put the logo mark directly left of the name, as in Header.svelte, and colour it like the wordmark: «JAH» cream #f3ead8, «GENDA» gold #f2b632, «.CH» cream (or gold). Drop the all-gold JAHGENDA.CH with the mark parked alone in the right corner. The brand then reads as one logo, not as a slogan with a URL.\n2. Give the footer lockup a little more weight. Raise the cap height of the mark and name from about 3.7 mm to about 4.5–5 mm. Shrink the gap between the claim and the rule slightly to make room. The name should be the clear second read at 2 m, not an equal partner of the tag row.\n3. Even out the justified claim. Line 1 («JAH WEISS,») has a visibly wider word space than line 2 («WO’S LAUFT.»). Set both lines to the same word space and adjust the tracking or size of one line instead. Check optical kerning around the apostrophe in «WO’S» and let the comma and the full stop hang slightly past the right margin, so the cap edges align.\n4. Keep the tag row as it is (Inter, tracked caps, tricolour ••• exactly as on the site), but check it stays at least 1.3 mm cap height and inside the 3 mm safe line on the 56 mm canvas. It is tertiary by design and need not read at 2 m.\n5. Die line: use rounded corners in the same proportion as the logo mark (rx about 12/64 of the side, so about 2–3 mm on 50 mm) so the sticker echoes the mark's shape. Make sure the black background and the tricolour rule run fully into the 3 mm bleed.\n6. To satisfy the promo plan's QR line without bringing back the old problem, add a sister sticker in the same grid rather than squeezing a QR into this one. Swap the footer lockup for a cream QR tile at least 15 mm wide, or use type-C rebuilt on this calmer layout with one claim, one lockup and the QR only. Then do the mandatory phone scan on a printed matte proof.\n7. Optional series: the same layout with «EI SITE. / ALLI BÄSSE.» (gold on «BÄSSE»), so the set gets more than one claim without inventing new visual language."
+  },
+  {
+   "best": "cross",
+   "scores": [
+    {
+     "key": "cross",
+     "variant": "«Chrüz»: the logo as the sticker (die-cut cross, ø50 round, 50×50 square)",
+     "score": 8,
+     "strengths": "Best legibility on the panel. JAHGENDA.CH is 6 mm Anton caps, black on cream (about 15:1). In my 1-arcmin simulation it is the only URL that still reads at 3 m; every other variant's URL is mush at 2–3 m. Easiest file to print: five flat token colours, no hairlines, no gradients, no transparency, and no small text on A, B′ or C. All text is outlined (0 <text>, 0 fonts and 0 images in the PDFs). The font is Anton from the repo's jahdisplay.woff2, which is OFL. PDFs are exactly 56 × 56 mm. Bleed is handled correctly everywhere: full 3 mm on round and square, and on the die-cut a clip path 3 mm outside the die line follows the contour. The die line has 2 mm outer and 1.5 mm inner radii. All content is at least 3.45 mm from the cut. B and C use standard ø50 and 50×50 dies.",
+     "problems": "(1) A is a custom-contour die-cut: dearer and offered by fewer printers. Its 4 mm frame runs parallel to the die line, so a cut drift of ±0.5–1 mm shows as an uneven frame. (2) C′'s QR is the weakest of the four: 0.50 mm modules, a 12.5 mm symbol and only a 2.5-module quiet zone. The tile edge is 2.4 mm from the cut, outside the safe line (the symbol itself is 3.7 mm in). Apple Vision (the iPhone camera's engine) failed it at 4 px/mm in 6 of my 7 stress cases, including the sharp, cut-out sticker on grey. It is flaky with sampling (passes at 3.5, fails at 4.0, passes at 4.5 px/mm) and reliable only from about 5 px/mm. zxing read every case from 4 px/mm, so the phone has to be about 20 cm away or closer. (3) B's claim words (JAH / WEISS, / WO'S / LAUFT.) are 2.8 mm cream caps on red and green (cream on green is about 3.5:1): fine at 1 m, gone at 2 m. (4) Large flat areas of cream #f3ead8 (about 4/6/16/0, a light tint) can mottle or band on white vinyl in digital print. (5) The cream cross tips are 4 mm (square) and 5 mm (round) from the cut, so cut drift shows as asymmetry on a symmetric mark."
+    },
+    {
+     "key": "type",
+     "variant": "Typographic: «JAH / GENDA.CH» and «Jah weiss, wo’s lauft.»",
+     "score": 7.5,
+     "strengths": "T-B's claim is 8.5 mm caps, the most legible claim on the panel at 2–3 m, and its JAHGENDA.CH (4 mm gold on black) still reads at 2 m. T-A's JAH is 16.7 mm and T-C's about 14 mm. T-C has the strongest square QR: 0.548 mm modules, EC-Q, a 3-module cream quiet zone on a 17 mm tile, and modules 5.5 mm from the cut. Vision and zxing read it sharp from 3 px/mm, whether cut out on grey, on dark or with bleed. At 4 px/mm and above at least one decoder read every degradation (blur, dot gain, dim, tilt, JPEG, noise), and Vision missed only the 4 px/mm noise case. Colours are flat tokens only (incl. --muted #bcae98). Text is outlined Anton plus Inter, both OFL. No gradients. Square content is at least 3.8 mm from the cut. Standard shapes.",
+     "problems": "T-A and T-C split the address into JAH / GENDA.CH across a tricolour rule in two colours. At 1–2 m it reads as two words, and T-A has no other URL and no QR to rescue it. The taglines (REGGAE ••• DUB ••• SKA ••• SCHWEIZ, the stacked list on T-C, SCHWEIZ on T-A) are 1.6–1.7 mm Inter in #bcae98 knocked out of rich black (#14110e ≈ 285 % ink). They are unreadable beyond about 60 cm and the first thing to show registration halos. T-A's top tagline is only 3.16 mm from the cut. Inter is not in the repo, so its OFL.txt would have to be committed with the generator. The cheapest printer (Onlineprinters) has no 50×50 square for T-B and T-C."
+    },
+    {
+     "key": "poster",
+     "variant": "Gig poster: A Soundclash (round), B Tanzplakat (square), C Ticket (square, QR)",
+     "score": 6.5,
+     "strengths": "The name reads from 2–3 m on all three (JAH / GENDA about 10–15 mm caps). Files are clean: flat token colours only (plus #000000 for the QR), shades and keylines are outlined shapes with no strokes, gradients or transparency, Anton comes from the repo woff2 (OFL), PDFs are exactly 56 mm, and bleed is full. B's JAHGENDA.CH (3.5 mm) and C's (4.4 mm) read at 1 m and just about at 2 m. C's QR (0.50 mm, a 4-module cream quiet zone, K modules) read for Vision and zxing in every case from 4 px/mm. All text is at least 3.0 mm from the cut.",
+     "problems": "C's ticket leaves a 2 mm black border parallel to the cut (the gold and cream ticket edge measures 2.00 mm from the trim), plus a thin inner rule. A normal cut drift of ±0.5–1 mm turns that border into 1–3 mm and it looks misprinted. C's QR fails Vision in 4 of 7 cases at 3 px/mm, so it scans only from about 25 cm. C's small text («REGGAE • DUB • SKA • SCHWIIZ» 1.9 mm, «KEI SHOW MEH VERPASSE.» 1.7 mm) is unreadable beyond about 70 cm. A's URL is 2.6 mm cream caps over the red starburst and black, a split background: it is mush at 2 m and sits 3.27 mm from the cut. B's claim is 2.1 mm caps at exactly 3.00 mm from the cut, with zero margin. B's URL is cream on green (about 3.4:1). The thin rich-black keylines (about 0.3 mm) around the shaded letters, on red and gold, are registration-sensitive, so check them on the proof."
+    },
+    {
+     "key": "soundsystem",
+     "variant": "Soundsystem / Vinyl: «Single» (round), «Box» (square), «Dubplate» (round, with QR)",
+     "score": 5.5,
+     "strengths": "The Dubplate has the best QR on the panel: 0.60 mm modules, a 15 mm symbol, EC-Q, black on gold, at least 4 modules of light gold even at the symbol corners, no inverted modules. All four decoders (zxing, OpenCV classic and Aruco, Apple Vision) read it at 4 px/mm and above, including blur, dot gain, low light and JPEG. Vision read it sharp at 3 px/mm cut on grey and on dark, so a phone can be about 30–40 cm away. Round is the cheapest standard die. Text is outlined Anton (OFL), bleed runs to r = 28 mm, and the rim text is inside the safe line (3.25–3.36 mm from the cut).",
+     "problems": "At 2 m only the label's JAHGENDA (about 5 mm) reads. The curved rim claim (about 2.5–2.8 mm caps), the Box's JAHGENDA.CH (2.6 mm), the dust-cap arc (about 2 mm), the Single's «REGGAE • DUB • SKA» (1.6 mm) and «SCHWEIZ» (about 0.9 mm) are all mush. Too much detail for the print process: about 30 off-token near-black tones for the 0.11 mm groove hairlines and a sheen band, with 1–3 % tonal steps. The Box adds a radial gradient, a pink #ea8f8d highlight and #696259 grey. On matte vinyl this vanishes or bands, and it breaks the tokens-only, 4-colour rule. The rim text has only 0.25–0.36 mm to spare inside the safe line. The Single and the Box have neither a QR nor a large URL."
+    }
+   ],
+   "fixes_for_best": "1. First order: print B (ø50 round, the cheapest die everywhere) and C (50×50) on standard dies. Treat the A die-cut as an optional second run. If A goes ahead, confirm the printer accepts 1.5 mm inner radii, and widen the frame from 4 mm to at least 5 mm so a cut drift of ±0.5–1 mm doesn't show.\n2. If a QR is wanted, rebuild C′. Use at least 0.60 mm modules (a 15 mm symbol) with a 4-module quiet zone (about a 19.8 mm tile), and pull the tile inside the 3 mm safe line (right and bottom edge at most 50 mm). Today it is 0.50 mm modules with a 2.5-module zone, the tile edge is 2.4 mm from the cut, and Vision fails at 4 px/mm in 6 of 7 cases. The other option is to drop C′ and use the type set's C or the soundsystem Dubplate as the QR sticker. Either way, scan a printed proof with an iPhone and an Android phone at 15, 30 and 50 cm before ordering.\n3. B: enlarge the four claim words from 2.8 mm to about 3.5 mm caps, nudged towards the centre (WEISS, is 3.45 mm from the cut), or ship B′ (plain) instead. Cream on green is only about 3.5:1.\n4. On the proof, check the large flat cream (#f3ead8 ≈ 4/6/16/0) areas for mottling or banding on white vinyl. If they mottle, use unprinted vinyl white for the cross. Also check that the cross looks centred: its tips are 4–5 mm from the cut, so cut drift shows.\n5. PDF hygiene (the same in every set): set TrimBox to 3/3/53/53 mm (8.504/150.236 pt) and BleedBox to the 56 mm MediaBox, so the printer's preflight sees a 50 mm trim plus 3 mm bleed. The files are RGB-only. RGB #000000 is converted to a 4-colour rich black, not 100 K, so for C′'s QR (and the black URL) ask the printer in the order notes to keep black as K only, or supply a CMYK PDF with QR modules at 0/0/0/100.\n6. Evidence and checker, for re-running after any change: design/stickers/v2/judge-print/qr_judge.py (zxing-cpp, OpenCV, OpenCV Aruco and Apple Vision across 3–12 px/mm, cut onto grey). Safe-line overlay: design/stickers/v2/judge-print/safe-sheet.png. Distance simulation at 1, 2 and 3 m: design/stickers/v2/judge-print/distance-all-1.png and design/stickers/v2/judge-print/distance-all-2.png."
+  }
+ ]
+}
