@@ -76,7 +76,8 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   Environment "Default" `env_01DjniiwyKBnsHAzi1ECBn9P`, which must have **Network access = Full**. No connectors
   (cleared on purpose: the runs read untrusted web pages). The amaise-account routines (`trig_01T3UeEu…`,
   `trig_016XrT…`, env "kusi") stopped after the run of 2026-11-26 (#72); they are not visible from the personal
-  account — pause or delete them there so they never double-run. Fallback: `make cron-install` (launchd 08:40 on the
+  account — pause or delete them there so they never double-run. The routines stay on the personal account (owner
+  decision 2026-12-02, #103; no move to amaise). Fallback: `make cron-install` (launchd 08:40 on the
   Mac, `scripts/scrape_if_stale.sh` scrapes only when no scrape-shows run landed in the last 12 h).
 - **Monitoring:** `.github/workflows/watchdog.yml` + `scripts/check_freshness.py` (daily 08:17, 14:17 and 20:17 Zurich; max age 30 h since #58 — GitHub dropped both cron fires on 2026-10-13; when no run shows up,
   `gh workflow run watchdog.yml` fires it by hand, `make watchdog` runs the check locally): stale
