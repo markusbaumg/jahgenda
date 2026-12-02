@@ -584,7 +584,11 @@ test("the tab bar: Liste · Karte · Kalender · Mein Plan, named, on screen on 
       await tab(page, name).click();
       await expect(tab(page, name)).toHaveAttribute("aria-current", "page");
       await expect(page.locator('#tabbar [aria-current="page"]')).toHaveCount(1);
-      expect(await barOnScreen(page), `${name} at ${width}`).toBe(true);
+      // Polled: a filter change runs in a view transition (filters.svelte.js applyFilter), and while its
+      // cross-fade runs the old page's picture lies over everything, the bar too, so a hit test misses it.
+      // The first load's own filter pass can still be fading when the tabs are tapped (CI, Desktop Chrome,
+      // E2E_TODAY edge days, with the boot shell's early data fetch). A bar that is really covered never passes.
+      await expect.poll(() => barOnScreen(page), { message: `${name} at ${width}` }).toBe(true);
       // Every tab is a full target: 44 px or more each way.
       const box = await tab(page, name).boundingBox();
       expect(box.height).toBeGreaterThanOrEqual(44);

@@ -12,7 +12,7 @@ RUFF := $(shell command -v ruff >/dev/null 2>&1 && echo ruff || (command -v uvx 
 PRETTIER := node_modules/.bin/prettier
 VITE     := node_modules/.bin/vite
 
-.PHONY: help serve dev deps build validate validate-strict test lint fmt fmt-data check scrape harvest deploy status clean cron-install cron-uninstall icons stickers watchdog venues-check ci smoke e2e smoke-live ics
+.PHONY: help serve dev deps build validate validate-strict test lint fmt fmt-data check first-paint scrape harvest deploy status clean cron-install cron-uninstall icons stickers watchdog venues-check ci smoke e2e smoke-live ics
 
 help: ## This help
 	@grep -E '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[33m%-12s\033[0m %s\n", $$1, $$2}'
@@ -58,8 +58,11 @@ fmt: deps ## Format code (prettier for HTML/CSS/JS/Svelte, ruff for Python) and 
 fmt-data: ## Bring data/*.json into canonical form (sorting, indentation)
 	python3 scripts/format_data.py
 
-check: lint validate test build smoke ## Run everything (before every commit): lint, validate, tests, build, smoke
+check: lint validate test build first-paint smoke ## Run everything (before every commit): lint, validate, tests, build, first-paint budget, smoke
 	python3 scripts/format_data.py --check
+
+first-paint: ## First-paint budget of the build (#99): nothing render-blocking in dist/index.html, the boot shell, ≤ 24 KB gzipped
+	python3 scripts/check_first_paint.py
 
 smoke: ## Load the built pages (dist/) in headless Chrome and fail on uncaught JS errors
 	scripts/smoke.sh

@@ -129,6 +129,49 @@ function jahgendaManifests() {
   };
 }
 
+// The first paint (#99): on a slow first visit the page stayed dark for 2–3 s – a linked stylesheet holds
+// every paint back until it is in, and the header came with the bundle. index.html now carries a boot
+// shell (#boot: the header, the filter line's room, the skeleton) and the build puts what it needs inline,
+// so it paints as soon as index.html itself is in: the page's stylesheet (the same rules and cascade, one
+// <style> per linked file in their order) and public/store.js (the shell reads the chosen language from
+// jahStore). The Mischpult keeps its links. The inlined stylesheets leave the precache: nothing links
+// them any more (the Mischpult is never precached). In dev the shell gets the plain stylesheet, which
+// src/main.js drops once the app is in, so Vite's own styles and HMR stay exact.
+// scripts/check_first_paint.py checks the built page (make check): nothing render-blocking, the size.
+const INLINED = new Set();
+function jahgendaBoot() {
+  return {
+    name: "jahgenda-boot",
+    transformIndexHtml: {
+      order: "post",
+      handler(html, ctx) {
+        if (path.basename(ctx.filename) !== "index.html") return html;
+        if (!ctx.bundle) {
+          const css = plainStylesheet({ relativeUrls: false });
+          return html.replace("</head>", `<style id="boot-dev-css">${css}</style></head>`);
+        }
+        html = html.replace(
+          /<link rel="stylesheet"[^>]*? href="\.\/(assets\/[^"]+\.css)"[^>]*>/g,
+          (tag, file) => {
+            const asset = ctx.bundle[file];
+            if (!asset || asset.type !== "asset")
+              throw new Error(`jahgenda-boot: ${file} is not in the bundle`);
+            // Inline, a url() is read from the page, not from assets/: ../img/… becomes img/….
+            const css = String(asset.source).replace(/url\((["']?)\.\.\//g, "url($1");
+            if (/url\((["']?)\.\//.test(css))
+              throw new Error(`jahgenda-boot: ${file} has a url() next to it`);
+            INLINED.add(file);
+            return `<style>${css}</style>`;
+          },
+        );
+        const store = fs.readFileSync(path.resolve("public/store.js"), "utf8");
+        if (!html.includes('<script src="store.js"></script>')) throw new Error("jahgenda-boot: no store.js");
+        return html.replace('<script src="store.js"></script>', () => `<script>${store}</script>`);
+      },
+    },
+  };
+}
+
 // The privacy page (datenschutz.html): its text is src/privacy/texts.js, rendered into the page's two
 // placeholders here – in the build and on the dev server alike (a change of the text needs a restart of
 // `make dev`) –, so the page is plain HTML: readable without JS, precached below, offline too.
@@ -184,10 +227,10 @@ const pwa = VitePWA({
   // (network-first, its own cache), no canton flags (precached by the worker from data/shows.json).
   includeManifestIcons: false,
   injectManifest: {
+    // (public/store.js is inline in index.html, jahgendaBoot above: not in the list.)
     globPatterns: [
       "index.html",
       "datenschutz.html", // the privacy page: linked from the Info sheet, readable offline (its CSS: assets/)
-      "*.js",
       "assets/**/*.{js,css}",
       "img/about.jpg",
       "img/logo/jahgenda.svg",
@@ -196,13 +239,17 @@ const pwa = VitePWA({
     ],
     // The Mischpult is never precached: the worker's list is public and would advertise it (CLAUDE.md).
     globIgnores: ["sw.js", "data/**", "design/**", "mischpult.html", "assets/mischpult-*"],
+    // The stylesheets that are inline in index.html (jahgendaBoot): no visitor loads them as files.
+    manifestTransforms: [
+      (entries) => ({ manifest: entries.filter((e) => !INLINED.has(e.url)), warnings: [] }),
+    ],
   },
 });
 
 export default defineConfig({
   base: "./",
   publicDir: "public",
-  plugins: [svelte(), jahgendaStatic(), jahgendaPrivacy(), pwa, jahgendaManifests()],
+  plugins: [svelte(), jahgendaStatic(), jahgendaBoot(), jahgendaPrivacy(), pwa, jahgendaManifests()],
   build: {
     outDir: "dist",
     emptyOutDir: true,

@@ -21,7 +21,10 @@
   import { info } from "../stores/info.svelte.js";
 
   const DEFAULT = "Jah weiss, wo's lauft.";
-  const pick = Math.random();
+  // The boot shell in index.html (#99) showed a slogan before the bundle was in: the same pick, so the
+  // header the app draws over it says the same line.
+  const boot = typeof window !== "undefined" ? window.jahBoot : null;
+  const pick = boot && typeof boot.pick === "number" ? boot.pick : Math.random();
   const lines = (id) => {
     try {
       return JSON.parse(document.getElementById(id).textContent);
