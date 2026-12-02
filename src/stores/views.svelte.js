@@ -25,7 +25,6 @@ import { agenda } from "./agenda.svelte.js";
 import { ui, VIEWS } from "./filters.svelte.js";
 import { showSheet } from "./showsheet.svelte.js";
 import { nav } from "./history.js";
-import { quietScroll } from "../lib/scroll.js";
 import { ID, CLASS, byId, rowOf } from "../lib/dom.js";
 
 export { VIEWS };
@@ -65,7 +64,6 @@ function createViews() {
   function setTab(next) {
     if (!VIEWS.includes(next)) return;
     if (next === ui.view) {
-      quietScroll(1000);
       window.scrollTo({ top: 0, behavior: reducedMotion() ? "auto" : "smooth" });
       return;
     }

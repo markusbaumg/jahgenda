@@ -5,9 +5,10 @@
 - artists.json: artists sorted by name (case-insensitive); field order fixed
 - runs.json:    newest run first, at most 60 runs
 - venues.json:  venues sorted by name; field order fixed
-- venues.web.json: DERIVED from venues.json – the venues trimmed to what the page reads (city, lat, lon,
-  url), one line. venues.json carries the scraper's notes (60 % of its 100 KB) and the page fetched all
-  of it on every visit; --check fails when the derived file is stale, so it never drifts.
+- venues.web.json: DERIVED from venues.json – the venues trimmed to city, lat, lon and url, one line (the
+  page reads only url since the redesign). venues.json carries the scraper's notes (60 % of its 100 KB)
+  and the page fetched all of it on every visit; --check fails when the derived file is stale, so it
+  never drifts.
 
 Usage: python3 scripts/format_data.py [--check]
   --check   exit 1 if any file would change (for CI), without writing
@@ -110,8 +111,8 @@ WEB_VENUE_FIELDS = ("city", "lat", "lon", "url")
 
 
 def web_venues(data):
-    """data/venues.web.json from data/venues.json: the fields the page reads (src/stores/agenda.svelte.js),
-    nothing else (a venue whose value is not a dict is dropped; fields that are absent stay absent)."""
+    """data/venues.web.json from data/venues.json: city, lat, lon and url (src/stores/agenda.svelte.js reads
+    url), nothing else (a venue whose value is not a dict is dropped; fields that are absent stay absent)."""
     venues = data.get("venues", {})
     out = {}
     if isinstance(venues, dict):

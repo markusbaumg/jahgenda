@@ -28,7 +28,6 @@
   import { agenda } from "../../stores/agenda.svelte.js";
   import { ui } from "../../stores/filters.svelte.js";
   import { CLASS, ID } from "../../lib/dom.js";
-  import { quietScroll } from "../../lib/scroll.js";
   import { t } from "../../i18n/i18n.svelte.js";
 
   // The set search keeps its term only with this much room (filters.css .fl-pair min-width): «rocks…».
@@ -206,7 +205,6 @@
   // «Jahgenda – nach oben»: back to the top (smooth, unless reduced motion), the focus to the header's logo
   // link – the logo goes back there, and the button goes once the header is in view.
   function toTop() {
-    quietScroll(1000);
     document.querySelector(`#${ID.top} .${CLASS.homeLink}`)?.focus({ preventScroll: true });
     const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" });

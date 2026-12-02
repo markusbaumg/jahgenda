@@ -13,22 +13,37 @@ apex A/AAAA records → GitHub Pages, `www` CNAME → `markusbaumg.github.io`, v
 (github.com/settings/pages). The domain is set in the repo's Pages settings – no `CNAME` file, since `pages.yml`
 deploys through Actions. The old https://markusbaumg.github.io/jahgenda/ redirects to it. Page and feed links
 are relative or built from `location`, so the build does not care which host serves it.
+Two things do not move with the redirect, because a browser keeps them per address: a plan (or the old stars)
+made on markusbaumg.github.io/jahgenda stays there and does not show on jahgenda.ch, and a phone that added the
+app to its home screen from the old address may stay on an old build, October's or later (its service
+worker cannot fetch an update through the redirect). The cure is to open https://jahgenda.ch in Safari (or Chrome), add the icon
+again and delete the old one.
 Mail: MX and SPF at Hostpoint point to ImprovMX (free plan), a catch-all with an `info` alias that forwards
-info@jahgenda.ch (the footer's address); a test mail from outside arrived on 2026-11-30, Hostpoint auto-renew is on.
+info@jahgenda.ch (the contact address in the Info sheet); a test mail from outside arrived on 2026-11-30, Hostpoint auto-renew is on.
 
 ## What it is
 
 Reggae shows in Switzerland are scattered over dozens of club websites, ticket shops and Facebook events.
-Jahgenda collects them in a single fast list (UI in German, docs in English):
+Jahgenda collects them in one calm phone app (UI in German, French and English; docs in English). It is built
+phone-first – most people use it installed on the home screen – and the desktop shows the same app in a
+centred column:
 
-- grouped by month, past shows disappear automatically (can be shown on request)
-- festivals as one multi-day entry (a card in the list, the line-up by day in its sheet, «läuft» while it runs)
-- filters by canton and genre, full-text search
-- a show is one card (title, time · venue, town with the canton's coat of arms, the acts); a tap
-  opens its sheet with every action: Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim
-  Veranstalter» and «Teilen» (the phone's share sheet, else the link is copied); a sold-out show's sheet
+- four tabs at the bottom: **Liste · Karte · Kalender · Mein Plan** (see [Views](#views)); About, the calendar
+  feeds, the contact address and the language switch sit in the Info sheet («ⓘ Info» in the header)
+- the list: month by month, a bold heading per day (HEUTE / MORGEN, «Dieses Wochenende»), every show a raised
+  card (title, time · venue, town with the canton's coat of arms – decoration, not a control –, the acts);
+  past shows drop out by themselves
+- festivals as one multi-day entry (a card in the list, the line-up by day in its sheet, «Läuft» while it runs)
+- one filter line **Suche · Wann · Wo · Was** (see [Filters](#filters)): Wann (Heute, Dieses Wochenende,
+  Nächste 30 Tage, a month, a day in the Kalender), Wo (7 regions), Was (the event type – Konzert, Soundsystem
+  & DJ, Party, Festival – and the style Reggae, Dub, Ska), a search over everything; a first visit shows
+  **Konzert + Festival**, and the Wo and Was a visitor picks are remembered on that device
+- a tap on a show opens its sheet with every action: Tickets, «＋ In meinen Plan», «In meinen Kalender»,
+  «Infos beim Veranstalter», «Teilen» (the phone's share sheet, else the link is copied) and «Auf der Karte
+  zeigen» (Back, or the «‹ Zurück zur Show» pill, brings the sheet back); a sold-out show's sheet
   leads with a red «Ausverkauft» plate instead of the green Tickets, the shop stays as a muted row
 - «Mein Plan»: the shows you plan, as countdown cards in their own tab – stored only in this browser / app
+  (see [Mein Plan](#mein-plan-personal-list))
 - «In meinen Kalender» per show: on an iPhone, iPad or Mac the .ics – on an iPhone or iPad, online, the
   show's own file `ics/<id>.ics` (a blob download is unreliable in the installed app), offline and on a Mac the
   page builds the file itself –, everywhere else Google Calendar. The data has no end time, so an entry ends by a rule (#97): an
@@ -36,11 +51,15 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
   without a type) – ends at 04:00 the next morning;
   a start after midnight (00:00–03:59) and every other show last 3 h; a show without a time is all-day. The
   page, the feeds and the per-show files share it (`src/lib/calendar.js`, `scripts/make_ics.py`)
-- installable as an app on the phone (PWA: offline, own icon; a new version applies by itself – at once on a page
-  nobody has touched yet, else when the app goes to the background; a page in use gets the update toast meanwhile,
-  and «Neu laden» in Info looks for one by hand – the installed app has no reload button; on a phone the install sheet with
-  the exact steps for that browser comes once on the first visit – after the first plan or the first show
-  sheet closed – and the «App» pill in the header opens it any time)
+- installable as an app on the phone (PWA: offline, own icon; see [Install on iPhone](#install-on-iphone)): on
+  a phone the install sheet with the exact steps for that browser comes on the first visit – after the first
+  plan or the first show sheet closed – and the «App» pill in the header opens it any time
+- always the newest version without a reload button (#126, #130): a new version applies by itself on a page
+  that a service worker already served – at once while nobody has touched the page since it loaded, else as soon
+  as the app goes to the background (a page in use gets the «Neue Version» toast meanwhile); a version that
+  arrives during a first visit waits for the next start, and at most one automatic reload per 30 s.
+  «Neu laden» in the Info sheet looks for a new version by hand and otherwise just reloads (fresh data, same
+  app); the shows themselves are fetched again when the app comes back after an hour
 - subscribable calendar feeds: `webcal://jahgenda.ch/jahgenda.ics` (all shows) and
   `jahgenda-<canton>.ics` per canton — built by CI from `data/shows.json` on every deploy (`make ics`), together
   with one file per show, `ics/<id>.ics` (the same entry the page builds itself, with the show's `#<short>` link;
@@ -80,7 +99,7 @@ src/components/filters/                The filter line «Suche · Wann · Wo · 
 src/stores/reveal.svelte.js            Deep links #<short>: open the show sheet (the token leaves the address), the stale-link note.
 src/components/list/                   The stale-link note (LinkNote) and the list styles.
 src/stores/plan.svelte.js              Mein Plan: the plan (jahStore «marks», any value counts), plan / unplan / undo, pruning after a good load («marks.missing»), the first-plan toast.
-src/components/plan/                   The Mein-Plan tab (PlanTab.svelte: countdown cards, «Entfernen», the empty state) and its styles.
+src/components/plan/                   The Mein-Plan tab (PlanTab.svelte, section .plan-tab: countdown cards, «Entfernen», the empty state) and its styles.
 src/components/mine/                   The undo toast after «Entfernen» (UndoToast.svelte).
 src/stores/showsheet.svelte.js         The show sheet's state: which show is open; closing it is an install trigger.
 src/components/sheet/ShowSheet.svelte  The show sheet: date line, title, venue, acts / line-up, Tickets (sold out: the «Ausverkauft» plate, the shop a muted row), «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», «Teilen», footnote.
@@ -104,7 +123,6 @@ src/lib/festival.js                    … festival rules: day count, calendar d
 src/lib/show.js                        … a show's own facts: isSoldOut (#98), the type tag (soundsystem, party, festival), the acts preview («mit A, B +2»).
 src/lib/plan.js                        … Mein Plan's pure rules: what counts as planned, the upcoming ones, the countdown, pruning (30 days past / missing).
 src/lib/actions.js                     … the show link and «In meinen Kalender» (Apple: .ics – on an iPhone ics/<id>.ics –, else Google Calendar).
-src/lib/scroll.js                      … scrolls the page makes itself (deep links, a tab tapped again, a calendar day).
 src/lib/install.js                     … the install platform (iPhone / iPad Safari, iOS 26, in-app, Android, desktop) and the stored timing rules.
 src/lib/dom.js                         … the ids / classes the stores reach into (focus, scroll, the row a sheet returns to); a contract test checks components render them.
 src/lib/share.js                       … copy to the clipboard (1 s timeout) and the one «Teilen» (navigator.share, else copy text + link); a test guards that nothing else shares.
@@ -141,7 +159,7 @@ public/img/fonts/jahdisplay.woff2      Display face (Anton subset, OFL): wordmar
 dist/                                  The build (gitignored): what `make build` writes and GitHub Pages serves.
 data/shows.json                        The shows. Written by the scraper.
 data/venues.json                       Venue database: coordinates, canton, programme URL, scrape flag, scraper notes.
-data/venues.web.json                   Derived by format_data.py: the venues trimmed to what the page reads (city, lat, lon, url).
+data/venues.web.json                   Derived by format_data.py: the venues trimmed to city, lat, lon, url. The page reads only url (agenda.venueSites), which no component has shown since S8 (#88).
 data/genres.json                       Allowed genre slugs with labels and style family (Reggae · Dub · Ska), in filter display order. Single source of truth.
 data/types.json                        Allowed event types of the optional show field `type` (concert, soundsystem, party, festival), same shape.
 data/artists.json                      Genre cache per act (Wikipedia / band website).
@@ -252,7 +270,9 @@ link is stripped from the address bar without a word (sharing is cut, 2026-11-30
 
 The list itself is time-aware: inside a month the shows are grouped by day (one heading per day), today and
 tomorrow carry a red HEUTE / MORGEN pill (only while the data is fresher than 48 h), the Fr–So of the coming
-weekend have a red weekday and «Dieses Wochenende» on their heading, and past rows are muted with the word «vorbei».
+weekend have a red weekday and «Dieses Wochenende» on their heading. Past shows never show in the list, the
+Kalender or the map (a running festival is not past); a show link to one that is over opens its sheet with
+«vorbei» in the date line.
 
 **The look of the list** (owner, 2026-12-01, right after the redesign release: «the days need more space in
 the vertical direction», «It looks too packed in the vertical direction», «It's too flat somehow: the shows and
@@ -267,12 +287,13 @@ last word, so it never drops onto a line of its own. The festival card, the Kale
 (one step lighter), the loading skeleton and the Mein Plan cards share the card. Chosen from three judged
 variants (cards; one plate per day; a date rail) in `src/components/list/list.css`.
 
-**Festivals** (`design/festival-spec.md`): a show with `end_date` is one range entry – a card with a tricolor
-top edge and the cross mark as a watermark, sitting in its start month with a «FR–SO» / «16–18» date cell
-(«LÄUFT» while it runs) and a ghost row «↳ … läuft noch bis So 1. Aug.» under the head of every later month it
-reaches into. Shows with six or more acts show the first four and fold the rest into «▸ Alle 12 Acts nach
-Tag» (per day from `days`, a search hit opens it). «Festival» is a format chip of its own next to the genres,
-calendar export and Google link span the whole range, calendar dots and map pins use the gold festival role.
+**Festivals** (`design/festival-spec.md` for the data, `src/components/festival/` for the page): a show with
+`end_date` is one range entry – a card of its own with a tricolour top edge, in its start month only, its
+heading the range («FR 16.–SO 18. JULI», «LÄUFT» while it runs, read as «Läuft, Freitag … bis Sonntag …»). The
+row shows the acts preview like any show; the sheet has the line-up by day from `days` («Tag offen» for acts
+without one, «Line-up folgt» while there are none). «Festival» is one of the four Art types in Was (a show
+with `end_date` is always one); the Kalender marks every day it runs (a running one from today), «In meinen
+Kalender» and the feeds span the whole range, and its map pin has the gold festival centre.
 
 ### Views
 
@@ -301,11 +322,12 @@ at the same height, the calendar's month and day, that sheet open again –, the
 the one after leaves (`src/stores/history.js`, `views.stepTo`). A tab tap on the way is the visitor's own
 move: the pill goes.
 
-**Motion and performance** (`design/ui-revamp.md` §4): every duration is a token (`--t-1` … `--t-4`,
-`--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under `prefers-reduced-motion` – the top
-stripe draws in once on load, the first ten rows enter staggered after a filter change (inside a view
-transition where the browser has one, else an opacity dip), the fader / echo on marking, a gold hairline
-under a stuck month head, the sheets that slide up with the skank ease and can be swiped down. Month sections use `content-visibility: auto` (all but the last, so the list end sits under real cards); the
+**Motion and performance** (`design/ui-revamp.md` §4, `src/styles/motion.css`): every duration is a token
+(`--t-1` … `--t-4`, `--ease-tape`, `--ease-skank`, `--stagger`), all set to 0 ms under
+`prefers-reduced-motion` – the top stripe draws in once on load, the first ten rows enter staggered after a
+filter change (inside a view transition of the list alone where the browser has one, else an opacity dip), a
+pressed card sinks a little, the sheets slide up with the skank ease and can be swiped down. Month sections
+use `content-visibility: auto` (all but the last, so the list end sits under real cards); the
 canton coats of arms are svgo-optimised and the service worker precaches only the ones that occur in
 `data/shows.json`; the display face is a 9 KB self-hosted subset, preloaded. `prefers-contrast: more` and
 `forced-colors` get their own rules, and at 200 % zoom (viewports under 500 px high) the bar unsticks.
@@ -601,8 +623,12 @@ status bar), Mein Plan (`plan.spec.js`), «In meinen Kalender» opening
 `ics/<id>.ics` on an iPhone (`ics.spec.js`; the blob offline and on a Mac, Google Calendar elsewhere, the way
 back when the file is gone or the network drops), the installed app (`standalone.spec.js`: safe-area insets
 of 47/34 px over CDP, the tab bar and every sheet above the home indicator, no «App» pill, nothing past the
-right edge), old list links going silent, the phone layout of the rows, a spy that the page never touches `navigator.geolocation`, every page loading
-without console errors, the boot shell (`boot.spec.js`: the hand-over moves nothing, the header within 1.5 s
+right edge), the install sheet per platform (`install.spec.js`), new versions applying by themselves and
+«Neu laden» (`pwa.spec.js`), Back after a sheet led to another tab (`history.spec.js`), sold-out shows
+(`soldout.spec.js`), the loading, error and empty states (`states.spec.js`), the feed links
+(`subscribe.spec.js`), old list links going silent, the phone layout of the rows and cards (`phone.spec.js`),
+a spy that the page never touches `navigator.geolocation` (`no-geo.spec.js`), every page loading without
+console errors, the boot shell (`boot.spec.js`: the hand-over moves nothing, the header within 1.5 s
 on Slow 3G), and the
 Mischpult (`pages.spec.js`: tabs by hash and keyboard, the watchdog colours, deduped «Aussortiert» and the
 «Gehört rein» link, the log/review redirects, hidden from the public page; `a11y-mischpult.spec.js`: axe on
@@ -625,7 +651,7 @@ cd e2e && node adhoc.js https://jahgenda.ch/ shot.png   # ad-hoc script against 
 
 `make e2e` is not part of `make check` (browser download, network for Leaflet and tiles); CI runs it as
 its own job in `validate.yml` and uploads the report and traces when it fails. The fixed «today» is a plain
-Wednesday mid-month, so that job also runs the date-sensitive specs (a11y, views, when, rows, festival) on two
+Wednesday mid-month, so that job also runs the date-sensitive specs (a11y, views, filters, rows, festival) on two
 fixed edge days: Sat 2026-10-31 (a month's last day; today among the next month's leading days of the grid)
 and Sun 2026-11-29 (one day left; a fixture show in a next-month cell). Both put the weekend on today's row,
 where the red-on-red HEUTE pill once failed axe.
@@ -684,23 +710,65 @@ You can shape the agenda without touching code – four text files:
 Edit on GitHub, commit to `main`, done. The next scraper run picks it up; the validator stops anything
 that would break the page.
 
-## Meine Shows (personal list)
+## Install on iPhone
 
-The star on every show marks it (**Gemerkt: Interessiert**, gold); a marked row shows a two-segment toggle
-**Interessiert / Ich gehe** (green = going). Tapping the star again un-marks the show, with a «Rückgängig»
-toast to undo. The ★ button in the toolbar is always there (muted with «0» until something is marked); it
-opens the list mode with only the marked shows (past ones stay marked but are hidden as usual). In that view:
+Most visitors are on a phone, and the app is meant to live on the home screen (story S1, #86). An iPhone can
+only install from **Safari**, through its Share menu («Zum Home-Bildschirm»): iOS has no install prompt a page
+could trigger, so the page shows the steps instead (`src/components/pwa/InstallSheet.svelte`, the platform
+rules in `src/lib/install.js`, the timing in `src/stores/install.svelte.js`).
 
-- **Kalender exportieren (.ics)** – one file with all marked shows ("Ich gehe" as confirmed, "Interessiert" as tentative).
+- **When it comes on its own:** on a phone or tablet in the browser, from the first visit, at the first
+  «＋ In meinen Plan» or when the first show sheet closes – never over another sheet, never within 8 s of
+  landing on a show link, at most once per visit, and never in the installed app. «Später» or ✕ shows the toast
+  «Jederzeit wieder: oben auf «App» tippen.», and the sheet comes on its own once more at most, on a visit at
+  least 3 days later; «Verstanden» or an install ends it. The **«App»** pill in the header opens it any time
+  (on a desktop it is the only way, and only where the browser offers an install). jahStore `install` keeps
+  `{ auto, last, done }`.
+- **The steps in Safari on iOS 26:** ① «Tippe unten rechts auf •••, dann auf Teilen» – with the rescue line
+  «Kein ••• unten rechts? Öffne jahgenda.ch zuerst in Safari.» for the Safari view inside WhatsApp or Mail –,
+  ② «Wähle «Zum Home-Bildschirm»» (maybe a little further down), ③ «Als Web-App öffnen» left on, then
+  «Hinzufügen» top right. Every icon in the steps is drawn in place and has a spoken name.
+- **The iOS-version caveat:** the ••• step is iOS 26 only – iOS 26 moved Share behind ••• and added «Als
+  Web-App öffnen». On iOS 18 and older the sheet says «Tippe unten auf Teilen» and «Hinzufügen»; on an iPad
+  Share is top right. The version comes from Safari's `Version/NN` in the user agent, because iOS 26 freezes
+  the «OS 18_6» part (`iosVersion`, `ios26` in `src/lib/install.js`). When Apple moves the buttons again,
+  those two and the `install.step*` strings in `src/i18n/*.js` are what to change – and a real iPhone is the
+  only test: Playwright cannot open Safari's Share menu (Seraina's checks, #93 and #95).
+- **Other browsers:** Chrome, Edge or Firefox on an iPhone get the address-bar steps with «Am zuverlässigsten
+  geht es in Safari.»; an in-app browser (Instagram, Facebook, TikTok …) gets «Hier drin geht das nicht» with
+  the way out to Safari or Chrome and «Link kopieren»; Android and desktop browsers that offer an install get
+  [Installieren], Android without it the menu path.
+- **A plan made in Safari stays in Safari:** the installed app has its own storage, so the sheet's tip says to
+  install first and plan then, and Mein Plan says where it lives («nur in diesem Browser» / «nur in dieser
+  App»). The same holds for the old address (see «Domain» above).
+
+## Mein Plan (personal list)
+
+«Mein Plan» (story S8, #88) replaced the star with Interessiert / Ich gehe and the Meine Shows list mode. In a
+show sheet, **«＋ In meinen Plan»** plans the show and **«✓ In deinem Plan»** takes it out again; in the
+list a planned show has a full-height gold edge and a ✓. The **Mein Plan** tab lists the upcoming planned
+shows in date order as cards – the countdown («In 5 Tagen · Sa 5. Dez. · 22:30»; Heute, Morgen, Läuft), the
+title (a tap opens the same show sheet), venue and town, [Tickets ↗ | Infos ↗] [In meinen Kalender] and
+«Entfernen» with an 8 s undo toast; the tab badge counts exactly those cards. The heading says where the plan
+lives: «2 Shows · nur in diesem Browser», or «… nur in dieser App» in the installed app. A plan made while the
+plan was empty shows the toast «In deinem Plan ✓ – unten unter «Mein Plan»» (once per visit), unless the
+install sheet comes instead.
+
+The plan lives only on the device: jahStore `marks` (`localStorage` key `jahgenda.marks`; any value counts as
+planned, so the old stars still count) plus `marks.missing` (since when a planned id is gone from the data). After
+every good load – online, real data, at least one show – a past show leaves the plan 30 days after its day and a
+missing one 30 days after it went missing; an offline, failed or mock load never prunes (`src/lib/plan.js`).
+No account, no server, nothing is transmitted; without `localStorage` the plan lasts for the page view.
+
+The tab's section is `.plan-tab`, never `.plan`: the show sheet's plan button is `.show-btn.plan`, and a
+`.plan` section rule once gave that button the section's padding, so «＋ In meinen Plan» sat 4 px above «In
+meinen Kalender» (#125; `sheet.spec.js` checks that both labels sit on the same line, on every project).
 
 Lists are not shared (owner decision 2026-11-30: no logins, so a shared list made no sense): no list link,
-no WhatsApp button, no share or link button in the rows. Old list links (`#m=…`, `#mine=…`) still open the
-page – the part is stripped from the address bar on load and when one arrives on the open page, with no list
-and no note (`#m=…&view=map` opens the map). `tests/share.test.mjs` fails when `navigator.share` shows up
-outside its allowed places or a `wa.me` link anywhere in `src/`.
-
-Marks live only in the browser (`localStorage`, key `jahgenda.marks`) – no account, no server, nothing is
-transmitted. Without `localStorage` everything still works; marks then last until the next reload.
+no WhatsApp button, no list export; the one «Teilen» is in the show sheet and passes on that one show. Old list
+links (`#m=…`, `#mine=…`) still open the page – the part is stripped from the address bar on load and when one
+arrives on the open page, with no list and no note (`#m=…&view=map` opens the map). `tests/share.test.mjs`
+fails when `navigator.share` shows up outside its allowed places or a `wa.me` link anywhere in `src/`.
 
 ## Privacy (Datenschutz)
 
@@ -724,4 +792,7 @@ link the one of the page's language. Every sentence was checked against the code
 ## Roadmap
 
 See the [project board](https://github.com/users/markusbaumg/projects/2) and the
-[issues](https://github.com/markusbaumg/jahgenda/issues).
+[issues](https://github.com/markusbaumg/jahgenda/issues). The redesign of 2026-11-30 is one card per story:
+S1–S6 are the PRs #86, #83, #82, #79, #81, #80, S7–S11 the issues #87–#91 (released together in #124), S13
+is #96; S12 (a weekly quality issue) was dropped. What the redesign took out – and must not come back by
+accident – is listed in CLAUDE.md «Redesign decisions (owners, 2026-11-30)».

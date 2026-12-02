@@ -48,7 +48,8 @@ make e2e          # Playwright end-to-end tests (e2e/, desktop + iPhone) – own
 
 Skills: `/scrape-shows` (update shows), `/harvest-bands` (suggest bands from festival line-ups).
 Tests: `make test` (`python3 -m unittest discover -s tests`). Every commit on `main` must pass `make check`.
-Before pushing a change to `index.html`, `src/` or `public/`, also run `make e2e` (Playwright, ~30 s) — CI runs it
+Before pushing a change to `index.html`, `src/` or `public/`, also run `make e2e` (Playwright, every spec on five
+projects: some 1100 tests, many minutes locally, about 45 min in CI) — CI runs it
 on Linux, whose wider fonts have caught overflow that a Mac run missed (2026-10-13: a `white-space: nowrap`
 headline at 200 % text size). The e2e fixture and the page's clock sit on a fixed «today» (2026-10-14,
 `e2e/tests/helpers.js`), so the suite gives the same result on every day; CI also runs the date-sensitive specs
@@ -64,7 +65,9 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   markusbaumg.github.io/jahgenda/ redirects; README «Domain») ·
   project board https://github.com/users/markusbaumg/projects/2 (public; columns Backlog / Let's Build /
   In progress / In review / Done; every story has an area prefix `scraper:` `data:` `ui:` `ops:` `docs:`
-  and matching labels; keep it in sync with real work).
+  and matching labels; keep it in sync with real work; the redesign is one card per story: S1–S6 the PRs #86,
+  #83, #82, #79, #81, #80, S7–S11 the issues #87–#91, S13 #96, S12 dropped; closed cards of removed features
+  are listed in the «Reversed» block below; some carry a one-line comment saying so).
 - **Routines (Claude Code cloud scheduled tasks, on Kusi's personal account again since 2026-11-30; full spec and
   how to move them to another account: `scraper/routines.md`):** "Jahgenda –
   Shows (täglich)" `trig_01A32b5MMKD4WP9LRWVahoJF`, cron `7 5 * * *` UTC (06:07 Zurich in winter), model
@@ -81,11 +84,8 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   > it opens, later checks only edit its text (no comments, no new mention), healing posts one comment and closes
   > it; the run stays green while the issue is in sync and fails only when the watchdog cannot reach or update
   > GitHub (since 2026-11-30, «quiet CI»). Skills write `data/status.json` every run and commit even without changes.
-- **Scraper proof:** a local run (`claude -p "/scrape-shows"`, branch `scrape-test`, worktree
-  `../reggae-scrape-test`) found 29 real shows with sources, coordinates and genres — the skill works; the
-  cloud run only lacks network access.
 - **Data rules:** genres only from `data/genres.json` (its order = filter order); Seraina's core list is
-  reggae, ska, rocksteady, ska-punk, dub — dancehall is included, open question whether it stays. Nearby places abroad
+  reggae, ska, rocksteady, ska-punk, dub, plus dancehall (in the Reggae family, below). Nearby places abroad
   (criteria.md → Nearby) use country codes D/F/I/A/FL as `canton`. Every show needs `source_url` and a venue in
   `data/venues.json`. Optional `tickets` link. Optional `sold_out: true` (#98, owner call 2026-11-30): set only
   when the ticket or event page says sold out, dropped once it sells again, never `false`, never «ausverkauft»
@@ -98,13 +98,59 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   it the page derives the type from the title. Every genre except `festival` has a `family` in genres.json (a
   genre whose own family is itself: reggae, dub, ska — the Was filter's styles); dancehall is Reggae (owner
   decision 2026-11-30).
-- **UI decisions:** dark warm theme, red #d8342f / gold #f2b632 / green #1e8f4e; logo #10 (Swiss cross on
-  stripes, `public/img/logo/jahgenda.svg`, served as `img/logo/jahgenda.svg`); "Jahgenda" is always one word ("Jah" cream, "genda" gold); tricolor stripe
-  top and bottom; the list as show cards under day headings (2026-12-01, below); canton coats of arms (click = filter); views Liste | Kalender |
-  Karte with logo-striped map pins; Meine Shows (★ in the toolbar, Interessiert / Ich gehe, share link
-  `#m=…`, .ics export); short per-show hashes in links; PWA with install banner ("Nie mehr fragen"); footer band
-  "Über uns" with photo (red/gold/green ring) and a bottom bar with result count + data stamp; no link
-  underlines; nearest-show hint links to the closest upcoming show.
+- **UI decisions (the app as it is since the redesign release, 2026-11-30/12-01):** a calm phone app first –
+  most visitors use it installed on the home screen; the desktop shows the same app in a centred column. Dark
+  warm theme, red #d8342f / gold #f2b632 / green #1e8f4e; logo #10 (Swiss cross on stripes,
+  `public/img/logo/jahgenda.svg`, served as `img/logo/jahgenda.svg`); "Jahgenda" is always one word ("Jah"
+  cream, "genda" gold); tricolor stripe top and bottom. Header: the lockup (logo links to «./»), the «App» pill,
+  «ⓘ Info», the tagline «Reggae • • • Dub • • • Ska • • • Schweiz» (dots, no dash) and the rotating slogan. One
+  sticky filter line «Suche · Wann · Wo · Was» (sheets, README «Filters»); the list as show cards under day
+  headings (2026-12-01, below); the canton coat of arms is decoration, never a control; one tap on a show opens
+  its sheet with every action (Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter»,
+  one «Teilen», «Auf der Karte zeigen»); four tabs at the bottom Liste · Karte · Kalender · Mein Plan (the app
+  opens on Liste; logo-striped map pins; Kalender is a date picker); «Mein Plan» on this device only; short
+  per-show hashes in links; the install sheet with the exact steps + the «App» pill; the Info sheet (install
+  card, «Über Jahgenda» with the photo in its red/gold/green ring, feeds, contact, DE · FR · EN, stamp); the
+  list end (count, «Über Jahgenda · Kontakt ›», one plain stamp line); no link underlines; «Show» everywhere,
+  counters too.
+- **Redesign decisions (owners, 2026-11-30; plan «Jahgenda Pocket», stories S1–S13, S12 dropped):** Kusi: «the
+  UX is broken … too many features» – simplify a lot, phone-first installed app, keep the look. His five
+  answers: (1) Seraina checks install on a real iPhone; since 30.11 the check follows a release instead of
+  gating it (#93, #95; her iOS version is still to ask) – Playwright cannot open Safari's Share menu; (2) the scraper fix (#72) before the
+  release – done, daily cloud routine; (3) the tagline with the tricolour dots, no dash; logo, stripes and the
+  rotating slogan stay; the tab is «Mein Plan» / «Mon programme» / «My plan»; (4) «Party» stays a type of its
+  own next to «Soundsystem & DJ», dancehall is Reggae; (5) exactly one «Teilen» per show, in its sheet (the
+  phone's share menu, else the link is copied) – nothing else shares. **Reversed – do not bring these back**
+  (the earlier decision → what replaced it):
+  - canton coat of arms click = filter, cantons multi-select, the canton panel (#39, #40) → decoration only;
+    Wo is 7 regions (S9);
+  - the Liste | Kalender | Karte switch, the remembered view (#7) → the tab bar, never remembered (S7);
+  - the calendar month grid with show pills and genre colours + legend (#7, #54 point 2) → Kalender as a date
+    picker with a gold dot per day (S10);
+  - Meine Shows: the ★ (also «★ after Wann»), Interessiert / Ich gehe, the list mode and its .ics export, the
+    `#m=` / `#mine=` share link and WhatsApp (#8, #25, #34, #54 point 7) → «Mein Plan» (S8); sharing cut (S3),
+    old list links open the page and go silent;
+  - «Link zu dieser Auswahl» (2026-10-13 review) → gone with sharing (S3); the filters still live in the hash;
+  - the position on a tap / silent locate, «≈ 17 km», the SBB link, the nearest-show hint, «Nähe ◎» (#40, #41,
+    #45, #54 point 8) → no position at all (S4; `tests/no-geo.test.mjs`, `e2e/tests/no-geo.spec.js`);
+  - one nudge per visit, the subscribe sticker, the install sticker from the 2nd visit, «Nie mehr zeigen»
+    (#54 point 4) → the install sheet is the one nudge left: first visit, at the first plan or when the first
+    show sheet closes, «App» pill any time (S1); the feeds are plain links in Info (S7);
+  - the footer language switch, the «Über uns» band, the bottom bar with result count + stamp, the Roadmap and
+    GitHub links (#44, #48) → the Info sheet and the list end (S2, S7);
+  - Wo / Wann as icons on phones (#54 point 5) → words in the filter line, which ellipsize (S9);
+  - the 3-line row with inline actions, desktop actions on hover / focus, the «Mehr» sheet (#54 point 6,
+    revamp S4) → one tap, one show sheet (S8);
+  - zebra rows and the date column of the old list → day headings over show cards (S8, the look of 2026-12-01);
+  - the «Gut zu wissen» box (#54 point 3) → the sheet's footnote «Von KI gesammelt – bitte beim Veranstalter
+    prüfen.» and the About text;
+  - the genre chip row, the Wann histogram and Von / Bis (#30, #38) → the Wann and Was sheets (S9), a festival
+    is an Art type, not a chip; festival ghost rows in later months → the card in its start month (S8);
+  - past shows on request → never shown (a running festival is not past);
+  - the weekly quality-review issue (#35) → dropped (#75; S12 dropped); dead links: `scripts/check_links.py` by hand.
+  Still in force from 2026-10-13: «Show» everywhere, the logo link to «./», no logo watermark in About, Back
+  closes sheets, the filters in the hash, DE · FR · EN, the Mischpult, the Playwright suite in `e2e/` as its own
+  CI job. #54 (closed) points here.
 - **List look (owner, 2026-12-01, after the redesign release):** «the days need more space in the vertical
   direction», «It looks too packed in the vertical direction», «It's too flat somehow: the shows and the
   dividers.» → every show is a raised card on the 16 px column edge, 8 px apart, no divider lines; bold day
@@ -112,21 +158,10 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   one step larger. Picked from three judged variants (show cards 15.5, one plate per day 15.5, date rail 12;
   README «The look of the list»). Keep the air: if the list ever feels too long, trim the gap between days
   (to ~20 px) before the 8 px card gap or the 12/13 px card padding.
-- **Beta/design review decisions (2026-10-13, #47/#52 merged):** filters live in the URL hash (`#q=…&g=…&wo=ZH,BE&r=25&wann=…`,
-  «Link zu dieser Auswahl»), the Back button closes panels/sheet and returns from views, the position is requested
-  on a tap only (silent locate when already granted — testers found the prompt on arrival off-putting; Kusi may
-  overrule, see #54), one callout nudge per visit, Playwright e2e suite in `e2e/` runs as its own CI job. Open
-  design/copy questions for Seraina & Kusi are collected in #54.
-- **Owner decisions 2026-10-13 18:05 (#54):** one word «Show» everywhere (counters too); calendar genre colours stay;
-  the «Gut zu wissen» box stays but is closable (remembered via jahStore); subscribe + install stickers stay (one nudge
-  per visit), «Nie mehr zeigen» becomes a plain text link; Wo/Wann are icons on phones; desktop row actions on hover/focus
-  only (Kusi reversed this after seeing the list, 18:20); the star stays (mark/unmark with undo, Interessiert/Ich gehe toggle); position only on a tap (final).
-  Also: logo/mini-brand link to «./» (start), no logo watermark in the About section, ★ button after Wann.
-- **Decisions 2026-10-13 21:45 (Kusi):** when #33 passes its parity gate it is merged and goes live directly (rollback =
-  revert); the three end-state reviews #49/#50/#51 start automatically once #33, #55 and #48 are merged; the
-  language switch (DE · FR · EN, #48) lives in the footer, discreet — browser language picks on the first visit, the
-  choice is remembered; #55 turns Mischpult into the one owners' console (Status · Läufe · Aussortiert · Quellen ·
-  Prompt · Genres), log.html/review.html become redirects.
+- **Beta/design review (2026-10-13, #47/#52) and the owners' calls in #54:** what still holds is listed at the
+  end of the redesign block above (the filters in the URL hash – today's format in README «Filters» –, Back
+  closes sheets, «Show» everywhere, the logo link, no watermark in About, the Playwright suite in `e2e/` as its
+  own CI job); everything else they decided was reversed on 2026-11-30.
 - **Back after a sheet's tab link (2026-12-01, Kusi on his iPhone: «after Auf der Karte zeigen I cannot go back»):**
   a sheet that leads to another tab («Auf der Karte zeigen» → Karte, Wann «Bestimmter Tag?» → Kalender) is a step,
   not a tab switch: Back / the «‹ Zurück» pill on that tab brings that sheet back over the tab, row and calendar day it
@@ -164,26 +199,25 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   contacts no host but jahgenda.ch: no preconnect, font, script or image from another origin outside the Karte.
   A change that contacts another host, stores another key or links another service changes the policy in the
   same PR (`tests/privacy.test.mjs`, `e2e/tests/privacy.spec.js` guard the hosts and keys).
-- **Design documents:** `design/logos.html` (picker), `design/festival-spec.md`, `design/pwa-spec.md`,
-  `design/promo-plan.md` (domain jahgenda.ch, registered 2026-11-30; stickers; QR), `design/monitoring-plan.md`,
-  `design/ui-revamp.md` (when the panel delivers). Promo concept for Seraina as a Claude artifact:
+- **Design documents:** `design/logos.html` (picker), `design/festival-spec.md` (the data model holds; its
+  rendering is superseded), `design/pwa-spec.md` (superseded in part: install, sharing, updates – notes at its
+  top), `design/ui-revamp.md` (the look, the motion tokens and the contrast / size / focus / reduced-motion rules
+  hold; its components and the gestures and a11y semantics of removed features are superseded – note at its top), `design/redesign/` (the redesign mocks, A17), `design/promo-plan.md` (domain
+  jahgenda.ch, registered 2026-11-30; stickers; QR), `design/monitoring-plan.md`. Where a design document and
+  README / this file disagree, README and this file win. Promo concept for Seraina as a Claude artifact:
   https://claude.ai/artifact/V4gf752tMY4EaeDRgaaoAD
-- **Revamp merged (2026-10-13 14:30):** the «Soundsystem Swiss» revamp S1–S8 (#21–#28) and festival support (#6)
-  are on main: display-face lockup, tricolor month heads, day groups with HEUTE/MORGEN, 3-line rows with inline
-  actions (also on phones — the earlier «Mehr» sheet is gone; #32 re-tests this), explicit Meine Shows states with
-  undo, facet counts + filter pills + empty state naming its cause, festival cards (`end_date` + `days`), scoped
-  view transitions, reduced-motion/contrast rules. The Playwright suite follows the revamp DOM.
-- **Tech decision (approved 2026-10-13):** the page migrates to **Svelte 5 + Vite** (components per
-  design/ui-revamp.md, reactive store, vite-plugin-pwa, Vitest + Playwright mobile tests), still a static build
-  on GitHub Pages; everything else (data contract, skills, validator, routines, watchdog) stays. Story #33 —
-  starts right after the revamp (#21–#28) and the mobile gate (#32) are merged. Until then no new big vanilla
-  features beyond what is already in flight.
+- **History:** the «Soundsystem Swiss» revamp S1–S8 (#21–#28) and festival support (#6),
+  2026-10-13, set the look (display-face lockup, tricolor month heads, day groups with HEUTE/MORGEN, motion
+  tokens, reduced-motion/contrast rules); the page moved to **Svelte 5 + Vite** in #33 (approved 2026-10-13,
+  still a static build on GitHub Pages; data contract, skills, validator, routines and watchdog unchanged); the
+  redesign (wave 1 S1–S6 as PRs #86 #83 #82 #79 #81 #80, wave 2 S7–S11 as #124) replaced rows, filters, views
+  and Meine Shows on 2026-11-30/12-01.
 - **Source layout (story #33):** `index.html` at the root is the Vite entry; `src/` holds the page
   (`main.js`, `App.svelte`, `components/` with a stylesheet next to each part of the page, `stores/` – the
   reactive state that replaced the app.js IIFE –, `lib/` – the former lib.js split by topic, same exports,
   tested by `tests/*.test.mjs` –, `styles/` – tokens, base, links, motion and `index.css`, the one list of
   stylesheets in cascade order – and `sw.js`, the service-worker source for vite-plugin-pwa); `public/` holds
-  what is copied unchanged (img/, fonts, robots.txt, the log/review redirects to the Mischpult and `store.js`);
+  what is copied unchanged (img/, fonts, robots.txt, `404.html`, the log/review redirects to the Mischpult and `store.js`);
   `data/` stays at the root as the scraper's contract (the build copies it into `dist/data`, the dev server
   serves it); `dist/` is the build (gitignored) that pages.yml uploads, with `dist/style.css` (the stylesheets
   concatenated) for design/logos.html (not precached). The vanilla root files (app.js, style.css, lib.js, callout.js, pwa.js,
@@ -200,12 +234,13 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   ≤ 1.5 s on Slow 3G), `tests/boot.test.mjs` (words) and `make first-paint` (nothing render-blocking, ≤ 24 KB gz)
   catch a miss. No bundle split (the header no longer waits for the bundle).
 - **Languages (story #48):** the agenda is DE · FR · EN – German default, first visit follows the browser
-  (fr*/en*), the footer switch (end of the link line, discreet) is remembered (jahStore `lang`), `?lang=` for hreflang; every visible string is
+  (fr*/en*), the switch in the Info sheet is remembered (jahStore `lang`), `?lang=` for hreflang; every visible string is
   `t()` from `src/i18n` (de.js is the source, «Show» wording; fr «concert», en «show»); the hash stays
   language-free; owner pages and stickers stay German (README «Languages»).
 - **Working style:** big features are built by background workflows in isolated worktrees
-  (`.claude/worktrees/…`, gitignored) with a reviewer, then merged by hand into `main`; `make check` must be
-  green before every push; GitHub Pages deploys every push to `main` once its CI job `ci` (make check) passed
+  (`.claude/worktrees/…`, gitignored) with a reviewer, then merged by hand into `main`; merged branches are
+  deleted by hand – GitHub's «Automatically delete head branches» (Settings → General) is the owner's toggle
+  and off as of 2026-12-01; `make check` must be green before every push; GitHub Pages deploys every push to `main` once its CI job `ci` (make check) passed
   (pages.yml runs on `workflow_run` of CI; a red e2e job does not hold the deploy back). CI runs on pushes to
   `main` and on pull requests only, so a branch runs it once, through its PR (`gh workflow run validate.yml
   --ref <branch>` for a branch without one).

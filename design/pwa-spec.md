@@ -9,7 +9,17 @@ Repo: `/Users/markus/dev/reggae` (deployed as `https://markusbaumg.github.io/jah
 > page goes to the background – and only a page in use gets the «Aktualisieren» toast meanwhile. Automatic
 > reloads are capped at one per 30 s per tab. The Info sheet has «Neu laden» (looks for a new version, applies
 > it, else reloads). `skipWaiting` still only comes from the page (`message`), never from `install`. See
-> `src/stores/pwa.svelte.js` and `e2e/tests/pwa.spec.js`.
+> `src/stores/pwa.svelte.js` and `e2e/tests/pwa.spec.js`. Since #130 only a page that a worker already served
+> takes a new version; one that arrives during a first visit waits for the next start.
+
+> **Superseded in part (30.11.2026, the redesign S1–S13).** The file names below (`pwa.js`, `sw.js` at the
+> root, `style.css`, `app.js`) are the vanilla page's; the page is Svelte 5 + Vite now (`src/sw.js`,
+> `src/stores/pwa.svelte.js`, `src/stores/install.svelte.js`). The iOS hint after 2.5 s with «Nie mehr fragen»
+> and the install sticker from the second visit are gone: the install sheet comes on the first visit, at the
+> first plan or when the first show sheet closes, and the «App» pill opens it any time (S1, README «Install on
+> iPhone»). Sharing is cut – no «Link kopieren» for lists, no WhatsApp, no «Liste teilen» as a migration path
+> (S3) –, the marks are «Mein Plan» (S8), the footer stamp is the list end's, and the subscribe sticker went
+> (the feeds are links in the Info sheet). §3's «Neu seit deinem letzten Besuch» and Web Push were never built.
 
 ## 0. Where you stand today (read this first)
 

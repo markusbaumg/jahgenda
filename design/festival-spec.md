@@ -1,5 +1,12 @@
 # Jahgenda — Festival-Spezifikation (final)
 
+> **Superseded in part (30.11.2026, the redesign S8/S9).** The data model and the scraper rules (§1, §2:
+> `end_date`, `days`, the validator) still hold. §4 still holds for past and running festivals, the weekend, the sorting and the calendar export, and §5.3 (the validator) with the data model; the rendering (§3, §5) does not: a festival is a card of its
+> own in its start month with the range as its heading, the line-up by day is in the show sheet (no «▸ Alle
+> 12 Acts» fold in the row, no ghost row in later months), and «Festival» is an Art type in the Was sheet,
+> not a genre chip. The code names here (`app.js`, `renderShow`, `.tag-chip.fest`) are the vanilla page's.
+> Current state: README «Filters» → «Festivals».
+
 Synthese aus Design 3 (bestes Gesamtergebnis bei allen drei Juroren) plus den «steal»-Punkten, die keine neue Komplexität bringen: Feldname `end_date` (Design 1), `artist_key()`-tolerante Subset-Prüfung und `acts ≤ 40` (Design 1), Slug aus `sources.json` und der wörtliche «Seite nicht geladen ⇒ nichts anfassen»-Satz (Design 2), eigene Aufklapp-Zeile als Tap-Target und «LÄUFT»-Zustand (Design 4), `<time datetime="a/b">` + `aria-label` (Design 2), Festival-Boden muss in `venues.json` (Juror 3). Verworfen: Stages, `lineup_final`, Jahres-Id, Tickets-Button, Kalender pro Tag, Kicker, Spine.
 
 Leitsatz: **Ein Festival ist eine normale Show mit zwei optionalen Feldern.** Kein zweiter Datentyp, kein zweiter Render-Pfad, kein Framework, kein Build. Alles Neue hängt an `if (s.end_date)` bzw. `acts.length > 5`; Shows ohne die Felder rendern und validieren byte-identisch wie heute.

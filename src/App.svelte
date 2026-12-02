@@ -41,7 +41,6 @@
   import { views } from "./stores/views.svelte.js";
   // M6: the Back button and scroll restoration, live regions.
   import { tick } from "svelte";
-  import { quietScroll } from "./lib/scroll.js";
   import { nav } from "./stores/history.js";
   import { live } from "./stores/live.svelte.js";
   import { parseHash } from "./lib/hash.js";
@@ -70,7 +69,7 @@
     tick().then(() => {
       const { id, mine } = parseHash(location.hash);
       // A filter state (#q=…&wann=…) is no show link: the offset is restored under it.
-      if (nav.restoreScroll({ id: id.includes("=") ? "" : id, mine })) quietScroll(1500);
+      nav.restoreScroll({ id: id.includes("=") ? "" : id, mine });
     });
   });
 
