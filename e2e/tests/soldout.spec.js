@@ -3,8 +3,8 @@
 // without the green of the main button an on-sale show's Tickets is (S8). The sheet has no green button at
 // all then: the red plate with the word stands where Tickets (or «Infos ↗») would be, the shop is the first,
 // muted link row «Ticketseite · Vielleicht mit Warteliste ↗», the organiser's page a row as usual. The
-// Mein-Plan card keeps its Tickets button, not green. Like every spec it runs on the small Android and the
-// WebKit iPhones too.
+// Mein-Plan card shows the same plate (#138) and keeps its Tickets button, not green. Like every spec it runs
+// on the small Android and the WebKit iPhones too.
 const { test, expect, useFixture, plusDays, show, axe, showSheet, seedPlan, tab } = require("./helpers");
 
 const SOLD_OUT = {
@@ -34,6 +34,8 @@ const row = (page, s) => page.locator(`#list .show[data-id="${s.id}"]`);
 // The plate's visible word (in capitals, hidden from screen readers; a plain .sr copy speaks).
 const word = (sheet) => sheet.locator('.show-buttons > .show-sold-out > [aria-hidden="true"]');
 const card = (page, s) => page.locator(`.plan-card[data-id="${s.id}"]`);
+// The same plate on a Mein-Plan card (#138), above the card's buttons.
+const cardWord = (c) => c.locator('.card-sold-out.show-sold-out > [aria-hidden="true"]');
 const style = (loc) =>
   loc.evaluate((el) => {
     const cs = getComputedStyle(el);
@@ -42,6 +44,37 @@ const style = (loc) =>
 const GREEN = { color: "rgb(20, 17, 14)", background: "rgb(30, 143, 78)" }; // #14110e on --green (A13)
 const MUTED = "rgb(188, 174, 152)"; // --muted
 const RED_TEXT = "rgb(255, 122, 110)"; // --red-text
+
+// How the plate's visible word sits: the number of lines it takes and its room to the plate's inner edges.
+const fit = (wordLoc) =>
+  wordLoc.evaluate((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()];
+    const plate = el.parentElement;
+    const cs = getComputedStyle(plate);
+    const box = plate.getBoundingClientRect();
+    const inner = {
+      left: box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft),
+      right: box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight),
+    };
+    return {
+      lines: new Set(rects.map((r) => Math.round(r.top))).size,
+      left: Math.min(...rects.map((r) => r.left)) - inner.left,
+      right: inner.right - Math.max(...rects.map((r) => r.right)),
+    };
+  });
+
+// No node of the accessibility tree is the word in capitals (Chromium puts text-transform into it).
+async function noCaps(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const { nodes } = await cdp.send("Accessibility.getFullAXTree");
+  const caps = nodes
+    .filter((n) => !n.ignored)
+    .map((n) => n.name?.value || "")
+    .filter((n) => /^(AUSVERKAUFT|COMPLET|SOLD OUT)$/.test(n));
+  expect(caps).toEqual([]);
+}
 
 async function open(page, s) {
   await row(page, s).locator("button.row").click();
@@ -123,12 +156,14 @@ test("a sold-out show says so in its row; its sheet leads with the word, not a g
 // At 320 px (an iPhone SE or mini in Display Zoom) the word stays whole on one line in every language; on the
 // iPhone SE WebKit project that is at 200 % text, where «AUSVERKAUFT» at the full display size does not fit and
 // a break inside it left «AUSVERKAUF» (a clearance sale) over a lone «T». Chromium puts text-transform into
-// the accessibility tree: the caps are hidden from it, and a plain copy speaks the word in normal case.
-test("at 320 px the plate's word stays whole on one line in DE, FR and EN, and is spoken in normal case", async ({
+// the accessibility tree: the caps are hidden from it, and a plain copy speaks the word in normal case. The
+// Mein-Plan card's plate (#138) is narrower than the sheet's – the card has its own padding – and must hold too.
+test("at 320 px the plate's word stays whole on one line in DE, FR and EN, in the sheet and on the card, and is spoken in normal case", async ({
   page,
   browserName,
 }) => {
   await page.setViewportSize({ width: 320, height: 667 });
+  await seedPlan(page, { [SOLD_OUT.id]: "interested" });
   for (const [lang, text] of [
     ["de", "Ausverkauft"],
     ["fr", "Complet"],
@@ -139,37 +174,22 @@ test("at 320 px the plate's word stays whole on one line in DE, FR and EN, and i
     await page.evaluate(() => document.fonts.ready);
     await expect(word(sheet)).toHaveText(text);
     await expect(sheet.locator(".show-sold-out > .sr")).toHaveText(text);
-    const m = await word(sheet).evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const rects = [...range.getClientRects()];
-      const plate = el.parentElement;
-      const cs = getComputedStyle(plate);
-      const box = plate.getBoundingClientRect();
-      const inner = {
-        left: box.left + parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft),
-        right: box.right - parseFloat(cs.borderRightWidth) - parseFloat(cs.paddingRight),
-      };
-      return {
-        lines: new Set(rects.map((r) => Math.round(r.top))).size,
-        left: Math.min(...rects.map((r) => r.left)) - inner.left,
-        right: inner.right - Math.max(...rects.map((r) => r.right)),
-      };
-    });
+    const m = await fit(word(sheet));
     expect(m.lines, `«${text}» on one line`).toBe(1);
     expect(m.left, `«${text}» inside the plate (left)`).toBeGreaterThanOrEqual(-0.5);
     expect(m.right, `«${text}» inside the plate (right)`).toBeGreaterThanOrEqual(-0.5);
-    if (browserName === "chromium") {
-      const cdp = await page.context().newCDPSession(page);
-      const { nodes } = await cdp.send("Accessibility.getFullAXTree");
-      const caps = nodes
-        .filter((n) => !n.ignored)
-        .map((n) => n.name?.value || "")
-        .filter((n) => /^(AUSVERKAUFT|COMPLET|SOLD OUT)$/.test(n));
-      expect(caps).toEqual([]);
-    }
+    if (browserName === "chromium") await noCaps(page);
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
+
+    await tab(page, "plan").click();
+    const onCard = cardWord(card(page, SOLD_OUT));
+    await expect(onCard).toHaveText(text);
+    const c = await fit(onCard);
+    expect(c.lines, `«${text}» on one line on the card`).toBe(1);
+    expect(c.left, `«${text}» inside the card's plate (left)`).toBeGreaterThanOrEqual(-0.5);
+    expect(c.right, `«${text}» inside the card's plate (right)`).toBeGreaterThanOrEqual(-0.5);
+    if (browserName === "chromium") await noCaps(page);
   }
 });
 
@@ -203,7 +223,7 @@ test("a sold-out show without tickets has no green «Infos ↗» either; a shop 
   await expect(sheet.locator(`a[href="${SOLD_OUT_ONE_PAGE.url}"]`)).toHaveCount(1);
 });
 
-test("a sold-out show's Mein-Plan card says so; its Tickets (or Infos) stay but are not the green main button", async ({
+test("a sold-out show's Mein-Plan card shows the sheet's plate; its Tickets (or Infos) stay but are not the green main button", async ({
   page,
 }) => {
   await useFixture(page, { extra: [SOLD_OUT, ON_SALE, SOLD_OUT_NO_TICKETS] });
@@ -224,18 +244,30 @@ test("a sold-out show's Mein-Plan card says so; its Tickets (or Infos) stay but 
   await expect(onSale).not.toHaveClass(/\bsold-out\b/);
   expect(await style(onSale)).toEqual(GREEN);
 
-  // Sold out: the card says so; the Tickets button leads to the shop but is not green.
+  // Sold out: the red plate (a word, not a control) above the buttons; the Tickets button leads to the shop
+  // but is not green.
   const sold = card(page, SOLD_OUT);
-  await expect(sold.locator(".card-sold-out")).toHaveText("Ausverkauft");
-  await expect(sold.locator(".card-sold-out")).toBeVisible();
+  const plate = sold.locator(".card-sold-out");
+  await expect(cardWord(sold)).toHaveText("Ausverkauft");
+  await expect(plate.locator(".sr")).toHaveText("Ausverkauft"); // the spoken copy (caps hidden)
+  await expect(plate).toBeVisible();
+  expect(await plate.evaluate((el) => el.tagName)).toBe("P");
+  const p = await style(plate);
+  expect(p.color).toBe(RED_TEXT);
+  expect(p.background).not.toBe("rgba(0, 0, 0, 0)"); // the red tint of the sheet's plate
+  await expect(sold.getByRole("link", { name: /Ausverkauft/ })).toHaveCount(0);
+  await expect(sold.getByRole("button", { name: /Ausverkauft/ })).toHaveCount(0);
   const tickets = sold.locator('a.show-btn.go.sold-out[data-act="tickets"]');
   await expect(tickets).toBeVisible();
+  const [pb, tb] = [await plate.boundingBox(), await tickets.boundingBox()];
+  expect(pb.y + pb.height).toBeLessThanOrEqual(tb.y);
   await expect(tickets).toHaveAttribute("href", SOLD_OUT.tickets);
   const s = await style(tickets);
   expect(s.background).not.toBe(GREEN.background);
   expect(s.color).not.toBe(GREEN.color);
 
-  // Sold out without tickets: its «Infos ↗» is not green either.
+  // Sold out without tickets: the plate too, and its «Infos ↗» is not green either.
+  await expect(cardWord(card(page, SOLD_OUT_NO_TICKETS))).toHaveText("Ausverkauft");
   const info = card(page, SOLD_OUT_NO_TICKETS).locator('a.show-btn.go.sold-out[data-act="info"]');
   await expect(info).toHaveAttribute("href", SOLD_OUT_NO_TICKETS.url);
   expect((await style(info)).background).not.toBe(GREEN.background);
@@ -267,6 +299,6 @@ for (const [lang, text, shop] of [
     await page.keyboard.press("Escape");
     await expect(sheet).toBeHidden();
     await tab(page, "plan").click();
-    await expect(card(page, SOLD_OUT).locator(".card-sold-out")).toHaveText(text);
+    await expect(cardWord(card(page, SOLD_OUT))).toHaveText(text);
   });
 }

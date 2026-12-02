@@ -96,15 +96,16 @@
   font-size: var(--fs-3);
   color: var(--muted);
 }
-/* Sold out (#98): the word in red (the sheet's plate is .show-sold-out); the button below is not green. */
+/* Sold out (#98, #138): the show sheet's red plate (.show-sold-out, sheet.css) above the buttons, 10 px from
+ * them as in the sheet; the Tickets (or Infos) button below is not green. */
 .plan-card .card-sold-out {
-  margin-top: 4px;
-  font-size: var(--fs-3);
-  font-weight: 700;
-  color: var(--red-text);
+  margin-top: var(--s-3);
 }
 .card-buttons {
   margin-top: var(--s-3);
+}
+.plan-card .card-sold-out + .card-buttons {
+  margin-top: 10px;
 }
 .card-buttons .show-btn {
   min-height: var(--tap);
