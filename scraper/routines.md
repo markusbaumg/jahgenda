@@ -1,7 +1,8 @@
 # Cloud routines: setup spec
 
 Everything needed to set up the two scraper routines (Claude Code cloud scheduled tasks) on **any** Claude
-account, written for the move to the **amaise team account**. The routines
+account. It was written for a move to the amaise team account; on 2026-12-02 the owner decided against it (#103):
+the routines stay on Kusi's personal account (see «Current setup» at the end). The routines
 themselves live at https://claude.ai/code/routines of the account that runs them, not in this repo. This file
 is their source of truth: if a routine and this file disagree, fix the routine.
 
@@ -224,5 +225,7 @@ On the Shows routine press *Run now* (or wait for 06:07), then check:
 
 As of 2026-11-30: the routines run on **Kusi's personal account** (`trig_01A32b5MMKD4WP9LRWVahoJF` Shows,
 `trig_01BWY98Bad6grJQcM9K3cMCm` Bands, environment «Default» `env_01DjniiwyKBnsHAzi1ECBn9P`, push check passed
-on 2026-11-30). The old routines on the amaise account (section 5) still exist and fail with the 403 of 2.1.
-Moving to the amaise team account = sections 2 to 7 on that account.
+on 2026-11-30). **They stay there** (owner decision 2026-12-02, #103). The old routines on the amaise account
+(section 5) still exist and fail with the 403 of 2.1: pause or delete them on that account
+(https://claude.ai/code/routines, logged in as amaise); they are not visible from the personal account. Should
+the routines ever move after all: sections 2 to 7 on the new account.
