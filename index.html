@@ -38,9 +38,9 @@
     <!-- No preload for the JSON: WebKit never matches <link rel=preload as=fetch> against fetch() and
          downloaded shows.json and genres.json twice on every load. The boot script below fetches them
          early instead and hands the very responses to the app (src/lib/load.js, #99). -->
-    <!-- Karte: Leaflet and the tiles come from two other origins; the handshakes start now, not on the tap. -->
-    <link rel="preconnect" href="https://unpkg.com" crossorigin />
-    <link rel="preconnect" href="https://tile.openstreetmap.org" />
+    <!-- No preconnect to the Karte's hosts (unpkg.com, tile.openstreetmap.org): a visitor who never opens the
+         map contacts no host but jahgenda.ch (datenschutz.html, e2e/tests/privacy.spec.js). MapView.svelte
+         reaches out to them on the first open. -->
     <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />

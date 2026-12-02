@@ -17,11 +17,31 @@
   font-weight: 700;
   color: var(--text);
 }
-/* «Über Jahgenda · Kontakt ›»: a 44 px target, in link colour. */
-.list-end .end-info {
+/* «Über Jahgenda · Kontakt ›» and «Datenschutz ›»: side by side, each a 44 px target in link colour; on a
+ * narrow phone or at large text the second goes under the first. */
+.list-end .end-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: var(--s-2);
+}
+.list-end .end-info,
+.list-end .end-privacy {
   min-height: var(--tap);
   padding: 0 var(--s-2);
   font-weight: 700;
+}
+.list-end .end-privacy {
+  display: inline-flex;
+  align-items: center;
+}
+/* With a mouse in a wide window «Zeigen» in the line above has no padded hit area (filters.css): the row
+ * keeps 8 px from it, so that its 24 px target circle never reaches «Datenschutz ›» right under it (axe
+ * target-size, WCAG 2.5.8). On touch «Zeigen» is a 40 px target of its own. */
+@media (hover: hover) and (min-width: 601px) {
+  .list-end .end-links {
+    margin-top: var(--s-2);
+  }
 }
 /* The one stamp line («Aktualisiert heute um 06:16», src/lib/stamp.js). */
 .updated {

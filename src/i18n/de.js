@@ -245,6 +245,9 @@ export default {
     other: "Das sind alle {n} Shows dieser Auswahl.",
   },
   "end.info": "Über Jahgenda · Kontakt",
+  // The privacy page (datenschutz.html, src/privacy/): its link at the list end and in the Info sheet.
+  "privacy.link": "Datenschutz",
+  "info.privacy": "Keine Cookies, kein Tracking: Jahgenda sammelt nichts über dich.",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "Über Jahgenda",
   "about.photo": "Seraina und Kusi, von oben fotografiert, mit zwei Bechern in der Hand",

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de-CH">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- The privacy page (Datenschutz, 2026-12-01): the third Vite entry, static and without a script, so it
+         reads without JS and offline (precached, vite.config.js). The text lives in src/privacy/texts.js; the
+         jahgenda-privacy plugin (vite.config.js) renders the language links and the three articles into the
+         two comments below. German shows by default, #fr / #en the other two (src/privacy/privacy.css). -->
+    <title>Datenschutz · Jahgenda</title>
+    <meta
+      name="description"
+      content="Datenschutz bei Jahgenda: keine Cookies, kein Tracking, kein Konto. Protection des données · Privacy."
+    />
+    <meta name="theme-color" content="#14110e" />
+    <style>
+      html,
+      body {
+        background: #14110e;
+      }
+    </style>
+    <link rel="canonical" href="https://jahgenda.ch/datenschutz.html" />
+    <link rel="icon" href="img/icons/icon-192.png" type="image/png" sizes="192x192" />
+    <link rel="icon" href="img/logo/jahgenda.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="img/icons/apple-touch-icon.png" />
+    <link rel="preload" href="img/fonts/jahdisplay.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/src/privacy/privacy.css" />
+  </head>
+  <body>
+    <div class="stripe" aria-hidden="true"><span></span><span></span><span></span></div>
+    <header class="wrap pv-head">
+      <a class="pv-brand" href="./"
+        ><img src="img/logo/jahgenda.svg" alt="" width="40" height="40" /><span
+          class="pv-word"
+          aria-hidden="true"
+          ><span>Jah</span><span class="genda">genda</span></span
+        ><span class="sr">Jahgenda</span></a
+      >
+      <!-- jahgenda:langs -->
+    </header>
+    <main class="wrap pv-main">
+      <!-- jahgenda:policy -->
+    </main>
+    <div class="stripe bottom" aria-hidden="true"><span></span><span></span><span></span></div>
+  </body>
+</html>

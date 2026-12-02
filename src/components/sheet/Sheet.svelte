@@ -149,6 +149,16 @@
     opener = null;
     if (!back || typeof back.focus !== "function") return;
     back.focus({ preventScroll: true });
+    // WebKit sometimes drops that focus without a word, and the focus ends on the body: seen when Leaflet
+    // arrives just as the sheet closes (the Karte opened a moment ago, Back pressed before it was in –
+    // more often since index.html has no preconnect; history.spec.js, about 1 run in 5). So it tries
+    // again a frame later, unless something else has taken the focus by then.
+    if (document.activeElement !== back) {
+      requestAnimationFrame(() => {
+        const lost = !document.activeElement || document.activeElement === document.body;
+        if (lost && !shown && back.isConnected) back.focus({ preventScroll: true });
+      });
+    }
     // The fallback (a #<short> link's row) may be anywhere in the list: bring it into view, clear of the
     // sticky bar and the tab bar. What opened the sheet was on screen already and stays where it is.
     if (!fromOpener) back.scrollIntoView({ block: "center" });
