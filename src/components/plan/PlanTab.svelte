@@ -6,8 +6,8 @@
    *   button that opens the same show sheet as the list, so «Teilen» is 2 taps away (A4) –, venue and town
    *   with the crest, [Tickets ↗ | Infos ↗] [In meinen Kalender] and «Entfernen», which shows the undo
    *   toast (UndoToast.svelte).
-   * - Sold out (#98): «Ausverkauft» under the venue, as in the sheet; the Tickets button stays (waiting
-   *   lists, resale) but is not green.
+   * - Sold out (#98): «Ausverkauft» under the venue (the sheet leads with it as a plate); the Tickets (or
+   *   Infos) button stays (waiting lists, resale) but is not green.
    * - Empty: «Noch nichts geplant.» and how; the installed app adds that browser plans stay in the browser
    *   (A4). In iOS Safari a note says the installed app keeps its own plan.
    * Countdowns and the heading are read in normal case (the visible caps are hidden, a copy speaks). */
@@ -96,7 +96,7 @@
           <div class="card-buttons">
             {#if main}
               <a
-                class="show-btn go{soldOut && tickets ? ' sold-out' : ''}"
+                class="show-btn go{soldOut ? ' sold-out' : ''}"
                 href={main}
                 target="_blank"
                 rel="noopener"

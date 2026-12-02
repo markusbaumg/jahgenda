@@ -40,7 +40,8 @@ centred column:
   **Konzert + Festival**, and the Wo and Was a visitor picks are remembered on that device
 - a tap on a show opens its sheet with every action: Tickets, «＋ In meinen Plan», «In meinen Kalender»,
   «Infos beim Veranstalter», «Teilen» (the phone's share sheet, else the link is copied) and «Auf der Karte
-  zeigen» (Back, or the «‹ Zurück zur Show» pill, brings the sheet back)
+  zeigen» (Back, or the «‹ Zurück zur Show» pill, brings the sheet back); a sold-out show's sheet
+  leads with a red «Ausverkauft» plate instead of the green Tickets, the shop stays as a muted row
 - «Mein Plan»: the shows you plan, as countdown cards in their own tab – stored only in this browser / app
   (see [Mein Plan](#mein-plan-personal-list))
 - «In meinen Kalender» per show: on an iPhone, iPad or Mac the .ics – on an iPhone or iPad, online, the
@@ -100,7 +101,7 @@ src/stores/plan.svelte.js              Mein Plan: the plan (jahStore «marks», 
 src/components/plan/                   The Mein-Plan tab (PlanTab.svelte, section .plan-tab: countdown cards, «Entfernen», the empty state) and its styles.
 src/components/mine/                   The undo toast after «Entfernen» (UndoToast.svelte).
 src/stores/showsheet.svelte.js         The show sheet's state: which show is open; closing it is an install trigger.
-src/components/sheet/ShowSheet.svelte  The show sheet: date line, title, venue, acts / line-up, Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», «Teilen», footnote.
+src/components/sheet/ShowSheet.svelte  The show sheet: date line, title, venue, acts / line-up, Tickets (sold out: the «Ausverkauft» plate, the shop a muted row), «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», «Teilen», footnote.
 src/stores/toast.svelte.js             The note toast's text (at least 6 s, paused while hovered or focused).
 src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), <html data-tab>, Kalender's shows (no Wann), the venue sheet, «Auf der Karte zeigen» and the other steps from a sheet to a tab (stepTo, Back comes back).
 src/stores/info.svelte.js              Whether the Info sheet is open («ⓘ Info», the list end).
@@ -511,8 +512,11 @@ from the title. A range entry (`end_date`) can only be a `festival`.
 `sold_out` is optional and only ever `true`: the scraper sets it when the show's ticket or event page says
 sold out («ausverkauft», «complet», «sold out») and drops the field once that page sells tickets again; a
 run that did not open either page leaves it as it is. The word never goes into the `title`. The page then
-says «Ausverkauft» / «Complet» / «Sold out» in the row, and the Tickets link stays (waiting lists, resale)
-but is no longer the green call to action. «Letzte Tickets» / «low tickets» is not sold out.
+says «Ausverkauft» / «Complet» / «Sold out» in the row and on the Mein-Plan card, and the ticket shop stays
+reachable (waiting lists, resale) but is no longer the green call to action: the show sheet has no green
+button at all – a red «Ausverkauft» plate stands where Tickets (or «Infos ↗») would be, the shop is the
+first, muted link row «Ticketseite · Vielleicht mit Warteliste ↗», the organiser's page a row as usual –,
+the card keeps its Tickets (or Infos) button, not green. «Letzte Tickets» / «low tickets» is not sold out.
 
 `data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
 "Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,
