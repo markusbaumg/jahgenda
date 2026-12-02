@@ -45,7 +45,8 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
   `jahgenda-<canton>.ics` per canton — built by CI from `data/shows.json` on every deploy (`make ics`), together
   with one file per show, `ics/<id>.ics` (the same entry the page builds itself, with the show's `#<short>` link;
   never precached; a file that is gone or does not come leads back to the agenda – `public/404.html`, `src/sw.js`)
-- no login, no ads, no tracking
+- no login, no ads, no tracking – the privacy page `datenschutz.html` (DE · FR · EN, linked from the Info sheet
+  and the list end) says so in full ([Privacy](#privacy-datenschutz))
 
 The data is researched daily by a Claude Code agent (see [Scraper](#scraper)). What counts as reggae is a
 text file anyone can edit.
@@ -109,6 +110,7 @@ src/lib/dom.js                         … the ids / classes the stores reach in
 src/lib/share.js                       … copy to the clipboard (1 s timeout) and the one «Teilen» (navigator.share, else copy text + link); a test guards that nothing else shares.
 src/lib/state-hash.js                  … the pure half of the filter store: the Wann ranges, the Art set and its defaults, the #q=…&wann=…&wo=…&art=…&stil=… hash, old links, the remembered Wo and Was.
 src/lib/load.js                        … the one fetch helper (data/*.json paths, raw.githubusercontent.com) for the agenda and the Mischpult.
+src/lib/privacy.js                     … the privacy page's address in the page's language (datenschutz.html, #fr, #en).
 src/lib/health.js / drops.js           … Mischpult: the watchdog verdict (mirrors check_freshness.py), the dropped-candidate dedupe
                                        and the «Gehört rein» issue link.
 src/lib/markdown.js                    … minimal, escaping Markdown renderer for the repo files the Mischpult shows.
@@ -128,6 +130,10 @@ src/mischpult/main.js                  Its entry: mounts Mischpult.svelte, impor
 src/mischpult/Mischpult.svelte         The tab shell (WAI-ARIA tablist, hash routing, old anchors) and the data loading.
 src/mischpult/sections/                One component per tab (Status, Runs, Dropped, Sources, Prompt, Genres).
 src/mischpult/format.js                de-CH stamps, «vor 3 h», runner / skill / source-status wording.
+datenschutz.html                       The privacy page (third Vite entry, no script, precached): head, lockup, language links; the text is filled in at build.
+src/privacy/texts.js                   Its text in DE · FR · EN (German the source), the names of the two people responsible, the contact, the date.
+src/privacy/render.js                  … rendered into datenschutz.html by vite.config.js (jahgenda-privacy): one <article> per language, escaped.
+src/privacy/privacy.css                Its stylesheet: the agenda's tokens and base, the CSS :target language switch.
 public/log.html                        Redirect to mischpult.html#laeufe (the scraper log moved into the Mischpult).
 public/review.html                     Redirect to mischpult.html#aussortiert (the dropped candidates moved there too).
 public/404.html                        What GitHub Pages serves for a missing address; a gone ics/<id>.ics goes straight back to the agenda.
@@ -567,7 +573,8 @@ WebKit at 200 % text – the A18 release setup, the `textScale` option of `e2e/t
 engine lacks what a check needs (CDP in WebKit, a download event for a calendar file, routing past the
 service worker) the test says so and runs where it can. One spec per area – list, the filter line
 and its Wann / Wo / Was sheets (`filters.spec.js`), the defaults and the remembered Wo and Was
-(`filter-memory.spec.js`), the three views (the map really loads Leaflet), the rows and the show
+(`filter-memory.spec.js`), the three views (the map really loads Leaflet), the privacy page and the hosts a
+list visitor contacts (`privacy.spec.js`), the rows and the show
 sheet (`rows.spec.js`, `sheet.spec.js`), the logo that moves over into the filter line (`bar-logo.spec.js`:
 hidden at the top, at the line's right end once the header is gone, never over a chip or moving one at
 320–1280 px in DE / FR / EN, gone while searching and on Karte, «nach oben» and the focus, the installed app's
@@ -674,6 +681,25 @@ outside its allowed places or a `wa.me` link anywhere in `src/`.
 
 Marks live only in the browser (`localStorage`, key `jahgenda.marks`) – no account, no server, nothing is
 transmitted. Without `localStorage` everything still works; marks then last until the next reload.
+
+## Privacy (Datenschutz)
+
+`datenschutz.html` (owner, 2026-12-01: «mach noch eine datenschutzerklärung rein. wir verwenden absolut keine
+daten von dir»; no Impressum – not required for a non-commercial Swiss hobby site) is the privacy policy for the
+Swiss revDSG (duty to inform, Art. 19), plain and short: who is responsible (the two owners, named once in
+`src/privacy/texts.js`; contact info@jahgenda.ch, no street address), what stays on the device (the jahStore keys,
+the offline cache), GitHub Pages as the host, the map's two hosts, the services a tap leads to, the mail
+forwarding, the rights. German shows by default, `#fr` / `#en` the other two – a CSS `:target` switch, so the
+page is plain HTML without a script, readable offline (precached) and without JS; the Info sheet and the list end
+link the one of the page's language. Every sentence was checked against the code; the text must change with it:
+
+- **No other host before the map opens.** A list visitor contacts jahgenda.ch only – no preconnect in
+  `index.html` (until 2026-12-01 there were two, to unpkg.com and tile.openstreetmap.org, and Chrome opened both
+  connections on every load); Leaflet and the tiles come only when the Karte opens. `e2e/tests/privacy.spec.js`
+  records every request host of the list, a show sheet, the Info sheet, Kalender and Mein Plan.
+- **Drift guards:** `tests/privacy.test.mjs` fails when the map's hosts or a jahStore key are not named in all
+  three languages, or the names show up anywhere else in the source; `tests/test_contract.py` (class `Privacy`)
+  keeps the page an entry, precached, linked and script-free.
 
 ## Roadmap
 

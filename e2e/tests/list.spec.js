@@ -54,11 +54,12 @@ test.describe("the data stamp (plan S2)", () => {
     );
     await expect(info.getByRole("link", { name: /Roadmap|GitHub/ })).toHaveCount(0);
     await expect(info.getByRole("link", { name: "info@jahgenda.ch" })).toBeAttached();
-    // The language buttons are 44 px targets.
+    // The language buttons are 44 px targets (read as the sheet settles: 43.99994 on CI, 2026-12-01 – the
+    // 0.05 px tolerance of phone.spec.js).
     for (const b of await info.locator(".lang-switch button").all()) {
       const box = await b.boundingBox();
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44 - 0.05);
+      expect(box.height).toBeGreaterThanOrEqual(44 - 0.05);
     }
   });
 

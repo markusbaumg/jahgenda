@@ -1,0 +1,162 @@
+/* The privacy page (datenschutz.html, the third Vite entry; the text is src/privacy/texts.js). The agenda's
+ * tokens and base (background and atmosphere, stripes, column, focus ring, .sr) and a small sheet of its
+ * own, prefixed pv-; a page without a script, so the language switch is CSS (:target, below). */
+@import "../styles/tokens.css";
+@import "../styles/base.css";
+
+/* Links: the site's green, gold on hover. In the running text they are underlined – there the colour alone
+ * would not tell a link from the words around it (WCAG 1.4.1). */
+a,
+a:visited {
+  color: var(--green-text);
+  text-decoration: none;
+}
+@media (hover: hover) {
+  a:hover {
+    color: var(--gold);
+  }
+}
+
+/* The head: the lockup back to the agenda, the language links. */
+.pv-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2) var(--s-4);
+  padding-top: var(--s-5);
+  padding-bottom: var(--s-2);
+}
+.pv-brand,
+.pv-brand:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: var(--tap);
+  color: var(--text);
+}
+.pv-brand img {
+  flex: none;
+  width: 40px;
+  height: 40px;
+}
+.pv-word {
+  font-family: var(--font-display);
+  font-size: var(--fs-d1);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+.pv-word .genda {
+  color: var(--gold-text);
+}
+.pv-langs {
+  display: flex;
+  flex-wrap: wrap;
+  margin-right: -10px;
+}
+.pv-langs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 10px;
+  font-size: var(--fs-2);
+  font-weight: 700;
+  color: var(--muted);
+}
+/* The language on screen: German without a target, else the targeted one. */
+body:not(:has(.pv:target)) .pv-langs [data-lang="de"],
+body:has(#de:target) .pv-langs [data-lang="de"],
+body:has(#fr:target) .pv-langs [data-lang="fr"],
+body:has(#en:target) .pv-langs [data-lang="en"] {
+  color: var(--gold-text);
+}
+
+/* The text: the agenda's column, a calm reading size. */
+.pv-main {
+  padding-bottom: var(--s-7);
+}
+.pv {
+  font-size: var(--fs-4);
+  line-height: 1.6;
+  color: var(--muted);
+  /* No hyphenation (it split «jahgenda.ch» and the mail address); a word too long for the line – a German
+   * compound at 200 % text on a small phone – breaks where it must. */
+  overflow-wrap: break-word;
+}
+.pv-title {
+  margin: var(--s-4) 0 var(--s-4);
+  padding-bottom: var(--s-2);
+  font-family: var(--font-display);
+  font-weight: 400;
+  /* The display face is wide: on a narrow phone at large text the title shrinks with the screen. */
+  font-size: min(var(--fs-d2), 11vw);
+  line-height: var(--lh-tight);
+  letter-spacing: 0.01em;
+  color: var(--text);
+}
+.pv-lead {
+  font-size: var(--fs-5);
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text);
+}
+.pv h2 {
+  margin: var(--s-6) 0 var(--s-2);
+  font-size: var(--fs-5);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--gold-text);
+}
+.pv p,
+.pv ul {
+  margin: 0 0 var(--s-3);
+}
+.pv ul {
+  padding-left: 1.25em;
+}
+.pv li + li {
+  margin-top: var(--s-2);
+}
+.pv li::marker {
+  color: var(--gold);
+}
+.pv p a,
+.pv li a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  text-decoration-color: rgba(79, 208, 138, 0.55);
+}
+.pv .pv-stand {
+  margin-top: var(--s-6);
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line-soft);
+  font-size: var(--fs-2);
+}
+.pv p.pv-back a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* One language at a time, without a script: German unless the address names another (#fr, #en). A browser
+ * without :has() shows German and the named one below it. The named article is the first on screen, so
+ * the jump to it stays at the top of the page (the big margin is clamped to 0). */
+.pv:not(:first-of-type) {
+  display: none;
+}
+.pv:target {
+  display: block;
+}
+main:has(.pv:target) .pv:not(:target) {
+  display: none;
+}
+@supports selector(:has(*)) {
+  .pv {
+    scroll-margin-top: 100vh;
+  }
+}
