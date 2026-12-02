@@ -11,7 +11,11 @@
    * Screen readers (plan S2): the H1 is named «Jahgenda» in one word (the two styled halves are hidden, a
    * visually hidden copy speaks), and the tagline reads «Reggae, Dub, Ska, Schweiz» – its tricolour dots and
    * the small caps are hidden from them. A slogan that only repeats the tagline («Reggae, Dub & Ska in der
-   * Schweiz») is skipped; the slogan line itself stays. */
+   * Schweiz») is skipped; the slogan line itself stays.
+   *
+   * The logo moves over (owner, 2026-12-01): once the lockup has left the screen, the filter line shows the
+   * logo at its right end (FilterBar.svelte, watching .logo); its «nach oben» brings the page back here and
+   * the focus to the lockup's link. */
   import { i18n, t } from "../i18n/i18n.svelte.js";
   import { install } from "../stores/install.svelte.js";
   import { info } from "../stores/info.svelte.js";

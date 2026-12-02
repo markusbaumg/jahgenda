@@ -26,7 +26,8 @@ Jahgenda collects them in a single fast list (UI in German, docs in English):
 - filters by canton and genre, full-text search
 - a show is one card (title, time · venue, town with the canton's coat of arms, the acts); a tap
   opens its sheet with every action: Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim
-  Veranstalter» and «Teilen» (the phone's share sheet, else the link is copied)
+  Veranstalter» and «Teilen» (the phone's share sheet, else the link is copied); a sold-out show's sheet
+  leads with a red «Ausverkauft» plate instead of the green Tickets, the shop stays as a muted row
 - «Mein Plan»: the shows you plan, as countdown cards in their own tab – stored only in this browser / app
 - «In meinen Kalender» per show: on an iPhone, iPad or Mac the .ics – on an iPhone or iPad, online, the
   show's own file `ics/<id>.ics` (a blob download is unreliable in the installed app), offline and on a Mac the
@@ -74,14 +75,14 @@ src/components/SubscribeLinks.svelte   «Kalender abonnieren: Apple/Outlook · G
 src/components/festival/               The festival line-up in the show sheet (by day, «Tag offen», «Line-up folgt») and the card styles.
 src/stores/agenda.svelte.js            The reactive store: shows + derived fields, genres, venues, filters, visible list, the stamp; the quiet reload after 1 h.
 src/stores/filters.svelte.js           Filter UI state: which sheet is open, the tab (#view=), the words of the line (values, names, result line, status), the URL hash, the remembered Wo and Was.
-src/components/filters/                The filter line «Suche · Wann · Wo · Was», the Wann / Wo / Was sheets, the result line, the empty state, the hidden-types offer (HiddenTypes.svelte), URL glue.
+src/components/filters/                The filter line «Suche · Wann · Wo · Was» (and the logo that moves over into it), the Wann / Wo / Was sheets, the result line, the empty state, the hidden-types offer (HiddenTypes.svelte), URL glue.
 src/stores/reveal.svelte.js            Deep links #<short>: open the show sheet (the token leaves the address), the stale-link note.
 src/components/list/                   The stale-link note (LinkNote) and the list styles.
 src/stores/plan.svelte.js              Mein Plan: the plan (jahStore «marks», any value counts), plan / unplan / undo, pruning after a good load («marks.missing»), the first-plan toast.
 src/components/plan/                   The Mein-Plan tab (PlanTab.svelte: countdown cards, «Entfernen», the empty state) and its styles.
 src/components/mine/                   The undo toast after «Entfernen» (UndoToast.svelte).
 src/stores/showsheet.svelte.js         The show sheet's state: which show is open; closing it is an install trigger.
-src/components/sheet/ShowSheet.svelte  The show sheet: date line, title, venue, acts / line-up, Tickets, «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», «Teilen», footnote.
+src/components/sheet/ShowSheet.svelte  The show sheet: date line, title, venue, acts / line-up, Tickets (sold out: the «Ausverkauft» plate, the shop a muted row), «＋ In meinen Plan», «In meinen Kalender», «Infos beim Veranstalter», «Teilen», footnote.
 src/stores/toast.svelte.js             The note toast's text (at least 6 s, paused while hovered or focused).
 src/stores/views.svelte.js             The tabs (setTab: replaceState, the active tab scrolls to the top), <html data-tab>, Kalender's shows (no Wann), the venue sheet, «Auf der Karte zeigen» and the other steps from a sheet to a tab (stepTo, Back comes back).
 src/stores/info.svelte.js              Whether the Info sheet is open («ⓘ Info», the list end).
@@ -198,6 +199,23 @@ short value that ellipsizes («Wochenende», «Bern & …») and is named «Wann
 - **Suche** — word starts over title, venue, town, canton, region and acts; a style word must be whole
   («ska» finds the ska shows, not «Skarra Mucci»); dots, «St.» / «Sankt», accents and the spoken short
   names fold (O.B.F = obf, Züri = Zürich); regions in DE / FR / EN («romandy», «Tessin»).
+
+**The logo moves over** (owner, 2026-12-01, dictated: «when scrolled down, show the jahgenda logo on the
+right, so it moves over»). Once the header's lockup has left the screen (an IntersectionObserver on it; in
+the installed app, behind the status bar counts as gone), Jahgenda slides in at the line's right end with a
+fade (200 ms; under reduced motion it just appears) and goes the same way when the lockup comes back. It is
+a button, «Jahgenda – nach oben» (fr «… haut de page», en «… back to the top»; the name starts with the
+wordmark it shows): back to the top, smooth unless reduced motion, the focus on the header's logo link. The
+chips come first: the logo is out of the flow, so no chip ever moves, shrinks or wraps for it and «Suche»
+keeps its word; it takes only the room right of the last chip, on that chip's row (`room()` in
+`FilterBar.svelte`, measured on every resize like `fit()`) – the mark and JAHGENDA in the header's face and
+colours where 16 px of air are left beside them, else the mark alone (8 px), else nothing. On macOS fonts at
+100 % text: a desktop shows the lockup (the mark alone next to a long search term), a 430 px phone the mark,
+a 320–390 px phone nothing with the default «Konzert · Festival» (it fills the line; with Was = «Alle» the
+mark comes from 390 px in German); at 200 % text it sits on the last row, next to a Was of its own. Hidden
+while the search field is open and on Karte (no header there, nothing to scroll); the line is not on Mein
+Plan. Hidden it is inert – no tab stop, nothing for a screen reader, no clicks –, and a focused logo stays
+until the focus leaves it (Tab onto a control of the stuck bar can scroll the page back under the header).
 
 **What a page starts with** (owner, 2026-12-01). A first visit shows **Konzert + Festival**: Soundsystem &
 DJ and Party are left out, and said so – the Was control reads «Konzert · Festival», the result line «86 Shows
@@ -490,8 +508,11 @@ from the title. A range entry (`end_date`) can only be a `festival`.
 `sold_out` is optional and only ever `true`: the scraper sets it when the show's ticket or event page says
 sold out («ausverkauft», «complet», «sold out») and drops the field once that page sells tickets again; a
 run that did not open either page leaves it as it is. The word never goes into the `title`. The page then
-says «Ausverkauft» / «Complet» / «Sold out» in the row, and the Tickets link stays (waiting lists, resale)
-but is no longer the green call to action. «Letzte Tickets» / «low tickets» is not sold out.
+says «Ausverkauft» / «Complet» / «Sold out» in the row and on the Mein-Plan card, and the ticket shop stays
+reachable (waiting lists, resale) but is no longer the green call to action: the show sheet has no green
+button at all – a red «Ausverkauft» plate stands where Tickets (or «Infos ↗») would be, the shop is the
+first, muted link row «Ticketseite · Vielleicht mit Warteliste ↗», the organiser's page a row as usual –,
+the card keeps its Tickets (or Infos) button, not green. «Letzte Tickets» / «low tickets» is not sold out.
 
 `data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
 "Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,
@@ -566,7 +587,10 @@ engine lacks what a check needs (CDP in WebKit, a download event for a calendar 
 service worker) the test says so and runs where it can. One spec per area – list, the filter line
 and its Wann / Wo / Was sheets (`filters.spec.js`), the defaults and the remembered Wo and Was
 (`filter-memory.spec.js`), the three views (the map really loads Leaflet), the rows and the show
-sheet (`rows.spec.js`, `sheet.spec.js`), Mein Plan (`plan.spec.js`), «In meinen Kalender» opening
+sheet (`rows.spec.js`, `sheet.spec.js`), the logo that moves over into the filter line (`bar-logo.spec.js`:
+hidden at the top, at the line's right end once the header is gone, never over a chip or moving one at
+320–1280 px in DE / FR / EN, gone while searching and on Karte, «nach oben» and the focus, the installed app's
+status bar), Mein Plan (`plan.spec.js`), «In meinen Kalender» opening
 `ics/<id>.ics` on an iPhone (`ics.spec.js`; the blob offline and on a Mac, Google Calendar elsewhere, the way
 back when the file is gone or the network drops), the installed app (`standalone.spec.js`: safe-area insets
 of 47/34 px over CDP, the tab bar and every sheet above the home indicator, no «App» pill, nothing past the
@@ -606,8 +630,9 @@ list still loads offline. `LIVE_URL=… make smoke-live` points it elsewhere.
 ### Changing the logo
 
 Logo #10 (Swiss cross on red/gold/green stripes) is active: `public/img/logo/jahgenda.svg` is referenced in
-the header (`src/components/Header.svelte`, and its copy in the boot shell of `index.html`) and the Mischpult, as favicon, in the sticky bar and in
-the manifest (`vite.config.js`) / the PWA icons (`make icons` re-renders those). All ten variants live in
+the header (`src/components/Header.svelte`, and its copy in the boot shell of `index.html`) and the Mischpult,
+as favicon, in the filter line once the header is gone (`FilterBar.svelte`) and in the manifest
+(`vite.config.js`) / the PWA icons (`make icons` re-renders those). All ten variants live in
 `public/img/logo/NN-name.svg` (icon) and `NN-name-wordmark.svg` (icon + wordmark); the picker page is
 `design/logos.html` (https://jahgenda.ch/design/logos.html). To switch: copy the chosen
 icon over `public/img/logo/jahgenda.svg`, run `make icons`, commit.

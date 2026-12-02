@@ -89,8 +89,9 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   (criteria.md → Nearby) use country codes D/F/I/A/FL as `canton`. Every show needs `source_url` and a venue in
   `data/venues.json`. Optional `tickets` link. Optional `sold_out: true` (#98, owner call 2026-11-30): set only
   when the ticket or event page says sold out, dropped once it sells again, never `false`, never «ausverkauft»
-  in the title; the row says it and the Tickets link stays but is not green. Festivals: spec in
-  `design/festival-spec.md` (end_date + days).
+  in the title; the row says it, the show sheet leads with a red «Ausverkauft» plate (no green button), and the
+  ticket shop stays reachable but is never green (a muted row in the sheet, a plain button on the Mein-Plan
+  card). Festivals: spec in `design/festival-spec.md` (end_date + days).
   Optional `type` (story S5 of the redesign): one slug of `data/types.json` (concert, soundsystem, party, festival),
   set only when the event page says so and only on a show that has none (skills never change or remove an
   existing `type`, it may be a hand fix), never backfilled; a show with `end_date` can only be `festival`; without
@@ -143,6 +144,12 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   and offered at the list end and in the empty state («25 weitere Shows: Soundsystem & DJ, Party · Zeigen»).
   Trade-off, accepted: soundsystem nights are core to the scene, and about a quarter of the upcoming shows
   (25 of 111 on 2026-12-01) are now one tap away – revisit if visitors miss them.
+- **The logo moves over (owner, 2026-12-01, dictated):** «when scrolled down, show the jahgenda logo on the
+  right, so it moves over» → once the header's lockup is off screen, the filter line shows Jahgenda at its
+  right end, a button «Jahgenda – nach oben» (back to the top, the focus on the header's logo link). The
+  chips come first: it only takes the room they leave (mark + JAHGENDA, else the mark, else nothing) and never
+  moves one, so on most phones at 100 % text the default line is full and it does not show; not while
+  searching, not on Karte (README «Filters», `FilterBar.svelte`).
 - **Mischpult (owners' console, story #55):** `mischpult.html` is the second Vite entry (`src/mischpult/`) and the
   one tool for the owners: tabs Status (heartbeat + watchdog verdict), Läufe (the run log), Aussortiert (dropped
   candidates, deduped across runs, «Gehört rein»), Quellen & Venues, Prompt & Regeln, Genres — each by

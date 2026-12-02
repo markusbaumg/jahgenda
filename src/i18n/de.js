@@ -29,6 +29,9 @@ export default {
   "filter.what": "Was",
   // A set control's name: «Wann: Wochenende» (A10).
   "filter.named": "{name}: {value}",
+  // The logo at the line's right end once the header is gone (FilterBar.svelte): it goes back to the top.
+  // The name starts with what it shows, the wordmark (WCAG 2.5.3, label in name).
+  "bar.top": "Jahgenda – nach oben",
   "search.label": "Suche",
   "search.placeholder": "Band, Club, Ort …",
   "search.cancel": "Abbrechen",
@@ -120,6 +123,8 @@ export default {
   "typeTag.party": "Party",
   "typeTag.festival": "Festival",
   "sheet.tickets": "Tickets",
+  "sheet.ticketPage": "Ticketseite",
+  "sheet.waitingList": "Vielleicht mit Warteliste",
   "sheet.infos": "Infos",
   "sheet.calendar": "In meinen Kalender",
   "sheet.organiser": "Infos beim Veranstalter",
