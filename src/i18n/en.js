@@ -146,6 +146,8 @@ export default {
   "typeTag.party": "Party",
   "typeTag.festival": "Festival",
   "sheet.tickets": "Tickets",
+  "sheet.ticketPage": "Ticket page",
+  "sheet.waitingList": "Maybe with a waiting list",
   "sheet.infos": "Info",
   "sheet.calendar": "Add to calendar",
   "sheet.organiser": "More info from the organiser",

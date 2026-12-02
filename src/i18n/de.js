@@ -120,6 +120,8 @@ export default {
   "typeTag.party": "Party",
   "typeTag.festival": "Festival",
   "sheet.tickets": "Tickets",
+  "sheet.ticketPage": "Ticketseite",
+  "sheet.waitingList": "Vielleicht mit Warteliste",
   "sheet.infos": "Infos",
   "sheet.calendar": "In meinen Kalender",
   "sheet.organiser": "Infos beim Veranstalter",
