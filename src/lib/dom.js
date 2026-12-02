@@ -4,6 +4,7 @@
  * silently break a store's focus or scroll handling. The e2e suite uses the same ids. */
 
 export const ID = {
+  top: "top", // Header.svelte – the header (its lockup leaving the screen brings the logo into the filter line)
   filters: "filters", // FilterBar.svelte – the sticky filter line (its height is the scroll offset)
   q: "q", // FilterBar.svelte – the search field
   searchOpen: "search-open", // FilterBar.svelte – «Suche»: opens the search field
@@ -21,6 +22,8 @@ export const ID = {
 };
 
 export const CLASS = {
+  lockup: "logo", // Header.svelte – the lockup (h1): out of view → the logo in the filter line (FilterBar.svelte)
+  homeLink: "logo-link", // Header.svelte – the lockup's link: the focus after the filter line's «nach oben»
   resultLine: "result-line", // ResultLine.svelte
   show: "show", // Row.svelte – one row, with data-id = the show's id
   row: "row", // Row.svelte – the row's one button (opens the show sheet)

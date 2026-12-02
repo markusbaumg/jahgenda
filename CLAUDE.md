@@ -179,6 +179,12 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   and offered at the list end and in the empty state («25 weitere Shows: Soundsystem & DJ, Party · Zeigen»).
   Trade-off, accepted: soundsystem nights are core to the scene, and about a quarter of the upcoming shows
   (25 of 111 on 2026-12-01) are now one tap away – revisit if visitors miss them.
+- **The logo moves over (owner, 2026-12-01, dictated):** «when scrolled down, show the jahgenda logo on the
+  right, so it moves over» → once the header's lockup is off screen, the filter line shows Jahgenda at its
+  right end, a button «Jahgenda – nach oben» (back to the top, the focus on the header's logo link). The
+  chips come first: it only takes the room they leave (mark + JAHGENDA, else the mark, else nothing) and never
+  moves one, so on most phones at 100 % text the default line is full and it does not show; not while
+  searching, not on Karte (README «Filters», `FilterBar.svelte`).
 - **Mischpult (owners' console, story #55):** `mischpult.html` is the second Vite entry (`src/mischpult/`) and the
   one tool for the owners: tabs Status (heartbeat + watchdog verdict), Läufe (the run log), Aussortiert (dropped
   candidates, deduped across runs, «Gehört rein»), Quellen & Venues, Prompt & Regeln, Genres — each by
