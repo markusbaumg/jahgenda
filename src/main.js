@@ -7,3 +7,7 @@ import "./i18n/i18n.svelte.js";
 import App from "./App.svelte";
 
 mount(App, { target: document.getElementById("app") });
+// The boot shell (index.html #boot, #99) stood in for the header and the skeleton until now; the app has
+// drawn its own in this same task, in the same place, so the next frame shows only the app.
+document.getElementById("boot")?.remove();
+if (import.meta.env.DEV) document.getElementById("boot-dev-css")?.remove();

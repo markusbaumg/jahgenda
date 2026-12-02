@@ -18,8 +18,18 @@ export const DATA = {
 // the console reads them straight from main on GitHub.
 export const RAW = "https://raw.githubusercontent.com/markusbaumg/jahgenda/main/";
 
+// The boot script in index.html (#99) starts the agenda's first two requests before the bundle is in
+// (window.jahBoot.early): the first get() of such a url takes that response, once; every later one fetches.
+function early(url) {
+  const waiting = typeof window !== "undefined" && window.jahBoot && window.jahBoot.early;
+  if (!waiting || !waiting[url]) return null;
+  const res = waiting[url];
+  delete waiting[url];
+  return res;
+}
+
 async function get(url) {
-  const res = await fetch(url, { cache: "no-cache" });
+  const res = await (early(url) || fetch(url, { cache: "no-cache" }));
   if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
   return res;
 }

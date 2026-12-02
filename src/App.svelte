@@ -1,5 +1,5 @@
 <script>
-  /* The page, the shell of an installed phone app (PLAN S7): skip links, the tricolor stripes, the header
+  /* The page, the shell of an installed phone app (PLAN S7): skip links, the header
    * («App» and «ⓘ Info»), the tab bar (Liste · Karte · Kalender · Mein Plan – drawn at the bottom, early in
    * the DOM for the keyboard), the agenda (filter bar, list / calendar / map / Mein Plan, status), the list
    * end and the sheets (Wann / Wo / Was, show, Info, install). Ids and copy of the e2e contract are those of src/lib/dom.js. */
@@ -90,7 +90,7 @@
 <!-- Keyboard: jump straight to the agenda or past it to the list end. -->
 <a class="skip" href="#views">{t("skip.agenda")}</a>
 <a class="skip" href="#foot">{t("skip.footer")}</a>
-<div class="stripe" aria-hidden="true"><span></span><span></span><span></span></div>
+<!-- The top stripe is in index.html: it is part of the first paint (the boot shell, #99) and stays. -->
 
 <Header />
 
