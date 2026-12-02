@@ -225,7 +225,7 @@
   color: var(--muted);
 }
 /* Sold out (#98): a red plate where the green Tickets button would be – the word in the display face, a
- * stamp, not a control (no ↗, no hover, no pointer). */
+ * stamp, not a control (no ↗, no hover, no pointer). A Mein-Plan card shows the same plate (#138). */
 .show-sold-out {
   container-type: inline-size; /* the word's size below asks how wide the plate is */
   display: flex;

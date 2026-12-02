@@ -536,11 +536,12 @@ from the title. A range entry (`end_date`) can only be a `festival`.
 `sold_out` is optional and only ever `true`: the scraper sets it when the show's ticket or event page says
 sold out («ausverkauft», «complet», «sold out») and drops the field once that page sells tickets again; a
 run that did not open either page leaves it as it is. The word never goes into the `title`. The page then
-says «Ausverkauft» / «Complet» / «Sold out» in the row and on the Mein-Plan card, and the ticket shop stays
+says «Ausverkauft» / «Complet» / «Sold out» in the row, and the ticket shop stays
 reachable (waiting lists, resale) but is no longer the green call to action: the show sheet has no green
 button at all – a red «Ausverkauft» plate stands where Tickets (or «Infos ↗») would be, the shop is the
 first, muted link row «Ticketseite · Vielleicht mit Warteliste ↗», the organiser's page a row as usual –,
-the card keeps its Tickets (or Infos) button, not green. «Letzte Tickets» / «low tickets» is not sold out.
+a Mein-Plan card shows the same plate above its Tickets (or Infos) button, which stays but is not green.
+«Letzte Tickets» / «low tickets» is not sold out.
 
 `data/genres.json` (human-owned, Seraina's list): `{ "note": "…", "genres": [ { "slug": "dancehall", "label":
 "Dancehall", "family": "reggae", "maps": "dancehall, ragga, bashment" } ] }` – the order is the filter order,
