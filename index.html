@@ -292,12 +292,13 @@
         const mobile =
           /iPhone|iPod|iPad|Android/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
         if (standalone || !mobile) boot.querySelector(".app-pill").remove();
-        // «Suche» as FilterBar draws it at the first paint: a search term in the link shows the term, and with
-        // no filter set (an «Alle» link) it shows its word; both make the line 4 px lower than the magnifier.
+        // «Suche» as FilterBar draws it at the first paint: a search term in the link (a shared search) shows
+        // the term, which makes the line 4 px lower than the magnifier alone. (An «Alle» link shows the word
+        // «Suche» only where it fits – FilterBar measures that –, so it keeps the first-visit line.)
         try {
-          const h = new URLSearchParams(location.hash.slice(1));
-          const set = ["wo", "stil", "wann", "g"].some((k) => h.get(k)) || h.get("art") !== "all";
-          if (h.get("q") || !set) boot.querySelector(".fl-search").classList.remove("compact");
+          if (new URLSearchParams(location.hash.slice(1)).get("q")) {
+            boot.querySelector(".fl-search").classList.remove("compact");
+          }
         } catch {
           /* no URLSearchParams: the first-visit line */
         }
