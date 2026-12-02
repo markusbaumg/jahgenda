@@ -81,9 +81,9 @@ async function scrollToTop(page) {
   await expect(page.locator("#filters")).not.toHaveClass(/\bstuck\b/);
   await expect(logo(page)).toBeHidden();
 }
-// The line once it is still: two snapshots alike in a row. fit() (the «Suche» chip's width) answers a resize
+// The line once it is still: two snapshots alike in a row. fit() (the «Suche» chip's width) answers a load
 // or a tab in a frame of its own, after its ResizeObserver, so a snapshot just after one can come a frame
-// early (CI's WebKit: the search pill 129.6 px, then 71 px once fit() made it tight).
+// early.
 async function steady(page) {
   const same = (a, b) =>
     JSON.stringify(a.chips) === JSON.stringify(b.chips) && a.mode === b.mode && a.visible === b.visible;
@@ -200,7 +200,7 @@ test("the chips come first: mark and wordmark, the mark alone or nothing – nev
   page,
   textScale,
 }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(180_000);
   const height = page.viewportSize().height;
   const seen = [];
   for (const [lang, hash] of [
@@ -210,13 +210,16 @@ test("the chips come first: mark and wordmark, the mark alone or nothing – nev
     ["de", "q=riddim&art=concert,festival"], // a set search: «riddim» and ✕ in the line
     ["de", "art=all"],
   ]) {
-    await page.setViewportSize({ width: 390, height });
-    await page.goto(`/?lang=${lang}#${hash}`);
-    await expect(page.locator("#list .show").first()).toBeVisible();
-    await page.evaluate(() => document.fonts.ready);
     for (const width of [320, 360, 375, 390, 430, 1280]) {
       const what = `${lang} #${hash} at ${width} px`;
+      // A fresh load at each width, as a phone has one: after an in-place resize Playwright's WebKit on
+      // Linux (CI) delivers no ResizeObserver until something repaints – fit() would still answer for the
+      // old width (the search pill 129.6 px at 320, then 71 px after the scroll), with or without the logo.
       await page.setViewportSize({ width, height });
+      await page.goto("about:blank");
+      await page.goto(`/?lang=${lang}#${hash}`);
+      await expect(page.locator("#list .show").first()).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
       await scrollToTop(page); // hidden at the top
       const top = await steady(page);
       await scrollPastHeader(page);
