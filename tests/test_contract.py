@@ -140,11 +140,14 @@ class AppShell(unittest.TestCase):
             (ROOT / "src" / "styles" / p).resolve() for p in re.findall(r'^@import "([^"]+)";', index, re.M)
         ]
         self.assertEqual(len(listed), len(set(listed)), "a stylesheet is imported twice")
-        # The Mischpult (second entry) has its own sheet, imported by its entry right after index.css.
+        # The Mischpult (second entry) has its own sheet, imported by its entry right after index.css; the
+        # privacy page (third entry, no script) links its own, which imports the tokens and the base.
         console_css = (ROOT / "src" / "mischpult" / "mischpult.css").resolve()
+        privacy_css = (ROOT / "src" / "privacy" / "privacy.css").resolve()
         on_disk = {p.resolve() for p in (ROOT / "src").rglob("*.css")} - {
             (ROOT / "src" / "styles" / "index.css").resolve(),
             console_css,
+            privacy_css,
         }
         self.assertEqual(
             sorted(map(str, on_disk - set(listed))), [], "stylesheets missing from src/styles/index.css"
@@ -381,7 +384,7 @@ class Mischpult(unittest.TestCase):
     def test_second_vite_entry(self):
         self.assertTrue((ROOT / "mischpult.html").is_file())
         self.assertFalse((PUBLIC / "mischpult.html").exists(), "a public/ copy would clash with the entry")
-        self.assertRegex(VITE_CONFIG, r'input: \{ index: "index\.html", mischpult: "mischpult\.html" \}')
+        self.assertRegex(VITE_CONFIG, r'input: \{ index: "index\.html", mischpult: "mischpult\.html"[, }]')
         html = (ROOT / "mischpult.html").read_text(encoding="utf-8")
         self.assertIn('<meta name="robots" content="noindex, nofollow" />', html)
         self.assertIn('src="/src/mischpult/main.js"', html)
@@ -408,6 +411,48 @@ class Mischpult(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Privacy(unittest.TestCase):
+    """The privacy page (Datenschutz, 2026-12-01): a third Vite entry, static (no script), precached, linked
+    from the Info sheet and the list end; and the agenda reaches out to no other host before the map opens."""
+
+    PAGE = (ROOT / "datenschutz.html").read_text(encoding="utf-8")
+
+    def test_third_vite_entry_rendered_at_build(self):
+        self.assertFalse((PUBLIC / "datenschutz.html").exists(), "a public/ copy would clash with the entry")
+        self.assertIn('datenschutz: "datenschutz.html"', VITE_CONFIG)
+        for slot in ("<!-- jahgenda:langs -->", "<!-- jahgenda:policy -->"):
+            self.assertEqual(self.PAGE.count(slot), 1, slot)
+            self.assertIn(f'"{slot}"', VITE_CONFIG, f"the plugin does not fill {slot}")
+        self.assertIn('<link rel="stylesheet" href="/src/privacy/privacy.css" />', self.PAGE)
+        css = (ROOT / "src" / "privacy" / "privacy.css").read_text(encoding="utf-8")
+        self.assertIn('@import "../styles/tokens.css";\n@import "../styles/base.css";', css)
+
+    def test_readable_without_js_and_indexable(self):
+        self.assertNotIn("<script", self.PAGE, "the page reads without JS: no script at all")
+        self.assertNotIn("noindex", self.PAGE)
+        self.assertIn('<html lang="de-CH">', self.PAGE)
+        self.assertNotIn("mischpult", self.PAGE.lower())
+
+    def test_precached_never_ignored(self):
+        self.assertIn("datenschutz.html", shell_files())
+        self.assertNotIn("datenschutz", VITE_CONFIG.split("globIgnores")[1].split("]")[0])
+
+    def test_linked_from_the_info_sheet_and_the_list_end(self):
+        for part in ("info/InfoSheet.svelte", "ListEnd.svelte"):
+            src = (ROOT / "src" / "components" / part).read_text(encoding="utf-8")
+            self.assertIn("href={privacyHref(i18n.locale)}", src, part)
+            self.assertIn('{t("privacy.link")}', src, part)
+
+    def test_no_third_party_hints_on_the_agenda(self):
+        # A <link rel=preconnect> to the map's hosts opened a connection on every load (datenschutz.html:
+        # «Solange du die Karte nicht öffnest, kontaktiert die Seite keinen von ihnen»).
+        for page in ("index.html", "datenschutz.html"):
+            html = (ROOT / page).read_text(encoding="utf-8")
+            rel = r'rel="(?:preconnect|dns-prefetch|prefetch|preload|modulepreload)"'
+            hints = re.findall(rf"<link[^>]+{rel}[^>]*>", html)
+            self.assertEqual([h for h in hints if re.search(r'href="(https?:)?//', h)], [], page)
 
 
 class Watchdog(unittest.TestCase):

@@ -192,6 +192,13 @@ on Sat 2026-10-31 and Sun 2026-11-29 (`validate.yml`). A test that touches dates
   only redirects to `#laeufe` / `#aussortiert`. Hidden: no links from the public pages, noindex, not in robots.txt
   (a Disallow line would advertise it), not in the service worker's precache. Never call it «admin» (scanners
   try that path first).
+- **Datenschutz (owner, 2026-12-01, dictated: «mach noch eine datenschutzerklärung rein. wir verwenden absolut
+  keine daten von dir. impressum brauche ich nicht, oder?»):** `datenschutz.html` (DE · FR · EN, README
+  «Privacy»), no Impressum. The one exception to «Kusi, never Markus»: the policy names the two people
+  responsible in full, as the owners wrote them – only in `src/privacy/texts.js` (`RESPONSIBLE`). A list visitor
+  contacts no host but jahgenda.ch: no preconnect, font, script or image from another origin outside the Karte.
+  A change that contacts another host, stores another key or links another service changes the policy in the
+  same PR (`tests/privacy.test.mjs`, `e2e/tests/privacy.spec.js` guard the hosts and keys).
 - **Design documents:** `design/logos.html` (picker), `design/festival-spec.md` (the data model holds; its
   rendering is superseded), `design/pwa-spec.md` (superseded in part: install, sharing, updates – notes at its
   top), `design/ui-revamp.md` (the look, the motion tokens and the contrast / size / focus / reduced-motion rules

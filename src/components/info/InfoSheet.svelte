@@ -7,6 +7,8 @@
    * - «Über Jahgenda»: the photo centred above the text, which is unchanged;
    * - «Kalender abonnieren: Apple/Outlook · Google · Adresse kopieren» (SubscribeLinks.svelte, A7);
    * - Kontakt: «Show fehlt oder falsch?» and a real mailto: link (A8);
+   * - «Keine Cookies, kein Tracking … Datenschutz ›»: the privacy page in the page's language
+   *   (datenschutz.html, src/lib/privacy.js);
    * - the language switch (44 px targets) and the stamp line in plain words, with «Neu laden»: the
    *   installed app has no reload control, so this looks for a new version and reloads (pwa.refresh).
    * The section heading is spoken in normal case: the visible copy carries the small caps and is hidden
@@ -18,7 +20,8 @@
   import { install } from "../../stores/install.svelte.js";
   import { agenda } from "../../stores/agenda.svelte.js";
   import { pwa } from "../../stores/pwa.svelte.js";
-  import { t } from "../../i18n/i18n.svelte.js";
+  import { i18n, t } from "../../i18n/i18n.svelte.js";
+  import { privacyHref } from "../../lib/privacy.js";
 
   const installed = $derived(install.kind === "standalone");
 </script>
@@ -81,6 +84,12 @@
     <p class="info-row info-contact">
       {t("info.missing")}
       <a href="mailto:info@jahgenda.ch" data-info="mail">info@jahgenda.ch</a>
+    </p>
+    <p class="info-row info-privacy">
+      {t("info.privacy")}
+      <a href={privacyHref(i18n.locale)} data-info="privacy"
+        >{t("privacy.link")}<span aria-hidden="true">&nbsp;›</span></a
+      >
     </p>
     <div class="info-row info-lang">
       <span aria-hidden="true">{t("lang.label")}</span>

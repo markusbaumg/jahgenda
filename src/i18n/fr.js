@@ -271,6 +271,8 @@ export default {
     other: "C'est tout pour cette sélection : {n} concerts.",
   },
   "end.info": "À propos · Contact",
+  "privacy.link": "Protection des données",
+  "info.privacy": "Pas de cookies, pas de pistage : Jahgenda ne collecte rien sur toi.",
   // --- Über Jahgenda (the Info sheet) ---------------------------------------------------------------
   "about.title": "À propos de Jahgenda",
   "about.photo": "Seraina et Kusi, photographiés d'en haut, un gobelet à la main",
