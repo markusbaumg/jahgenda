@@ -3,6 +3,64 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-05T06:08:42+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk der Cloud-Umgebung gesperrt: Egress-Proxy verweigert alle Quellen (CONNECT 403 / ENOTFOUND), Umgebung braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 0,
+      "total": 106,
+      "failed_sources": [
+        "https://skalender.net/ (ENOTFOUND – Host ausserhalb der erlaubten Netzwerk-Domains)",
+        "https://www.petzi.ch/en/search/?q=reggae (ENOTFOUND – Host nicht erlaubt)",
+        "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html (ENOTFOUND – Host nicht erlaubt)",
+        "https://www.google.com/ (curl: CONNECT tunnel 403)",
+        "https://en.wikipedia.org/ (curl: CONNECT tunnel 403)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk der Cloud-Umgebung gesperrt: Egress-Proxy verweigert alle Quellen (CONNECT 403 / ENOTFOUND), Umgebung braucht Network access = Full.",
+        "Nur die Websuche funktionierte; keine Quellseite liess sich öffnen. Ohne geöffnete Seite wird nichts aufgenommen (Regel «Never invent») – Daten unverändert, die Seite zeigt den Stand vom 01.12.",
+        "Nur vergangene Shows (03.–04.12., 5 Stück) entfernt, damit die Daten validieren; nicht als «removed» gezählt.",
+        "Abhilfe: in der Cloud-Umgebung der Routine «Jahgenda – Shows (täglich)» Network access auf Full stellen (CLAUDE.md → Routines)."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "ENOTFOUND (Netzwerk-Policy)"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "ENOTFOUND (Netzwerk-Policy)"
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "ENOTFOUND (Netzwerk-Policy)"
+        },
+        {
+          "name": "search: reggae konzert schweiz Dezember 2026",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-01T08:51:35+01:00",
       "runner": "launchd",
       "ok": true,

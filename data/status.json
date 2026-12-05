@@ -1,14 +1,14 @@
 {
-  "ok": true,
+  "ok": false,
   "skill": "scrape-shows",
-  "at": "2026-12-01T08:51:35+01:00",
-  "runner": "launchd",
+  "at": "2026-12-05T06:08:42+01:00",
+  "runner": "cloud",
   "counts": {
-    "added": 23,
-    "updated": 1,
+    "added": 0,
+    "updated": 0,
     "removed": 0,
-    "total": 111
+    "total": 106
   },
-  "failed_sources": 16,
-  "error": null
+  "failed_sources": 5,
+  "error": "Netzwerk der Cloud-Umgebung gesperrt: Egress-Proxy verweigert alle Quellen (CONNECT 403 / ENOTFOUND), Umgebung braucht Network access = Full"
 }
