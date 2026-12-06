@@ -3,6 +3,56 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-06T06:10:00+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk der Cloud-Umgebung gesperrt: Egress-Proxy verweigert alle Quellen (CONNECT 403 / ENOTFOUND), Umgebung braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 0,
+      "total": 99,
+      "failed_sources": [
+        "https://skalender.net/ (ENOTFOUND – Host ausserhalb der erlaubten Netzwerk-Domains, auch per WebFetch)",
+        "https://www.petzi.ch/en/search/?q=reggae (CONNECT 403 – Host nicht erlaubt)",
+        "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html (CONNECT 403 – Host nicht erlaubt)",
+        "https://en.wikipedia.org/ (CONNECT 403 – Host nicht erlaubt)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk der Cloud-Umgebung gesperrt: Egress-Proxy verweigert alle Quellen (CONNECT 403 / ENOTFOUND), Umgebung braucht Network access = Full.",
+        "Zweiter Tag in Folge (wie 05.12.): keine Quellseite liess sich öffnen. Ohne geöffnete Seite wird nichts aufgenommen (Regel «Never invent») – Daten unverändert.",
+        "Nur vergangene Shows (05.12., 7 Stück) entfernt, damit die Daten validieren; nicht als «removed» gezählt.",
+        "Abhilfe: in der Cloud-Umgebung der Routine «Jahgenda – Shows (täglich)» Network access auf Full stellen (CLAUDE.md → Routines). Fallback: make scrape auf dem Mac."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "ENOTFOUND"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "CONNECT 403"
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "CONNECT 403"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-05T06:08:42+01:00",
       "runner": "cloud",
       "ok": false,
