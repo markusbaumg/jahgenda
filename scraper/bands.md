@@ -299,3 +299,5 @@ Setting: **Search suggestions automatically: yes**
 - Mahom — dub, found via Château Rouge
 - Organic Sound System — soundsystem, dub, found via Château Rouge
 - Mike Love — reggae, found via Mühle Hunziken
+- Baspa Ricardo — ska, reggae, found via ONO
+- Patskats — ska-punk, ska, found via wydeKantine

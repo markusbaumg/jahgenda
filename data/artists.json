@@ -93,7 +93,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Summerjam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Anthony B": {
       "genres": [
@@ -216,9 +217,12 @@
       "tour_checked": "2026-11-09"
     },
     "Baspa Ricardo": {
-      "genres": [],
-      "source": "",
-      "checked": "2026-10-13"
+      "genres": [
+        "ska",
+        "reggae"
+      ],
+      "source": "https://www.onobern.ch/events/baspa-ricardo-3/",
+      "checked": "2026-12-09"
     },
     "Bass Resistance": {
       "genres": [],
@@ -278,7 +282,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Biga Ranx": {
       "genres": [
@@ -302,7 +307,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Reggae Jam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Black Uhuru": {
       "genres": [
@@ -324,7 +330,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Summerjam 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Bloody Soundsystem": {
       "genres": [
@@ -523,7 +530,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Charly Black": {
       "genres": [
@@ -551,7 +559,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Summerjam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Chronixx": {
       "genres": [
@@ -562,7 +571,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Summerjam 2027"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Chuck Fenda": {
       "genres": [
@@ -582,7 +592,8 @@
         "soundsystem"
       ],
       "source": "https://www.kuppel-basel.ch/programm/remember-dancehall-claasilisque-w-scolou-amp-yves",
-      "checked": "2026-11-30"
+      "checked": "2026-11-30",
+      "tour_checked": "2026-12-09"
     },
     "Clinton Fearon": {
       "genres": [
@@ -684,7 +695,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Reeds Festival 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Dellé": {
       "genres": [
@@ -695,7 +707,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Reeds Festival 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Derrick Sound": {
       "genres": [
@@ -905,7 +918,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Reggae Jam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Eek-A-Mouse": {
       "genres": [
@@ -916,7 +930,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Eesah": {
       "genres": [
@@ -979,7 +994,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Reggae Jam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Esteban Rey": {
       "genres": [],
@@ -1082,7 +1098,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Galas": {
       "genres": [
@@ -1173,7 +1190,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-09"
     },
     "Groundation": {
       "genres": [
@@ -2399,6 +2417,14 @@
       "festivals": [
         "Chiemsee Reggae Summer 2026"
       ]
+    },
+    "Patskats": {
+      "genres": [
+        "ska-punk",
+        "ska"
+      ],
+      "source": "https://eventfrog.ch/de/p/konzerte/reggae-ska/patskats-dornach-7536010406042580668.html",
+      "checked": "2026-12-09"
     },
     "Pedestrians": {
       "genres": [

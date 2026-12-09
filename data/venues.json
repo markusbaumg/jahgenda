@@ -1374,6 +1374,15 @@
       "scrape": false,
       "hint": "Homepage HTML contains only tracking scripts, events are injected client-side; use petzi.ch (organiser 'OldCapitol Langenthal') or Songkick as the source. Reggae relevance: low — rock/metal/punk club, occasional ska-punk."
     },
+    "ONO": {
+      "city": "Bern",
+      "canton": "BE",
+      "lat": 46.94821,
+      "lon": 7.45196,
+      "url": "https://www.onobern.ch/",
+      "scrape": false,
+      "hint": "ONO Das Kulturlokal, Kramgasse 6, Altstadt (Nominatim amenity/theatre «Ono»). Kleinbühne mit Konzerten; Event-Seiten /events/<slug>/ mit Türöffnung und Barpreis."
+    },
     "OpenAir St.Gallen": {
       "city": "St. Gallen",
       "canton": "SG",
@@ -1968,6 +1977,15 @@
       "url": "https://wisabar.ch/",
       "scrape": false,
       "hint": "Homepage lists shows server-rendered: '17.10.2026 <Act> (CH) Location: Club »Mehr Infos...'. Reggae relevance: low — rock/tribute music bar."
+    },
+    "wydeKantine": {
+      "city": "Dornach",
+      "canton": "SO",
+      "lat": 47.4785,
+      "lon": 7.60795,
+      "url": "https://eventfrog.ch/de/p/konzerte/reggae-ska/patskats-dornach-7536010406042580668.html",
+      "scrape": false,
+      "hint": "wydeKantine, Weidenstrasse 50, 4143 Dornach (Nominatim, Gebäude). Konzerte via Eventfrog."
     },
     "X-TRA": {
       "city": "Zürich",
