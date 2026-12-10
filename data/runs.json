@@ -3,6 +3,578 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-10T06:13:47+01:00",
+      "runner": "cloud",
+      "ok": true,
+      "error": null,
+      "added": 4,
+      "updated": 1,
+      "removed": 0,
+      "total": 108,
+      "failed_sources": [
+        "https://legroove.ch/agenda/ (curl Timeout, per WebFetch gelesen)",
+        "https://pleinleswatts.ch/festival-2027/ (curl Timeout, per WebFetch gelesen)",
+        "https://songkick.com/metro-areas/27452-switzerland-bern/2027/genre/reggae (406)",
+        "https://www.bandsintown.com/en/c/bludenz-austria/all-dates/genre/reggae (403)",
+        "https://bandsintown.com/c/munchenstein-switzerland/all-dates/genre/reggae (403)",
+        "https://www.eventworld.com/dub-spencer-and-trance-hill-illnau-effretikon-tickets-29-01-2027/event/456905 (403)",
+        "https://www.basel.com/de/veranstaltungskalender/sound-bwoy-december-edition-9e733a221c (403)",
+        "https://www.alpesvaudoises.ch/en/E90634/leysin/dub-soundz-leysin (403)",
+        "https://www.eventfinder.de/konstanz/konzerte/januar/ (403)",
+        "https://www.myswitzerland.com/en/experiences/events/tribute-to-bob-marley-emma-lamadji-mathias-liengme-valentin-liechti/ (406)",
+        "https://www.lausanne-tourisme.ch/fr/evenement/roots-bridges (403)",
+        "https://shotgun.live/en/events/don-carlos-geo-and-the-upright-ones (429)",
+        "https://www.stanzik.fr/ (keine Verbindung)",
+        "https://www.guidle.com/de/veranstaltungen/dies-das/zuerich/dubtopia-15-years-in-zw_AHsCHAd (410)",
+        "https://www.geneve.com/en/events/lion-messager-and-guests-jahnaton-sir-samuel (404)",
+        "https://www.regioactive.de/mad-caddies/tour-termine-tickets (403)",
+        "https://www.concertarchives.org/bands/kenyatta-hill (403)",
+        "https://www.j3l.ch/en/P209206/limitless-soundsystem-with-keys-and-guerki (403)",
+        "https://www.bandsintown.com/a/14067417-iseo-and-dodosound (403)",
+        "https://www.bandsintown.com/a/1691 (403)",
+        "https://www.songkick.com/artists/552529-mad-caddies/calendar (406)",
+        "https://www.madcaddies.com/ (keine Verbindung)"
+      ],
+      "dropped": [
+        {
+          "title": "Hans Söllner",
+          "date": "2026-12-18",
+          "venue": "Spielboden",
+          "city": "Dornbirn",
+          "url": "https://www.spielboden.at/veranstaltungen/2026/12_dezember/hans-soellner",
+          "why": "Liedermacherabend, Venue-Seite nennt keinen Reggae – im Zweifel draussen, wie frühere Läufe"
+        },
+        {
+          "title": "Hans Söllner",
+          "date": "2027-03-04",
+          "venue": "Inselhalle Lindau",
+          "city": "Lindau",
+          "url": "https://concerts.hypebot.com/artist/h/59527-hans-sollner",
+          "why": "Nur Aggregator, Reggae-Bezug unklar – wie frühere Läufe"
+        },
+        {
+          "title": "Dub Inc",
+          "date": "2027-03-18",
+          "venue": "Bierhübeli",
+          "city": "Bern",
+          "url": "https://bierhuebeli.ch/event/dub-inc-reggae-hip-hop-in-bern/",
+          "why": "Vom Veranstalter abgesagt (weiterhin; Skalender listet es noch)"
+        },
+        {
+          "title": "Malefi Soundsystem X Keep Hush",
+          "date": "2027-01-16",
+          "venue": "Dachstock",
+          "city": "Bern",
+          "url": "https://dachstock.ch/events/16-01-2027-malefi-soundsystem-x-keep-hush",
+          "why": "Gemischte Clubnacht (Baile, Dancehall, Bouyon, African Electronic, Bass) – wie frühere Läufe"
+        },
+        {
+          "title": "Skinshape",
+          "date": "2027-04-14",
+          "venue": "Dachstock",
+          "city": "Bern",
+          "url": "https://dachstock.ch/events/32871",
+          "why": "Psychedelic/Funk-Projekt, Reggae nur ein Einfluss unter vielen"
+        },
+        {
+          "title": "Eventfrog Dancehall-Partys (Friday Bash, Sound Bwoy, Afro vs Dancehall, X-Mas Special, Boom Ah Yeah, Afrobites)",
+          "date": "2026-12-11",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "why": "Afro-/Mainstream-Clubnächte, Dancehall nicht im Zentrum – wie frühere Läufe"
+        },
+        {
+          "title": "The Cat Empire – Bells of Midnight Album Tour",
+          "date": "2027-04-20",
+          "venue": "Mühle Hunziken",
+          "city": "Rubigen",
+          "url": "https://eventfrog.ch/de/p/konzerte/reggae-ska/the-cat-empire-bells-of-midnight-album-tour-rubigen-7528766661479908858.html",
+          "why": "Jazz/Funk mit Ska-Einschlag, Ska nicht Hauptgenre – wie frühere Läufe"
+        },
+        {
+          "title": "Interstellar Supercops",
+          "date": "2027-02-27",
+          "venue": "Schüür",
+          "city": "Luzern",
+          "url": "https://www.schuur.ch/programm",
+          "why": "«Acid Dub'n'Roll» – Rock, kein Reggae-Dub"
+        },
+        {
+          "title": "HK «Le cœur au vent»",
+          "date": "2027-05-14",
+          "venue": "Château Rouge",
+          "city": "Annemasse",
+          "url": "https://www.chateau-rouge.net/spectacle/hk-2/",
+          "why": "Chanson mit nur «accents reggae»"
+        },
+        {
+          "title": "Gildaa",
+          "date": "2027-05-15",
+          "venue": "Château Rouge",
+          "city": "Annemasse",
+          "url": "https://www.jds.fr/annemasse/concerts/reggae/gildaa-1619760_A",
+          "why": "Pop/Samba, nur von JDS unter Reggae einsortiert"
+        },
+        {
+          "title": "Flavia Coelho",
+          "date": "2027-01-23",
+          "venue": "Château Rouge",
+          "city": "Annemasse",
+          "url": "https://www.chateau-rouge.net/spectacles-saison/",
+          "why": "Piano-voix, brasilianisches Chanson, kein Reggae"
+        },
+        {
+          "title": "Honahlei",
+          "date": "2027-03-19",
+          "venue": "KiFF",
+          "city": "Aarau",
+          "url": "https://www.petzi.ch/en/events/65730-kiff-honahlei/",
+          "why": "Singer-Songwriter/Pop – wie frühere Läufe"
+        },
+        {
+          "title": "Rantanplan",
+          "date": "2027-05-20",
+          "venue": "Café Atlantik",
+          "city": "Freiburg im Breisgau",
+          "url": "https://concerts.hypebot.com/artist/r/21179-rantanplan",
+          "why": "Nur Aggregator, Venue-Seite listet 2027 nichts – nicht belegt"
+        },
+        {
+          "title": "Lyricson + Daddy Mory",
+          "date": "2027-02-06",
+          "venue": "Stanzik",
+          "city": "Mulhouse",
+          "url": "https://concerts.hypebot.com/artist/l/62171-lyricson",
+          "why": "Nur Aggregator, stanzik.fr nicht erreichbar – nicht belegt"
+        },
+        {
+          "title": "THK + JAEL.",
+          "date": "2027-04-03",
+          "venue": "Noumatrouff",
+          "city": "Mulhouse",
+          "url": "https://concerts.hypebot.com/",
+          "why": "Nur Aggregator, eher Drum'n'Bass/Electronic"
+        },
+        {
+          "title": "Fiddler's Green",
+          "date": "2026-12-11",
+          "venue": "Z7",
+          "city": "Pratteln",
+          "url": "https://z-7.ch/",
+          "why": "Folk-Punk, kein Reggae/Ska"
+        }
+      ],
+      "notes": [
+        "Neu (4): Batis3ta & The Good Vybz Band, Treppenhaus Rorschach 13.02.2027 (Venue-Tags «Reggae | Dancehall | Afrobeats», Text: Reggae/Dancehall mit jamaikanischen Rhythmen – Grenzfall, bitte prüfen); Culcha Candela, Bierhübeli Bern 14.04.2027 (Jubiläumstour, Included); Steel Pulse, Mühle Hunziken 13.06.2027 (Included, VVK ab 11.12.); ENSEMBLE !!! (Sinsémilia/Tryo/Vanupié), Docks Lausanne 03.12.2027 (Petzi).",
+        "Aktualisiert (1): Kuppel 29.01.2027 heisst jetzt «BASS PRACTICE: Clubnacht BS», 22:00 statt 23:00, Acts laut Eventseite Bass Resistance, Limitless Soundsystem, Boundless Vibes Hifi (Claasilisque / «Remember Dancehall» nicht mehr genannt).",
+        "Medium-Rotation: Palace … Alte Kaserne (20, über das Listenende zurück zu Albani). Nächster Lauf startet bei Am Schluss.",
+        "Weiterhin abgesagt: Dub Inc Bierhübeli 18.03.2027 (Skalender listet es noch). Ausverkauft unverändert: Ensemble Château Rouge 10.12. («Complet»). Keine neuen oder aufgehobenen Ausverkauft-Flags.",
+        "Festivals: Reeds Line-up-Seite zeigt weiterhin 2026 (Eintrag 2027 unverändert); Lakesplash Bandseite noch 2026; Plein-les-Watts 19.–21.08.2027, Programm «début 2027»; Afro-Pfingsten 12.–17.05.2027 ohne Programm – kein Eintrag; Paléo-Seite zeigt noch 2026.",
+        "Watchlist (15): Baspa Ricardo, I-Fire, Iseo & Dodosound, Italee, Jah9, K-Man & The 45s, Kaylan Arnold, Ken Boothe, Kenyatta Hill, Limitless Soundsystem, Lloyd Parks, Lone Ark, Mad Caddies, Mafia & Fluxy, Mahom – keine neuen CH-/Nahregion-Termine (Mad Caddies 2027 nur in Norddeutschland, Mahom Sélestat ausserhalb).",
+        "Link-Check aller url/tickets: keine 404/410; 403/Timeouts (Seetickets, Ticketcorner, Reservix) sind Bot-Wände – Links behalten.",
+        "Genre-Cache: neu Batis3ta, The Good Vybz Band (reggae, dancehall, Treppenhaus-Text); Batis3ta unter Suggestions in bands.md.",
+        "Lauf: Agenden, Venues und Festivals selbst per curl/WebFetch; 21 Websuchen und die Watchlist parallel in zwei Hilfsagenten (~64 Abrufe)."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "ok",
+          "found": 54,
+          "kept": 24
+        },
+        {
+          "name": "Petzi (Suche reggae, ska, dub, dancehall, sound system)",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "ok",
+          "found": 20,
+          "kept": 14
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "ok",
+          "found": 21,
+          "kept": 18
+        },
+        {
+          "name": "Eventfrog – Dancehall-Partys",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "status": "ok",
+          "found": 13,
+          "kept": 1
+        },
+        {
+          "name": "Bikini Test",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Cafete",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Club Vaudeville (Reservix, Seiten 1, 5, 6)",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Galvanik",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Krempel",
+          "status": "empty",
+          "found": 2,
+          "kept": 0
+        },
+        {
+          "name": "Kuppel",
+          "status": "ok",
+          "found": 3,
+          "kept": 3
+        },
+        {
+          "name": "Le Groove",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Ned",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "OXIL",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Plein-les-Watts Festival",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Poolbar Festival",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Rümpeltum",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Palace",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Paléo Festival",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Parterre One",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Reitschule",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Rock am Weier",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Rocking Chair",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Royal",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Salzhaus",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Schall und Rauch",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Schüür",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Sedel",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Sommercasino",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "TapTab Musikraum",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Treppenhaus",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Volkshaus",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Werkstatt",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "X-TRA",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Z7",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Albani",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Alte Kaserne",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Dachstock (iCal)",
+          "url": "https://www.dachstock.ch/events.ics",
+          "status": "ok",
+          "found": 4,
+          "kept": 2
+        },
+        {
+          "name": "Reeds Festival",
+          "url": "https://www.reeds-festival.ch/line-up",
+          "status": "ok",
+          "found": 0,
+          "kept": 1
+        },
+        {
+          "name": "Lakesplash",
+          "url": "https://lakesplash.ch/portfolio_category/band/",
+          "status": "ok",
+          "found": 0,
+          "kept": 1
+        },
+        {
+          "name": "Afro-Pfingsten",
+          "url": "https://www.afro-pfingsten.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Mühle Hunziken (Steel Pulse)",
+          "url": "https://www.muehlehunziken.ch/programm/steel-pulse",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Bierhübeli (Culcha Candela, Dub Inc)",
+          "url": "https://bierhuebeli.ch/",
+          "status": "ok",
+          "found": 2,
+          "kept": 1
+        },
+        {
+          "name": "search: reggae konzert schweiz dezember 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert schweiz januar 2027",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: dub soundsystem schweiz dezember 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: dub soundsystem schweiz januar 2027",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: ska konzert schweiz dezember 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: ska konzert schweiz januar 2027",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: dancehall party schweiz dezember 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: dancehall party schweiz januar 2027",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: concert reggae suisse romande décembre 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: concert reggae suisse romande janvier 2027",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "search: concerto reggae ticino dicembre 2026",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: concerto reggae ticino gennaio 2027",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae festival schweiz 2027",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert konstanz OR lörrach OR freiburg OR friedrichshafen OR lindau dezember 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert konstanz OR lörrach OR freiburg OR friedrichshafen OR lindau januar 2027",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae concert annemasse OR thonon OR mulhouse OR annecy OR pontarlier décembre 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae concert annemasse OR thonon OR mulhouse OR annecy OR pontarlier janvier 2027",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: concerto reggae como OR varese OR domodossola OR aosta dicembre 2026",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: concerto reggae como OR varese OR domodossola OR aosta gennaio 2027",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert bregenz OR dornbirn OR feldkirch OR vaduz dezember 2026",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert bregenz OR dornbirn OR feldkirch OR vaduz januar 2027",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "watchlist",
+          "status": "ok",
+          "found": 3,
+          "kept": 3
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-09T06:13:41+01:00",
       "runner": "cloud",
       "ok": true,

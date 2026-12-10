@@ -222,12 +222,21 @@
         "reggae"
       ],
       "source": "https://www.onobern.ch/events/baspa-ricardo-3/",
-      "checked": "2026-12-09"
+      "checked": "2026-12-09",
+      "tour_checked": "2026-12-10"
     },
     "Bass Resistance": {
       "genres": [],
       "source": "",
       "checked": "2026-11-30"
+    },
+    "Batis3ta": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://treppenhaus.ch/events/batis3ta/",
+      "checked": "2026-12-10"
     },
     "Bazil": {
       "genres": [
@@ -1230,7 +1239,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Reeds Festival 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "I-Ubhiya": {
       "genres": [],
@@ -1305,7 +1315,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Israel Vibration": {
       "genres": [
@@ -1329,7 +1340,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Reeds Festival 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Jah Lil": {
       "genres": [
@@ -1355,7 +1367,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Summerjam 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Jahcoustix": {
       "genres": [
@@ -1540,7 +1553,8 @@
         "ska"
       ],
       "source": "https://www.dynamo.ch/veranstaltung/k-man-45s",
-      "checked": "2026-12-01"
+      "checked": "2026-12-01",
+      "tour_checked": "2026-12-10"
     },
     "K. Evans": {
       "genres": [],
@@ -1597,7 +1611,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Ken Boothe": {
       "genres": [
@@ -1609,7 +1624,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Kenyatta Hill": {
       "genres": [
@@ -1620,7 +1636,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Khalia": {
       "genres": [
@@ -1732,7 +1749,8 @@
         "dub"
       ],
       "source": "https://www.kuppel-basel.ch/programm/bass-practice-clubnacht-basel",
-      "checked": "2026-11-30"
+      "checked": "2026-11-30",
+      "tour_checked": "2026-12-10"
     },
     "Little Lion Sound": {
       "genres": [
@@ -1760,7 +1778,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Lone Ark": {
       "genres": [
@@ -1771,7 +1790,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Lord Ambassador": {
       "genres": [],
@@ -1844,7 +1864,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "Mad Professor": {
       "genres": [
@@ -1869,7 +1890,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-10"
     },
     "MAGIC!": {
       "genres": [
@@ -1884,7 +1906,8 @@
         "dub"
       ],
       "source": "https://www.chateau-rouge.net/spectacle/braindamage-x-sir-jean/",
-      "checked": "2026-12-01"
+      "checked": "2026-12-01",
+      "tour_checked": "2026-12-10"
     },
     "Mal Élevé": {
       "genres": [
@@ -3270,6 +3293,14 @@
       "festivals": [
         "Rototom Sunsplash 2024"
       ]
+    },
+    "The Good Vybz Band": {
+      "genres": [
+        "reggae",
+        "dancehall"
+      ],
+      "source": "https://treppenhaus.ch/events/batis3ta/",
+      "checked": "2026-12-10"
     },
     "The Hotknives": {
       "genres": [

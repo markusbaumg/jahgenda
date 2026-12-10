@@ -301,3 +301,4 @@ Setting: **Search suggestions automatically: yes**
 - Mike Love — reggae, found via Mühle Hunziken
 - Baspa Ricardo — ska, reggae, found via ONO
 - Patskats — ska-punk, ska, found via wydeKantine
+- Batis3ta — reggae, dancehall, found via Treppenhaus
