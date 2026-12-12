@@ -3,6 +3,86 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-12T06:11:30+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 2,
+      "total": 106,
+      "failed_sources": [
+        "https://skalender.net/ (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://www.petzi.ch/en/search/?q=reggae (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://bikinitest.ch/programme (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://cafete.ch/ (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://galvanik-zug.ch/programm/ (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://www.kuppel-basel.ch/programm (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://bierhuebeli.ch/ (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://www.dachstock.ch/events (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)",
+        "https://www.wikipedia.org/ (Proxy 403: Host in der Netzwerkeinstellung nicht erlaubt)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+        "Nur vergangene Shows entfernt (2: Ensemble Château Rouge 10.12., Ska Night Zürich 11.12.), sonst keine Änderung.",
+        "Alle Agenden, Venue- und Festivalseiten sowie Wikipedia vom Proxy abgewiesen (HTTP 403 «this session's network settings don't allow this host»); GitHub erreichbar. Daten unverändert gelassen, nichts übernommen.",
+        "Medium-Rotation nicht gelaufen – nächster Lauf startet wieder bei Am Schluss.",
+        "Watchlist nicht geprüft (tour_checked unverändert)."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403 connect_rejected (Netzwerk-Policy)"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403 connect_rejected (Netzwerk-Policy)"
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403 connect_rejected (Netzwerk-Policy)"
+        },
+        {
+          "name": "Venues (12 high + 20 medium ab Am Schluss)",
+          "url": "data/venues.json",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "alle Hosts Proxy 403"
+        },
+        {
+          "name": "Festivals (Reeds, Lakesplash, Plein-les-Watts, Afro-Pfingsten)",
+          "url": "scraper/sources.json",
+          "status": "skipped",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Websuche + Watchlist",
+          "url": "",
+          "status": "skipped",
+          "found": 0,
+          "kept": 0,
+          "error": "abgebrochen, Seiten nicht abrufbar"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-10T06:13:47+01:00",
       "runner": "cloud",
       "ok": true,
