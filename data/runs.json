@@ -3,6 +3,63 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-13T06:09:34+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 7,
+      "total": 99,
+      "failed_sources": [
+        "https://skalender.net/ (proxy 403 connect_rejected)",
+        "https://www.petzi.ch/ (proxy 403 connect_rejected)",
+        "https://www.dachstock.ch/ (proxy 403 connect_rejected)",
+        "https://www.google.com/ (proxy 403 connect_rejected)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+        "Zweiter Tag in Folge (wie 12.12.): keine Quellseite liess sich öffnen (curl und WebFetch). Ohne geöffnete Seite wird nichts aufgenommen (Regel «Never invent») – Daten unverändert.",
+        "Nur vergangene Shows entfernt (7: Baspa Ricardo, Ensemble – Mike & Riké de Sinsémilia, Manu & Guizmo de Tryo, Vanupié & leurs amis (FR), Mango Wood (ES) + Le Birrette (IT), Rub-a-Dub Club #5 – Supersonic Sound, Famara, Lyricson Show Case, Ragga Blasta Tour – alle 12.12.), sonst keine Änderung."
+      ],
+      "sources": [
+        {
+          "name": "https://skalender.net/",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        },
+        {
+          "name": "https://www.petzi.ch/",
+          "url": "https://www.petzi.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        },
+        {
+          "name": "https://www.dachstock.ch/",
+          "url": "https://www.dachstock.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        },
+        {
+          "name": "https://www.google.com/",
+          "url": "https://www.google.com/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-12T06:11:30+01:00",
       "runner": "cloud",
       "ok": false,
