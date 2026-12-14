@@ -1,12 +1,12 @@
 {
   "ok": false,
   "skill": "scrape-shows",
-  "at": "2026-12-13T06:09:34+01:00",
+  "at": "2026-12-14T06:09:46+01:00",
   "runner": "cloud",
   "counts": {
     "added": 0,
     "updated": 0,
-    "removed": 7,
+    "removed": 0,
     "total": 99
   },
   "failed_sources": 4,
