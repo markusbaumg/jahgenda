@@ -3,6 +3,63 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-19T06:09:44+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 3,
+      "total": 96,
+      "failed_sources": [
+        "https://skalender.net/ (proxy 403 connect_rejected)",
+        "https://www.petzi.ch/en/search/?q=reggae (proxy 403 connect_rejected)",
+        "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html (proxy 403 connect_rejected)",
+        "https://de.wikipedia.org/ (proxy 403 connect_rejected)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+        "Keine Quellseite liess sich öffnen (curl: Proxy 403, WebFetch: Host nicht auflösbar), wie am 12.–15.12.; für 16.–18.12. fehlen Läufe. Ohne geöffnete Seite wird nichts aufgenommen (Regel «Never invent»).",
+        "Nur vergangene Shows entfernt (3: Cali P Live @ Songbirdfestival.ch – CH-Reggae Special (2026-12-18), Los Fastidios | Zoo Escape (2026-12-18), Chocolate From Kingston (2026-12-18)), sonst keine Änderung."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        },
+        {
+          "name": "Wikipedia",
+          "url": "https://de.wikipedia.org/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 connect_rejected"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-15T06:09:31+01:00",
       "runner": "cloud",
       "ok": false,
