@@ -302,3 +302,12 @@ Setting: **Search suggestions automatically: yes**
 - Baspa Ricardo — ska, reggae, found via ONO
 - Patskats — ska-punk, ska, found via wydeKantine
 - Batis3ta — reggae, dancehall, found via Treppenhaus
+- High Salute Sound System — dub, soundsystem, found via Fri-Son
+- Ruffpack International — soundsystem, dancehall, reggae, found via Grabenhalle
+- Rising Fyah Sound — soundsystem, dancehall, reggae, found via Grabenhalle
+- No Sports — ska, found via Krempel
+- Elijah — reggae, found via Dynamo
+- The Ammonites — reggae, roots, dub, found via Kultur hoch 3
+- Nahaka — reggae, dub, soundsystem, found via Château Rouge
+- Bass Trooperz — dub, found via Noumatrouff
+- Full Dub — dub, found via Noumatrouff

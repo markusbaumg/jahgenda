@@ -406,6 +406,15 @@
       "checked": "2026-10-13",
       "hint": "Frankfurt-Strasse 36 on the Dreispitz, 4142 Münchenstein (BL), not Basel city. Next.js page with an empty events div; the JSON API https://www.elysia.ch/api/events returns [{slug,title,date 'YYYY-MM-DD',presstext}]. Reggae relevance: low — house/techno club nights."
     },
+    "Entra": {
+      "city": "Rapperswil",
+      "canton": "SG",
+      "lat": 47.2266,
+      "lon": 8.8184,
+      "url": "https://www.entra-rapperswil.ch/kalender/",
+      "scrape": false,
+      "hint": "Koordinaten: Stadtmitte. Eventlokal ENTRA, Obere Bahnhofstrasse 58, Rapperswil; Kalender server-gerendert (/kalender/events/YYMMDD-…php). Reggae relevance: low – Phenomden Club Tour 2027."
+    },
     "ESSE Musicbar": {
       "city": "Winterthur",
       "canton": "ZH",
