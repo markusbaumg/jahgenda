@@ -3,6 +3,54 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-23T06:09:52+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 0,
+      "total": 89,
+      "failed_sources": [
+        "https://skalender.net/ (proxy 403 connect_rejected)",
+        "https://www.petzi.ch/ (proxy 403 connect_rejected)",
+        "https://www.myswitzerland.com/ (WebFetch: Host nicht auflösbar)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+        "Nur die Websuche lief; keine Quellseite liess sich öffnen (curl: Proxy 403, WebFetch: Host nicht auflösbar), wie seit 12.12. Suchtreffer ohne geöffnete Seite werden nicht aufgenommen (Regel «Never invent»).",
+        "Keine Änderung an shows.json."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403 / Host nicht auflösbar"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403"
+        },
+        {
+          "name": "search: reggae konzert schweiz januar 2027",
+          "url": "",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Treffer gefunden, aber keine Seite öffenbar"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-22T06:09:48+01:00",
       "runner": "cloud",
       "ok": false,
