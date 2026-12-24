@@ -99,6 +99,15 @@
       "scrape": false,
       "hint": "Programme page is a JS single-page app with an empty HTML shell and an empty /api/events endpoint; use https://weekendly.ch/events/luzern/reggae (server-rendered, dates 'Sa 24 Okt' without year) as the fallback. Reggae relevance: high — known for Caribbean/afro/reggae DJ nights (B59 Royal Night) and free second-room concerts."
     },
+    "Barizzi": {
+      "city": "Zürich",
+      "canton": "ZH",
+      "lat": 47.3777158,
+      "lon": 8.527414,
+      "url": "https://fridaybash.ch/",
+      "scrape": false,
+      "hint": "Barizzi Club & Bar, Brauerstrasse 34 (Nominatim). Friday-Bash-Partys, meist gemischt (Dancehall/Afrobeats) – nur Abende mit Reggae-Schwerpunkt aufnehmen; Termine via Eventfrog."
+    },
     "Basso": {
       "city": "Basel",
       "canton": "BS",

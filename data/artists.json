@@ -9,6 +9,15 @@
       "checked": "2026-10-13",
       "tour_checked": "2026-11-09"
     },
+    "Agobun Sound System": {
+      "genres": [
+        "soundsystem",
+        "dub",
+        "reggae"
+      ],
+      "source": "https://www.petzi.ch/en/events/66123-lanimalerie-dub-arena-21-agobun-sound-system-meets-ubik-sound-system-nello-b-on-mic-duties/",
+      "checked": "2026-12-24"
+    },
     "Akeem Garrison": {
       "genres": [
         "roots",
@@ -240,7 +249,8 @@
         "dub"
       ],
       "source": "https://www.jds.fr/mulhouse/concerts/electro/xpression-dub-4-1908213_A",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
     },
     "Batis3ta": {
       "genres": [
@@ -785,6 +795,11 @@
       "source": "",
       "checked": "2026-10-13"
     },
+    "DJ Jimmy Di Fixer": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-12-24"
+    },
     "DJ Lux Vega": {
       "genres": [],
       "source": "https://www.guidle.com/de/U5MbXe",
@@ -797,6 +812,11 @@
       ],
       "source": "https://www.mixcloud.com/howard-mistic-davidson/",
       "checked": "2026-10-13"
+    },
+    "DJ Sample": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-12-24"
     },
     "DJ Scratchy": {
       "genres": [],
@@ -997,7 +1017,8 @@
         "reggae"
       ],
       "source": "https://eventfrog.ch/de/p/konzerte/reggae-ska/elijah-the-dubby-conquerors-beweg-di-jubilaeum-zuerich-7538962274804873993.html",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
     },
     "Elijah Salomon": {
       "genres": [
@@ -1114,6 +1135,14 @@
       "source": "https://fluffymachine.bandcamp.com",
       "checked": "2026-10-13"
     },
+    "Fly High Soundsystem": {
+      "genres": [
+        "dub",
+        "soundsystem"
+      ],
+      "source": "https://ned.ch/evento/vendredub-12/",
+      "checked": "2026-12-24"
+    },
     "Forrest Children Sound System": {
       "genres": [
         "soundsystem",
@@ -1134,7 +1163,8 @@
         "dub"
       ],
       "source": "https://www.jds.fr/mulhouse/concerts/electro/xpression-dub-4-1908213_A",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
     },
     "Funky Python": {
       "genres": [],
@@ -1273,12 +1303,21 @@
         "soundsystem"
       ],
       "source": "https://www.petzi.ch/en/events/66012-fri-son-dub-arena/",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
     },
     "I Love Sound": {
       "genres": [],
       "source": "",
       "checked": "2026-10-13"
+    },
+    "I-Bredda": {
+      "genres": [
+        "dub",
+        "soundsystem"
+      ],
+      "source": "https://ned.ch/evento/selectas-choice-sound-of-leman-vol-2/",
+      "checked": "2026-12-24"
     },
     "I-Fire": {
       "genres": [
@@ -2288,7 +2327,8 @@
         "soundsystem"
       ],
       "source": "https://www.chateau-rouge.net/spectacle/reggae-dub/",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
     },
     "Nai-Jah": {
       "genres": [
@@ -2340,6 +2380,11 @@
       ],
       "tour_checked": "2026-12-23"
     },
+    "Nello B": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-12-24"
+    },
     "Neville Staple": {
       "genres": [
         "ska"
@@ -2376,7 +2421,8 @@
         "ska"
       ],
       "source": "https://eventfrog.ch/de/p/partys/sonstige-partys/vespa-deluxe-rollin-into-krempel-buchs-7538577761159375914.html",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
     },
     "Nosliw": {
       "genres": [
@@ -2485,7 +2531,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-24"
     },
     "Paolo Baldini": {
       "genres": [
@@ -2519,7 +2566,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Chiemsee Reggae Summer 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-24"
     },
     "Patskats": {
       "genres": [
@@ -2527,7 +2575,8 @@
         "ska"
       ],
       "source": "https://eventfrog.ch/de/p/konzerte/reggae-ska/patskats-dornach-7536010406042580668.html",
-      "checked": "2026-12-09"
+      "checked": "2026-12-09",
+      "tour_checked": "2026-12-24"
     },
     "Pedestrians": {
       "genres": [
@@ -2644,7 +2693,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Mighty Sounds 2027"
-      ]
+      ],
+      "tour_checked": "2026-12-24"
     },
     "Ras Johnny": {
       "genres": [],
@@ -2706,7 +2756,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Summerjam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-24"
     },
     "Riders Connection": {
       "genres": [
@@ -2723,7 +2774,16 @@
         "reggae"
       ],
       "source": "https://www.grabenhalle.ch/events/reggae-christmas-2026/",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
+    },
+    "Riverside Sound System": {
+      "genres": [
+        "dub",
+        "soundsystem"
+      ],
+      "source": "https://ned.ch/evento/selectas-choice-sound-of-leman-vol-2/",
+      "checked": "2026-12-24"
     },
     "Robba Dub": {
       "genres": [],
@@ -2763,6 +2823,14 @@
       "checked": "2026-10-26",
       "tour_checked": "2026-11-30"
     },
+    "Roots of Joy": {
+      "genres": [
+        "dub",
+        "soundsystem"
+      ],
+      "source": "https://ned.ch/evento/selectas-choice-sound-of-leman-vol-2/",
+      "checked": "2026-12-24"
+    },
     "Roots Treatment": {
       "genres": [
         "roots",
@@ -2782,7 +2850,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-24"
     },
     "Ruff Pack Int.": {
       "genres": [],
@@ -2796,7 +2865,8 @@
         "reggae"
       ],
       "source": "https://www.grabenhalle.ch/events/reggae-christmas-2026/",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-24"
     },
     "Ruffy": {
       "genres": [],
@@ -2915,7 +2985,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-24"
     },
     "Shenseea": {
       "genres": [
@@ -2961,6 +3032,11 @@
       "genres": [],
       "source": "",
       "checked": "2026-10-18"
+    },
+    "Simba Marara": {
+      "genres": [],
+      "source": "",
+      "checked": "2026-12-24"
     },
     "Sinai Sound System": {
       "genres": [
@@ -3712,6 +3788,15 @@
       "source": "https://title-mag.com/toke-and-his-new-single-brown-face-take-a-stand-against-racism/",
       "checked": "2026-10-13",
       "tour_checked": "2026-11-08"
+    },
+    "Ubik Sound System": {
+      "genres": [
+        "soundsystem",
+        "dub",
+        "reggae"
+      ],
+      "source": "https://www.petzi.ch/en/events/66123-lanimalerie-dub-arena-21-agobun-sound-system-meets-ubik-sound-system-nello-b-on-mic-duties/",
+      "checked": "2026-12-24"
     },
     "Umberto Echo": {
       "genres": [
