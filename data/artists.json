@@ -199,6 +199,13 @@
       "source": "",
       "checked": "2026-12-23"
     },
+    "Balik": {
+      "genres": [
+        "reggae"
+      ],
+      "source": "https://fr.wikipedia.org/wiki/Danakil_(groupe)",
+      "checked": "2026-12-25"
+    },
     "Bam Bam Soundsystem": {
       "genres": [
         "soundsystem",
@@ -3076,7 +3083,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "Sixyka": {
       "genres": [],
@@ -3157,7 +3165,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "Soldia Sound": {
       "genres": [],
@@ -3277,7 +3286,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "Stonebwoy": {
       "genres": [
@@ -3288,7 +3298,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Reeds Festival 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "Stormise": {
       "genres": [],
@@ -3348,7 +3359,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "Talco": {
       "genres": [
@@ -3391,7 +3403,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Summerjam 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Aggrolites": {
       "genres": [
@@ -3402,7 +3415,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Ammonites": {
       "genres": [
@@ -3411,7 +3425,8 @@
         "dub"
       ],
       "source": "https://eventfrog.ch/de/p/konzerte/reggae-ska/the-ammonites-herisau-7537195227280359160.html",
-      "checked": "2026-12-23"
+      "checked": "2026-12-23",
+      "tour_checked": "2026-12-25"
     },
     "The Buffalo Chips": {
       "genres": [],
@@ -3439,7 +3454,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Congos": {
       "genres": [
@@ -3463,7 +3479,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Reeds Festival 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Fags": {
       "genres": [],
@@ -3487,7 +3504,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Good Vybz Band": {
       "genres": [
@@ -3505,7 +3523,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Interrupters": {
       "genres": [
@@ -3516,7 +3535,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Mighty Sounds 2027"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Locos": {
       "genres": [
@@ -3526,7 +3546,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Magnetics": {
       "genres": [
@@ -3537,7 +3558,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-25"
     },
     "The Meditations": {
       "genres": [

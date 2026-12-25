@@ -311,3 +311,4 @@ Setting: **Search suggestions automatically: yes**
 - Nahaka — reggae, dub, soundsystem, found via Château Rouge
 - Bass Trooperz — dub, found via Noumatrouff
 - Full Dub — dub, found via Noumatrouff
+- Balik — reggae, found via Pont Rouge (Petzi)
