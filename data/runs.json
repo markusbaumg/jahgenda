@@ -3,6 +3,54 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-25T06:09:51+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 1,
+      "total": 105,
+      "failed_sources": [
+        "https://skalender.net/ (proxy 403 connect_rejected)",
+        "https://www.petzi.ch/ (proxy 403 connect_rejected; WebFetch: Host nicht auflösbar)",
+        "https://eventfrog.ch/ (proxy 403 connect_rejected)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+        "Keine Quellseite liess sich öffnen (curl: Proxy 403, WebFetch: Host nicht auflösbar); nur die Websuche lieferte Trefferlisten, aber ohne geöffnete Seite wird nichts aufgenommen (Regel «Never invent»).",
+        "Vergangene Shows entfernt (1): 2026-12-24-santa-klaus-party-bulle; sonst Daten unverändert (Fehlerlauf); Medium-Rotation bleibt bei Neubad."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403"
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "proxy 403"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-24T06:13:53+01:00",
       "runner": "cloud",
       "ok": true,
