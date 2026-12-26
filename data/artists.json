@@ -204,7 +204,8 @@
         "reggae"
       ],
       "source": "https://fr.wikipedia.org/wiki/Danakil_(groupe)",
-      "checked": "2026-12-25"
+      "checked": "2026-12-25",
+      "tour_checked": "2026-12-26"
     },
     "Bam Bam Soundsystem": {
       "genres": [
@@ -1574,7 +1575,7 @@
         "Plein-les-Watts 2024",
         "Rototom Sunsplash 2024"
       ],
-      "tour_checked": "2026-10-28"
+      "tour_checked": "2026-12-26"
     },
     "Jonah Dan": {
       "genres": [
@@ -3571,7 +3572,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "The Mighty Roots": {
       "genres": [
@@ -3590,7 +3592,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Summerjam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "The Scrucialists": {
       "genres": [
@@ -3610,7 +3613,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "The Skatalites": {
       "genres": [
@@ -3644,7 +3648,8 @@
         "ska-punk"
       ],
       "source": "https://en.wikipedia.org/wiki/The_Suicide_Machines",
-      "checked": "2026-12-01"
+      "checked": "2026-12-01",
+      "tour_checked": "2026-12-26"
     },
     "The Toasters": {
       "genres": [
@@ -3654,7 +3659,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Mighty Sounds 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "The Troublemakers": {
       "genres": [
@@ -3684,7 +3690,8 @@
       "festivals": [
         "Rototom Sunsplash 2025",
         "Rototom Sunsplash 2024"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Theylovepiet": {
       "genres": [],
@@ -3754,7 +3761,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Tribute Sound System": {
       "genres": [],
@@ -3851,7 +3859,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Summerjam 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Vanupié": {
       "genres": [
@@ -3888,7 +3897,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Summerjam 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Wading Birds Sound System": {
       "genres": [
@@ -3949,7 +3959,8 @@
       "checked": "2026-12-01",
       "festivals": [
         "Rototom Sunsplash 2025"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Yaniss Odua": {
       "genres": [
@@ -3969,7 +3980,8 @@
       "checked": "2026-11-30",
       "festivals": [
         "Lakesplash 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Yeza": {
       "genres": [
@@ -3981,7 +3993,8 @@
       "festivals": [
         "Reggae Jam 2026",
         "Reeds Festival 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Zaï": {
       "genres": [
@@ -4011,7 +4024,8 @@
       "festivals": [
         "Reggae Jam 2026",
         "Reeds Festival 2026"
-      ]
+      ],
+      "tour_checked": "2026-12-26"
     },
     "Zongo Sound": {
       "genres": [

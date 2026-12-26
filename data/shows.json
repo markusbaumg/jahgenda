@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25T06:11:50+01:00",
+  "updated": "2026-12-26T06:13:00+01:00",
   "source": "scraper",
   "shows": [
     {"id": "2026-12-26-refrigerators-freiburg-im-breisgau", "date": "2026-12-26", "time": "19:00", "title": "Refrigerators – Live 2026", "acts": ["Refrigerators", "Camaro Involtaire"], "venue": "Jazzhaus Freiburg", "city": "Freiburg im Breisgau", "canton": "D", "url": "https://www.jazzhaus.de/programm/2026-12-26-refrigerators-6398.html", "tickets": "https://jazzhaus.reservix.de/p/reservix/event/2597022", "source_url": "https://www.jazzhaus.de/programm/2026-12-26-refrigerators-6398.html", "lat": 47.99476, "lon": 7.84056, "genres": ["ska"]},

@@ -3,6 +3,449 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-26T06:13:00+01:00",
+      "runner": "cloud",
+      "ok": true,
+      "added": 0,
+      "updated": 0,
+      "removed": 0,
+      "total": 106,
+      "failed_sources": [
+        "https://www.reservix.de/lindau/venue/club-vaudeville/v17685 (403 (CloudFront))",
+        "https://galvanik-zug.ch/programm/ (Bot-Prüfseite (One moment, please))",
+        "https://www.krempel.ch/events/ (Bot-Prüfseite (One moment, please))",
+        "https://z-7.ch/ (Bot-Prüfseite (One moment, please))",
+        "https://www.amschluss.ch/ (Bot-Prüfseite (One moment, please))",
+        "https://mokka.ch/ (Bot-Prüfseite (One moment, please))",
+        "https://camaleon.li/aktuelles/ (Bot-Prüfseite (One moment, please))",
+        "https://www.eisenwerk.ch/programm-bilder/ (Bot-Prüfseite (One moment, please))",
+        "https://www.fri-son.ch/fr/programme (Cloudflare «Just a moment…» (403))",
+        "https://garedelion.ch/ (Bot-Prüfseite (One moment, please))"
+      ],
+      "dropped": [
+        {
+          "title": "Marley's Ghost",
+          "date": "2027-03-18",
+          "venue": "Gaswerk Eventbar",
+          "city": "Seewen",
+          "url": "https://www.gaswerk-eventbar.ch/events/4352-marleys-ghost.php",
+          "why": "Skalender-Eintrag 18.03. verweist auf dieselbe Venue-Seite, die nur DO 18.02.2027 nennt (bereits erfasst) – vermutlich Datumsfehler bei Skalender"
+        },
+        {
+          "title": "Dub Inc",
+          "date": "2027-03-18",
+          "venue": "Bierhübeli",
+          "city": "Bern",
+          "url": "https://skalender.net/events/1874307605763457/",
+          "why": "abgesagt (frühere Läufe) – nur noch auf Skalender gelistet, keine neue Veranstalterseite"
+        },
+        {
+          "title": "Friday Bash Zürich: New Year’s Day Dancehall",
+          "date": "2027-01-01",
+          "venue": "Barizzi",
+          "city": "Zürich",
+          "url": "https://eventfrog.ch/de/p/partys/dancehall/friday-bash-zuerich-new-years-day-dancehall-zuerich-7537080399136091468.html",
+          "why": "Gemischte Clubnacht (Dancehall, Reggae, Afrobeats, Amapiano, Old School) – kein Reggae-Schwerpunkt (criteria.md Excluded)"
+        },
+        {
+          "title": "anomalie vol.03 w/ Noria, Lilt, Nidor, Redubtion",
+          "date": "2027-02-20",
+          "venue": "Ebullition",
+          "city": "Bulle",
+          "url": "https://www.ebull.ch/fr/event?id=1ac38dd9-0af1-49f0-8008-893cda0b2d42",
+          "why": "«Techno, Dub, Dubstep»-Clubnacht, beschallt von Redubtion Soundsystem; Techno/Dubstep im Zentrum – Grenzfall, im Zweifel draussen"
+        },
+        {
+          "title": "COOLVIBES #1 w/ Deejay Tuba",
+          "date": "2027-01-23",
+          "venue": "Ebullition",
+          "city": "Bulle",
+          "url": "https://www.ebull.ch/fr/event?id=fafff24f-40d7-407e-aa1e-0b142fd1057f",
+          "why": "Afrobeat/Funaná/Kizomba, kein Reggae"
+        },
+        {
+          "title": "446 Session #2",
+          "date": "2027-01-16",
+          "venue": "Le Groove",
+          "city": "Genève",
+          "url": "https://legroove.ch/agenda/446-session-2/",
+          "why": "Hip-Hop/Cloud-Trap (nur Kategorie «Sound system» im Agenda-Filter)"
+        },
+        {
+          "title": "Fondue und Raggae Sunday (Naomi Falcon & The Sparrows)",
+          "date": "2027-02-21",
+          "venue": "HSR Arena",
+          "city": "Ramsei",
+          "url": "https://skalender.net/events/1885104515137086/",
+          "why": "Stilmix (Reggae, Dub, Soul, Afrobeat, Jazz, Folk, Ska) – Reggae nicht Hauptgenre, wie frühere Läufe"
+        },
+        {
+          "title": "Skalender Punk/Rock/Folk-Einträge (The Cat Empire Volkshaus 19.04./Mühle Hunziken 20.04., Giufà, Malaka Hostel & TrottaNova, The Whip #5, Ribel Punk Bash, Bob's Not Dead u. a.)",
+          "date": "2027-04-19",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://skalender.net/",
+          "why": "Ska/Reggae nicht prägend – Einschätzung wie frühere Läufe"
+        },
+        {
+          "title": "Kuppel/Das Viertel-Clubnächte (GЯEG 23.01., Remember Dancehall 29.01., CORUBA 08.01.)",
+          "date": "2027-01-23",
+          "venue": "Kuppel",
+          "city": "Basel",
+          "url": "https://www.kuppel-basel.ch/programm",
+          "why": "Dancehall eines von mehreren Genres (Afrobeats u. a.) – wie frühere Läufe"
+        },
+        {
+          "title": "Petzi-Volltexttreffer ohne Reggae-Schwerpunkt (Malefi Soundsystem x Keep Hush 16.01., OBS'SESSION 13.02., DIE LEUTE + Alli Vibes 06.03., TKS2G 09.04., Docks-Konzerte, Filme u. a.)",
+          "date": "2027-01-16",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "why": "Kein Reggae/Dub/Ska als Hauptgenre – wie frühere Läufe"
+        }
+      ],
+      "notes": [
+        "Keine Änderungen: alle passenden Treffer aus Skalender, Petzi, Eventfrog und den Venue-Seiten sind bereits erfasst.",
+        "Skalender listet Marley's Ghost Seewen zusätzlich am 18.03.2027; die Gaswerk-Seite nennt nur den 18.02. – nicht übernommen.",
+        "Weiterhin abgesagt: Dub Inc Bierhübeli 18.03.2027.",
+        "Lakesplash-Seite: «Lakesplash-Samstag ist ausverkauft» betrifft nur einen Tag (9.+10.07.2027) – kein sold_out für den Festival-Eintrag.",
+        "Festivals: Reeds ohne 2027-Line-up; Lakesplash ohne 2027-Bands; Plein-les-Watts 2027 ohne Programm; Afro-Pfingsten 12.–17.05.2027 weiterhin ohne Line-up – keine Festival-Einträge geändert.",
+        "Bot-Prüfseiten (nicht umgangen): Galvanik, Krempel, Z7, Am Schluss, Café Mokka, Camäleon, Eisenwerk, Gare de Lion; Fri-Son Cloudflare; Club Vaudeville (Reservix) 403. Ned lud im zweiten Versuch.",
+        "Medium-Rotation: Z7 … Gaswerk Eventbar (20). Nächster Lauf startet bei Grabenhalle.",
+        "Watchlist (15): Balik, The Meditations, The Oddroots, The Selecter, The Suicide Machines, The Toasters, The Wailers, Tribal Seeds, Valiant, Vybz Kartel, Yaadcore, Yellowman, Yeza, Zoe Mazah, Johnny Clarke – keine neuen Schweizer/Nearby-Termine.",
+        "Websuche: 5 Abfragen (Januar 2027, CH und Nearby D/F) plus 5 Watchlist-Suchen; nur Aggregator-Treffer zu bereits erfassten Shows (u. a. Channel One Brise Glace 16.01.).",
+        "Ausgelöst vom Routine-Trigger trig_01T3UeEu… (amaise-Konto), der laut CLAUDE.md stillgelegt sein sollte; er ist derzeit der einzige mit Netz."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "ok",
+          "found": 8,
+          "kept": 5
+        },
+        {
+          "name": "Petzi (Suche reggae, ska, dub, dancehall, sound system)",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "ok",
+          "found": 6,
+          "kept": 4
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "ok",
+          "found": 25,
+          "kept": 23
+        },
+        {
+          "name": "Eventfrog – Dancehall-Partys",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "status": "ok",
+          "found": 3,
+          "kept": 2
+        },
+        {
+          "name": "Bikini Test",
+          "url": "https://bikinitest.ch/programme",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Cafete",
+          "url": "https://cafete.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Club Vaudeville",
+          "url": "https://www.reservix.de/lindau/venue/club-vaudeville/v17685",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "403 (CloudFront)"
+        },
+        {
+          "name": "Galvanik",
+          "url": "https://galvanik-zug.ch/programm/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Krempel",
+          "url": "https://www.krempel.ch/events/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Kuppel",
+          "url": "https://www.kuppel-basel.ch/programm",
+          "status": "ok",
+          "found": 4,
+          "kept": 2
+        },
+        {
+          "name": "Le Groove",
+          "url": "https://legroove.ch/agenda/",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Ned",
+          "url": "https://ned.ch/calendier/",
+          "status": "ok",
+          "found": 5,
+          "kept": 5
+        },
+        {
+          "name": "OXIL",
+          "url": "https://oxil.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Plein-les-Watts Festival",
+          "url": "https://pleinleswatts.ch/festival-2026/",
+          "status": "empty",
+          "found": 0,
+          "kept": 1
+        },
+        {
+          "name": "Poolbar Festival",
+          "url": "https://www.poolbar.at/programm",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Rümpeltum",
+          "url": "https://rumpeltum.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Z7",
+          "url": "https://z-7.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Alte Kaserne",
+          "url": "https://altekaserne.ch/veranstaltungen",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Am Schluss",
+          "url": "https://www.amschluss.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Bad Bonn",
+          "url": "https://club.badbonn.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Bierhübeli",
+          "url": "https://bierhuebeli.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Bogen F",
+          "url": "https://www.bogenf.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Café Mokka",
+          "url": "https://mokka.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Camäleon",
+          "url": "https://camaleon.li/aktuelles/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Case à Chocs",
+          "url": "https://case-a-chocs.ch/programme/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Chessu / Coupole",
+          "url": "https://ajz.ch/de-ch/chessu/programm/",
+          "status": "ok",
+          "found": 3,
+          "kept": 2
+        },
+        {
+          "name": "Château Rouge",
+          "url": "https://www.chateau-rouge.net/spectacles-saison/",
+          "status": "ok",
+          "found": 3,
+          "kept": 2
+        },
+        {
+          "name": "Dachstock",
+          "url": "https://www.dachstock.ch/events",
+          "status": "ok",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Das Viertel",
+          "url": "https://www.dasviertel.ch/programmklub",
+          "status": "ok",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Ebullition",
+          "url": "https://www.ebull.ch/fr",
+          "status": "ok",
+          "found": 3,
+          "kept": 1
+        },
+        {
+          "name": "Eisenwerk",
+          "url": "https://www.eisenwerk.ch/programm-bilder/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Fri-Son",
+          "url": "https://www.fri-son.ch/fr/programme",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Cloudflare «Just a moment…» (403)"
+        },
+        {
+          "name": "Gare de Lion",
+          "url": "https://garedelion.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Bot-Prüfseite (One moment, please)"
+        },
+        {
+          "name": "Gaswerk",
+          "url": "https://www.gaswerk.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Gaswerk Eventbar",
+          "url": "https://www.gaswerk-eventbar.ch/events/",
+          "status": "ok",
+          "found": 2,
+          "kept": 2
+        },
+        {
+          "name": "Reeds Festival",
+          "url": "https://www.reeds-festival.ch/line-up",
+          "status": "empty",
+          "found": 0,
+          "kept": 1
+        },
+        {
+          "name": "Lakesplash",
+          "url": "https://lakesplash.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 1
+        },
+        {
+          "name": "Plein-les-Watts",
+          "url": "https://www.pleinleswatts.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 1
+        },
+        {
+          "name": "Afro-Pfingsten",
+          "url": "https://www.afro-pfingsten.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert schweiz januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: dub soundsystem schweiz januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: concert reggae suisse romande janvier 2027",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert konstanz OR lörrach OR freiburg OR friedrichshafen OR lindau januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae concert annemasse OR thonon OR mulhouse OR annecy OR pontarlier januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "watchlist",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-26T06:09:42+01:00",
       "runner": "cloud",
       "ok": false,
