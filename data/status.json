@@ -1,14 +1,14 @@
 {
-  "ok": true,
+  "ok": false,
   "skill": "scrape-shows",
-  "at": "2026-12-27T06:12:21+01:00",
+  "at": "2026-12-28T06:09:43+01:00",
   "runner": "cloud",
   "counts": {
     "added": 0,
-    "updated": 1,
+    "updated": 0,
     "removed": 0,
     "total": 104
   },
-  "failed_sources": 5,
-  "error": null
+  "failed_sources": 2,
+  "error": "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full"
 }
