@@ -3,6 +3,45 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-30T06:09:40+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 0,
+      "total": 104,
+      "failed_sources": [
+        "https://skalender.net/ (Proxy 403 connect_rejected / Host nicht auflösbar)",
+        "https://www.petzi.ch/ (Proxy 403 connect_rejected)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk gesperrt: Cloud-Umgebung erlaubt keine externen Hosts (Proxy 403 connect_rejected) – Environment braucht Network access = Full",
+        "Keine Quellseite liess sich öffnen (curl: Proxy 403, WebFetch: Host nicht auflösbar), wie in den 06:09-Läufen seit 12.12. Ohne geöffnete Seite wird nichts aufgenommen (Regel «Never invent»).",
+        "Daten unverändert (Fehlerlauf); Medium-Rotation unverändert."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-29T06:09:48+01:00",
       "runner": "cloud",
       "ok": false,
@@ -31299,41 +31338,6 @@
         {
           "name": "Skalender",
           "url": "https://skalender.net/",
-          "status": "failed",
-          "found": 0,
-          "kept": 0,
-          "error": "ENOTFOUND"
-        }
-      ],
-      "runner": "cloud"
-    },
-    {
-      "skill": "scrape-shows",
-      "at": "2026-10-13T03:11:32+02:00",
-      "added": 0,
-      "updated": 0,
-      "removed": 0,
-      "total": 99,
-      "failed_sources": [
-        "https://skalender.net/ (ENOTFOUND)",
-        "https://www.petzi.ch/en/search/?q=reggae (ENOTFOUND)"
-      ],
-      "dropped": [],
-      "notes": [
-        "Kein Netzzugang: WebFetch scheitert mit ENOTFOUND (skalender.net, petzi.ch) – Umgebung braucht Network access = Full"
-      ],
-      "sources": [
-        {
-          "name": "Skalender",
-          "url": "https://skalender.net/",
-          "status": "failed",
-          "found": 0,
-          "kept": 0,
-          "error": "ENOTFOUND"
-        },
-        {
-          "name": "Petzi",
-          "url": "https://www.petzi.ch/en/search/?q=reggae",
           "status": "failed",
           "found": 0,
           "kept": 0,
