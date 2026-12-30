@@ -3,6 +3,205 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-30T06:10:26+01:00",
+      "runner": "cloud",
+      "ok": true,
+      "added": 0,
+      "updated": 1,
+      "removed": 0,
+      "total": 104,
+      "failed_sources": [
+        "https://www.reeds-festival.ch/ (403)",
+        "https://www.alpesvaudoises.ch/en/E90634/leysin/dub-soundz-leysin (403)"
+      ],
+      "dropped": [
+        {
+          "title": "Dub Inc.",
+          "date": "2027-03-18",
+          "venue": "Bierhübeli",
+          "city": "Bern",
+          "url": "https://skalender.net/events/1874307605763457/",
+          "why": "Bleibt abgesagt (frühere Läufe, Bierhübeli «Abgesagt») – nur Skalender führt den Termin noch"
+        },
+        {
+          "title": "Marley's Ghost",
+          "date": "2027-03-18",
+          "venue": "Gaswerk Eventbar",
+          "city": "Seewen",
+          "url": "https://skalender.net/events/1885036219124316/",
+          "why": "Skalender-Doppeleintrag – Venue-Seite nennt nur 18.02.2027 (bereits erfasst), wie frühere Läufe"
+        },
+        {
+          "title": "Fondue und Raggae Sunday (Naomi Falcon & The Sparrows)",
+          "date": "2027-02-21",
+          "venue": "HSR Arena",
+          "city": "Ramsei",
+          "url": "https://eventfrog.ch/de/p/konzerte/reggae-ska/fondue-und-raggae-sunday-ramsei-7537964505587787214.html",
+          "why": "Stilmix, Reggae nicht Hauptgenre – wie frühere Läufe"
+        },
+        {
+          "title": "Skalender Punk/Rock/Folk-Einträge (The Cat Empire 19./20.04., Giufà, Malaka Hostel & TrottaNova, The Whip #5, Ribel Punk Bash, Bob's Not Dead, The Monofones u. a.)",
+          "date": "2027-04-19",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://skalender.net/",
+          "why": "Ska/Reggae nicht prägend – wie frühere Läufe"
+        },
+        {
+          "title": "Petzi-Volltexttreffer ohne Reggae-Schwerpunkt (Malefi Soundsystem x Keep Hush, OBS'SESSION, Naomi Falcon, Skinshape, Honahlei, Chat-Noir-DJ-Nächte u. a.)",
+          "date": "2027-01-16",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "why": "Kein Reggae/Dub/Ska als Hauptgenre – wie frühere Läufe"
+        },
+        {
+          "title": "Friday Bash Zürich: New Year’s Day Dancehall",
+          "date": "2027-01-01",
+          "venue": "Barizzi",
+          "city": "Zürich",
+          "url": "https://eventfrog.ch/de/p/partys/dancehall/friday-bash-zuerich-new-years-day-dancehall-zuerich-7537080399136091468.html",
+          "why": "«Dancehall, Reggae, Afrobeats, Amapiano und Old-School» – gemischte Clubnacht (criteria.md), wie frühere Läufe"
+        },
+        {
+          "title": "Shabba",
+          "date": "2027-01-02",
+          "venue": "Kanzlei Club",
+          "city": "Zürich",
+          "url": "https://eventfrog.ch/de/p/partys/dancehall/shabba-zuerich-7541789140020399832.html",
+          "why": "«Afrobeats, Latin, Dancehall» – Dancehall nur ein Genre unter vielen (criteria.md)"
+        },
+        {
+          "title": "Soli-Party (ATS)",
+          "date": "2027-01-15",
+          "venue": "Provitreff",
+          "city": "Zürich",
+          "url": "https://eventfrog.ch/de/p/partys/dancehall/soli-party-zuerich-7543773707589706469.html",
+          "why": "«Afrobeats, Reggaeton, Dancehall und vielem mehr» – gemischte Party (criteria.md)"
+        },
+        {
+          "title": "Hot Mess by NVN",
+          "date": "2027-01-22",
+          "venue": "ISC Club",
+          "city": "Bern",
+          "url": "https://eventfrog.ch/de/p/partys/dancehall/hot-mess-by-nvn-bern-7540807790698170103.html",
+          "why": "Afrobeat, Baile, Dancehall, Tech House – gemischte Clubnacht, wie frühere Läufe"
+        },
+        {
+          "title": "Open Season (Hypebot: Royal Baden 22./23.01.)",
+          "date": "2027-01-22",
+          "venue": "Royal",
+          "city": "Baden",
+          "url": "https://royalbaden.ch/events/pederstrians-freitag-goodbye",
+          "why": "Nur Aggregator (Hypebot); Royal-Seite nennt nur Pedestrians, kein Open-Season-Auftritt belegt"
+        }
+      ],
+      "notes": [
+        "Netzwerk heute verfügbar (gestrige Läufe dieses Triggers scheiterten am Proxy 403).",
+        "Pedestrians Goodbye-Tour (Samstag) Royal Baden: Zeit 20:00 ergänzt (Royal-Seite «Sa 23.01.27 · 20:00 · 20:30»); beide Royal-Abende weiterhin «Ausverkauft».",
+        "Mortimer Kammgarn 06.03.2027: Eventfrog-Titel «VERSCHOBEN», Datum 6.3.2027 ist der bereits erfasste Nachholtermin – unverändert.",
+        "Festivals: Reeds 403; Lakesplash 9.+10.07.2027 noch ohne 2027-Bands (Seite zeigt Line-up 2026); Plein-les-Watts ohne 2027-Programm; Afro-Pfingsten 12.–17.05.2027 ohne Line-up – keine Festival-Einträge geändert.",
+        "Watchlist (15): Open Season, Original Koffee, Paolo Baldini, Pedestrians, Phenomden, Rakoon, Skassapunka, David Rodigan, Joe Ariwa, Ras Sherby, Redubtion, Refrigerators, Root Block Sound, Sinai Sound System, Sinsemilia – keine neuen CH-/Nearby-Termine.",
+        "Websuche: nur 3 Abfragen (Januar/Februar), keine neuen belegten Termine; Venue-Programme in diesem Lauf nicht einzeln geöffnet."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "ok",
+          "found": 93,
+          "kept": 46
+        },
+        {
+          "name": "Petzi (reggae, ska, dub, dancehall, sound system)",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "ok",
+          "found": 215,
+          "kept": 20
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "ok",
+          "found": 25,
+          "kept": 22
+        },
+        {
+          "name": "Eventfrog – Dancehall-Partys",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "status": "ok",
+          "found": 13,
+          "kept": 1
+        },
+        {
+          "name": "Royal Baden",
+          "url": "https://royalbaden.ch/events/pederstrians-samstag-goodbye",
+          "status": "ok",
+          "found": 2,
+          "kept": 2
+        },
+        {
+          "name": "Reeds Festival",
+          "url": "https://www.reeds-festival.ch/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "403"
+        },
+        {
+          "name": "Lakesplash",
+          "url": "https://lakesplash.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Plein-les-Watts",
+          "url": "https://www.pleinleswatts.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Afro-Pfingsten",
+          "url": "https://www.afro-pfingsten.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "watchlist",
+          "url": "",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert schweiz januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: concert reggae suisse romande janvier 2027",
+          "url": "",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: dub soundsystem schweiz februar 2027",
+          "url": "",
+          "status": "failed",
+          "found": 1,
+          "kept": 0,
+          "error": "Treffer alpesvaudoises.ch 403"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-30T06:09:40+01:00",
       "runner": "cloud",
       "ok": false,
@@ -31319,32 +31518,6 @@
           "kept": 0
         }
       ]
-    },
-    {
-      "skill": "scrape-shows",
-      "at": "2026-10-13T06:12:00+02:00",
-      "added": 0,
-      "updated": 0,
-      "removed": 0,
-      "total": 99,
-      "failed_sources": [
-        "https://skalender.net/ (ENOTFOUND)"
-      ],
-      "dropped": [],
-      "notes": [
-        "Kein Netzzugriff: WebFetch ENOTFOUND (skalender.net), curl CONNECT 403 vom Proxy; Environment braucht Network access = Full"
-      ],
-      "sources": [
-        {
-          "name": "Skalender",
-          "url": "https://skalender.net/",
-          "status": "failed",
-          "found": 0,
-          "kept": 0,
-          "error": "ENOTFOUND"
-        }
-      ],
-      "runner": "cloud"
     }
   ]
 }
