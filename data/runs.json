@@ -3,6 +3,401 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2026-12-31T06:22:05+01:00",
+      "runner": "cloud",
+      "ok": true,
+      "added": 0,
+      "updated": 0,
+      "removed": 0,
+      "total": 103,
+      "failed_sources": [],
+      "dropped": [
+        {
+          "title": "Dub Inc.",
+          "date": "2027-03-18",
+          "venue": "Bierhübeli",
+          "city": "Bern",
+          "url": "https://skalender.net/events/1874307605763457/",
+          "why": "Bleibt abgesagt (frühere Läufe, Bierhübeli «Abgesagt») – Bierhübeli-Programm nennt am 18.03.2027 heute eine andere Show; nur Skalender führt den Termin noch"
+        },
+        {
+          "title": "Marley's Ghost",
+          "date": "2027-03-18",
+          "venue": "Gaswerk Eventbar",
+          "city": "Seewen",
+          "url": "https://skalender.net/events/1885036219124316/",
+          "why": "Skalender-Doppeleintrag – Venue-Seite nennt nur 18.02.2027 (bereits erfasst), wie frühere Läufe"
+        },
+        {
+          "title": "Naomi Falcon & The Subs",
+          "date": "2027-02-20",
+          "venue": "Cafete",
+          "city": "Bern",
+          "url": "https://cafete.ch/",
+          "why": "«Reggae / Afro / Soul & Roots», akustischer Stilmix – Reggae nicht Hauptgenre, wie frühere Läufe (Neubad 19.02., Ramsei 21.02.)"
+        },
+        {
+          "title": "Fondue und Raggae Sunday (Naomi Falcon & The Sparrows)",
+          "date": "2027-02-21",
+          "venue": "HSR Arena",
+          "city": "Ramsei",
+          "url": "https://eventfrog.ch/de/p/konzerte/reggae-ska/fondue-und-raggae-sunday-ramsei-7537964505587787214.html",
+          "why": "Stilmix, Reggae nicht Hauptgenre – wie frühere Läufe"
+        },
+        {
+          "title": "Skalender Punk/Rock/Folk-Einträge (The Cat Empire 19./20.04., Bob's Not Dead, Ribel Punk Bash, Cloverhearts, Saint City Orchestra u. a.)",
+          "date": "2027-04-19",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://skalender.net/",
+          "why": "Ska/Reggae nicht prägend – wie frühere Läufe"
+        },
+        {
+          "title": "Petzi-Volltexttreffer ohne Reggae-Schwerpunkt (Malefi Soundsystem x Keep Hush 16.01., OBS'SESSION 13.02., DIE LEUTE + Alli Vibes 06.03., TKS2G 09.04., Honahlei, Chat-Noir-DJ-Nächte u. a.)",
+          "date": "2027-01-16",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://www.petzi.ch/en/search/?q=dancehall",
+          "why": "Kein Reggae/Dub/Ska als Hauptgenre – wie frühere Läufe"
+        },
+        {
+          "title": "Friday Bash / Shabba / Soli-Party (Eventfrog Dancehall-Partys)",
+          "date": "2027-01-01",
+          "venue": "diverse",
+          "city": "Zürich",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "why": "Gemischte Clubnächte (Afrobeats, Amapiano, Latin, Dancehall) – criteria.md, wie frühere Läufe"
+        },
+        {
+          "title": "HK – Le cœur au vent",
+          "date": "2027-05-12",
+          "venue": "Château Rouge",
+          "city": "Annemasse",
+          "url": "https://www.chateau-rouge.net/",
+          "why": "Chanson mit Reggae-Akzenten, nicht Reggae-Hauptgenre – wie frühere Läufe"
+        },
+        {
+          "title": "446 Session #2",
+          "date": "2027-01-16",
+          "venue": "Le Groove",
+          "city": "Genève",
+          "url": "https://legroove.ch/agenda/",
+          "why": "Hip-Hop/Cloud-Trap, nur Kategorie «Sound system» – wie frühere Läufe"
+        }
+      ],
+      "notes": [
+        "Keine Änderungen: Skalender, Petzi (5 Suchen), Eventfrog (2 Rubriken), 12 High-Venues, 20 Venues der Medium-Rotation (Sommercasino … Das Viertel; nächster Lauf startet bei Ebullition), 4 Festivals, Watchlist und 2 Websuchen brachten nur bereits erfasste oder früher aussortierte Shows.",
+        "Doppellauf: Ein anderer Trigger schrieb heute 06:09 einen Fehlerlauf (Proxy 403); dieser Lauf (06:18) hatte Netz und ersetzt ihn.",
+        "Weiterhin abgesagt: Dub Inc Bierhübeli 18.03.2027.",
+        "Festivals: Reeds-Line-up-Seite lädt heute, zeigt aber weiter das Line-up 2026 (17.–19.07.) – nicht übernommen; Lakesplash 9.+10.07.2027 ohne 2027-Bands; Plein-les-Watts ohne 2027-Programm; Afro-Pfingsten 12.–17.05.2027 ohne Line-up – keine Festival-Einträge geändert.",
+        "Watchlist (15): Santosh Aerthott, Sir Jean, Skarface, Soul Explicit, Soul Rebel Sound, Straight Sound, Unity Sound System, B.I.D Hi-Fi, Camaro Involtaire, Peek-A-Boo, Pow Pow Movement, Protoje, Queen Omega, Radio Rhum Reggae, Romain Virgo – keine neuen CH-/Nearby-Termine."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "ok",
+          "found": 94,
+          "kept": 45
+        },
+        {
+          "name": "Petzi (reggae, ska, dub, dancehall, sound system)",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "ok",
+          "found": 180,
+          "kept": 4
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "ok",
+          "found": 25,
+          "kept": 20
+        },
+        {
+          "name": "Eventfrog – Dancehall-Partys",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "status": "ok",
+          "found": 13,
+          "kept": 1
+        },
+        {
+          "name": "Bikini Test",
+          "url": "https://bikinitest.ch/programme",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Cafete",
+          "url": "https://cafete.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Club Vaudeville",
+          "url": "https://www.reservix.de/lindau/venue/club-vaudeville/v17685",
+          "status": "ok",
+          "found": 4,
+          "kept": 4
+        },
+        {
+          "name": "Galvanik",
+          "url": "https://galvanik-zug.ch/programm/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Krempel",
+          "url": "https://www.krempel.ch/events/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Kuppel",
+          "url": "https://www.kuppel-basel.ch/programm",
+          "status": "ok",
+          "found": 2,
+          "kept": 2
+        },
+        {
+          "name": "Le Groove",
+          "url": "https://legroove.ch/agenda/",
+          "status": "ok",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Ned",
+          "url": "https://ned.ch/calendier/",
+          "status": "ok",
+          "found": 5,
+          "kept": 5
+        },
+        {
+          "name": "OXIL",
+          "url": "https://oxil.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Plein-les-Watts Festival",
+          "url": "https://pleinleswatts.ch/festival-2026/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Poolbar Festival",
+          "url": "https://www.poolbar.at/programm",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Rümpeltum",
+          "url": "https://rumpeltum.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Sommercasino",
+          "url": "https://sommercasino.ch/Programm/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "TapTab Musikraum",
+          "url": "https://taptab.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Treppenhaus",
+          "url": "https://treppenhaus.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Volkshaus",
+          "url": "https://www.volkshaus.ch/veranstaltungen",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Werkstatt",
+          "url": "https://werkstattchur.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "X-TRA",
+          "url": "https://www.x-tra.ch/de/programm/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Z7",
+          "url": "https://z-7.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Albani",
+          "url": "https://www.albani.ch/",
+          "status": "ok",
+          "found": 2,
+          "kept": 2
+        },
+        {
+          "name": "Alte Kaserne",
+          "url": "https://altekaserne.ch/veranstaltungen",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Am Schluss",
+          "url": "https://www.amschluss.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Bad Bonn",
+          "url": "https://club.badbonn.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Bierhübeli",
+          "url": "https://bierhuebeli.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Bogen F",
+          "url": "https://www.bogenf.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Café Mokka",
+          "url": "https://mokka.ch/",
+          "status": "ok",
+          "found": 3,
+          "kept": 3
+        },
+        {
+          "name": "Camäleon",
+          "url": "https://camaleon.li/aktuelles/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Case à Chocs",
+          "url": "https://case-a-chocs.ch/programme/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Chessu / Coupole",
+          "url": "https://ajz.ch/de-ch/chessu/programm/",
+          "status": "ok",
+          "found": 2,
+          "kept": 2
+        },
+        {
+          "name": "Château Rouge",
+          "url": "https://www.chateau-rouge.net/spectacles-saison/",
+          "status": "ok",
+          "found": 3,
+          "kept": 2
+        },
+        {
+          "name": "Dachstock",
+          "url": "https://www.dachstock.ch/events",
+          "status": "ok",
+          "found": 2,
+          "kept": 1
+        },
+        {
+          "name": "Das Viertel",
+          "url": "https://www.dasviertel.ch/programmklub",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Reeds Festival",
+          "url": "https://www.reeds-festival.ch/line-up",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Lakesplash",
+          "url": "https://lakesplash.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Plein-les-Watts",
+          "url": "https://www.pleinleswatts.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Afro-Pfingsten",
+          "url": "https://www.afro-pfingsten.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "watchlist",
+          "url": "",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert schweiz januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 2,
+          "kept": 0
+        },
+        {
+          "name": "search: concert reggae suisse romande février 2027",
+          "url": "",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-31T06:09:45+01:00",
       "runner": "cloud",
       "ok": false,
@@ -31380,82 +31775,6 @@
       ],
       "notes": [
         "Handkorrektur (Review #50): zwei abgesagte Shows entfernt, die der Lauf vom 13.10. 21:51 via Skalender wieder aufgenommen hatte. Eine Absage auf der Venue- oder Ticketseite schlägt den Aggregator."
-      ]
-    },
-    {
-      "skill": "harvest-bands",
-      "at": "2026-10-13T22:12:39+02:00",
-      "runner": "cloud",
-      "added": 60,
-      "total": 232,
-      "failed_sources": [
-        "Summerjam artists-2024 page (empty response) – used de.wikipedia line-up instead",
-        "Lakesplash 2025 and 2024 line-ups (not on lakesplash.ch/history, web search found none)",
-        "Reggae Jam 2025 line-up (not on reggaejam.de or Wikipedia, web search found none)",
-        "Ruhr Reggae Summer 2025 and 2024 line-ups (site shows 2026 only, de.wikipedia has no line-ups)",
-        "Rototom Sunsplash /en/line-up/ (JavaScript only) – 2026 taken from the official announcement articles",
-        "Afro-Pfingsten programme 2025/2026 (only PDF newspapers) – Mad Professor from the news item only",
-        "No Logo Festival 2025 and 2024 line-ups (not tried beyond the 2026 programme page)",
-        "Wikipedia API rate-limited (HTTP 429) part of the time – genre sources fall back to reggaeville/press pages"
-      ],
-      "dropped": [
-        {
-          "title": "Afrob",
-          "why": "German hip-hop (criteria.md)"
-        },
-        {
-          "title": "Kumbia Boruka",
-          "why": "Cumbia without clear reggae focus (criteria.md)"
-        },
-        {
-          "title": "Dub FX",
-          "why": "Live-looping beatbox / dubstep / drum'n'bass, reggae not the main genre (in doubt: out)"
-        },
-        {
-          "title": "Mal Élevé",
-          "why": "Mainly rap/raggamuffin crossover, reggae not clearly the main genre (in doubt: out)"
-        },
-        {
-          "title": "Kybba",
-          "why": "Basshall / club producer with reggaeton and afro crossovers (in doubt: out)"
-        },
-        {
-          "title": "Bleu Soleil",
-          "why": "French electro-pop duo (criteria.md)"
-        },
-        {
-          "title": "Greeen",
-          "why": "German hip-hop (criteria.md)"
-        },
-        {
-          "title": "OG Keemo",
-          "why": "German hip-hop (criteria.md)"
-        },
-        {
-          "title": "Esaïa",
-          "why": "No reliable source on genre found"
-        },
-        {
-          "title": "Jô",
-          "why": "No reliable source on genre found"
-        },
-        {
-          "title": "Men of the Yeah!",
-          "why": "No reliable source on genre found"
-        },
-        {
-          "title": "THK",
-          "why": "No reliable source on genre found"
-        },
-        {
-          "title": "Leftside",
-          "why": "No reliable biography found (ambiguous name)"
-        }
-      ],
-      "notes": [
-        "Research budget of 60 reached; ~460 further line-up names not researched yet (mostly Rototom 2024/2025 side stages, batucadas, hip-hop and Latin acts) – the next run continues.",
-        "Existing artists matched on line-ups got their festivals appended (34 entries).",
-        "Chiemsee Reggae Summer had no 2024/2025 edition (paused 2018–2025)."
       ]
     }
   ]
