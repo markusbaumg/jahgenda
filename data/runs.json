@@ -3,6 +3,419 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2027-01-01T06:11:18+01:00",
+      "runner": "cloud",
+      "ok": true,
+      "added": 1,
+      "updated": 0,
+      "removed": 2,
+      "total": 102,
+      "failed_sources": [
+        "https://www.fri-son.ch/fr/programme (403, Bot-Prüfung)"
+      ],
+      "dropped": [
+        {
+          "title": "Reggae – Dancehall Silvester: K.O.S Crew Dancehall Mood / Silvester mit Forrest Children Soundsystem",
+          "date": "2026-12-31",
+          "venue": "Moods / Rümpeltum",
+          "city": "Zürich / St. Gallen",
+          "url": "https://rumpeltum.ch/",
+          "why": "Vorbei (31.12.2026) – aus der Liste entfernt"
+        },
+        {
+          "title": "Skalender Punk/Rock/Folk-Einträge (The Cat Empire 19./20.04., Giufà, Malaka Hostel & TrottaNova, The Whip #5, The Monofones, 30 Jahre Slop!, Ribel Punk Bash, Bob's Not Dead, Cloverhearts u. a.)",
+          "date": "2027-04-19",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://skalender.net/",
+          "why": "Ska/Reggae nicht prägend – wie frühere Läufe"
+        },
+        {
+          "title": "Marley's Ghost (Skalender 18.03.2027 Seewen)",
+          "date": "2027-03-18",
+          "venue": "Gaswerk Eventbar",
+          "city": "Seewen",
+          "url": "https://skalender.net/events/1885036219124316/",
+          "why": "Skalender-Doppeleintrag – Venue/Eventfrog nennen nur 18.02.2027 (bereits erfasst), wie frühere Läufe"
+        },
+        {
+          "title": "Fondue und Raggae Sunday / Naomi Falcon & The Sparrows (Neubad 19.02., Cafete 20.02.)",
+          "date": "2027-02-21",
+          "venue": "HSR Arena",
+          "city": "Ramsei",
+          "url": "https://cafete.ch/",
+          "why": "«Reggae / Afro / Soul & Roots», akustischer Stilmix – Reggae nicht Hauptgenre, wie frühere Läufe"
+        },
+        {
+          "title": "Petzi-Volltexttreffer ohne Reggae-Schwerpunkt (Malefi Soundsystem x Keep Hush 16.01., OBS'SESSION 13.02., DIE LEUTE + Alli Vibes 06.03., The Next Movement 19.02., 446 Session #2 Le Groove 16.01.)",
+          "date": "2027-01-16",
+          "venue": "diverse",
+          "city": "diverse",
+          "url": "https://www.petzi.ch/en/search/?q=dub",
+          "why": "Kein Reggae/Dub/Ska als Hauptgenre – wie frühere Läufe"
+        },
+        {
+          "title": "anomalie vol.03 w/ Noria, Lilt, Nidor, Redubtion",
+          "date": "2027-02-20",
+          "venue": "Ebullition",
+          "city": "Bulle",
+          "url": "https://www.ebull.ch/fr",
+          "why": "Techno/Dubstep-Clubnacht – wie frühere Läufe, im Zweifel draussen"
+        },
+        {
+          "title": "Friday Bash New Year's Day Dancehall (Barizzi) / Shabba (Kanzlei) / Riddim Room (Savage Live Club)",
+          "date": "2027-01-01",
+          "venue": "diverse",
+          "city": "Zürich / Vernier",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "why": "Gemischte Clubnächte (Afrobeats, Amapiano, Latin, Dancehall) – criteria.md, wie frühere Läufe"
+        },
+        {
+          "title": "Dub Inc",
+          "date": "2027-03-18",
+          "venue": "Bierhübeli",
+          "city": "Bern",
+          "url": "https://skalender.net/events/1874307605763457/",
+          "why": "Abgesagt (frühere Läufe) – nur Skalender führt ihn noch"
+        }
+      ],
+      "notes": [
+        "Neu (1): The Skatalites (JM), Ebullition Bulle, Fr 26.03.2027, Türöffnung 21:00 (Ebullition-Programm und Eventseite, Preis 29/33 CHF) – Included-Act, zusätzlich zu Kammgarn 25.03.",
+        "Entfernt (2): vergangene Silvester-Shows 31.12.2026 (Moods, Rümpeltum).",
+        "Doppellauf: Der Trigger des persönlichen Kontos schrieb heute 06:09 einen Fehlerlauf (Proxy 403, Network access nicht Full); dieser Lauf kam vom amaise-Trigger trig_01T3UeEu… (laut CLAUDE.md eigentlich pausiert), hatte Netz und ersetzt ihn.",
+        "Weiterhin abgesagt: Dub Inc Bierhübeli 18.03.2027. Mortimer Kammgarn 06.03.2027 (Nachholtermin) unverändert; Dubioza Kolektiv Kammgarn weiter «Ausverkauft».",
+        "Festivals: Reeds-Line-up-Seite zeigt weiter 2026 (17.–19.07.); Lakesplash 9.+10.07.2027 ohne 2027-Bands; Plein-les-Watts 19.–21.08.2027, Programm «début 2027»; Afro-Pfingsten 12.–17.05.2027 ohne Line-up; Poolbar 7.7.–15.8.2027 ohne Line-up – keine Festival-Einträge geändert.",
+        "Medium-Rotation (20): Ebullition … Kulturfabrik Wetzikon; nächster Lauf startet bei Kulturfestival St.Gallen. Kulturfabrik Kofmehl: Startseite ohne Inhalt geliefert (80 Zeichen, vermutlich JS) – als leer gezählt.",
+        "Watchlist (15): Roots Treatment, Samora, Samory I, Sara Lugo, Shenseea, Sika Rlion, Supersonic Sound, Mal Élevé, Silly Walks Discotheque, Skaboom, Spice, Sr. Wilson, Steel Alive, Steel Pulse, Stylo G – keine neuen CH-/Nearby-Termine (Steel Pulse Genf-Alhambra-Seite geneve.com: 404, alter Termin)."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "ok",
+          "found": 95,
+          "kept": 45
+        },
+        {
+          "name": "Petzi (reggae, ska, dub, dancehall, sound system)",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "ok",
+          "found": 200,
+          "kept": 20
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "ok",
+          "found": 25,
+          "kept": 21
+        },
+        {
+          "name": "Eventfrog – Dancehall-Partys",
+          "url": "https://eventfrog.ch/de/events/ch/dancehall-partys.html",
+          "status": "ok",
+          "found": 14,
+          "kept": 1
+        },
+        {
+          "name": "Bikini Test",
+          "url": "https://bikinitest.ch/programme",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Cafete",
+          "url": "https://cafete.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Club Vaudeville",
+          "url": "https://www.reservix.de/lindau/venue/club-vaudeville/v17685",
+          "status": "ok",
+          "found": 2,
+          "kept": 2
+        },
+        {
+          "name": "Galvanik",
+          "url": "https://galvanik-zug.ch/programm/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Krempel",
+          "url": "https://www.krempel.ch/events/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Kuppel",
+          "url": "https://www.kuppel-basel.ch/programm",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Le Groove",
+          "url": "https://legroove.ch/agenda/",
+          "status": "ok",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "Ned",
+          "url": "https://ned.ch/calendier/",
+          "status": "ok",
+          "found": 4,
+          "kept": 4
+        },
+        {
+          "name": "OXIL",
+          "url": "https://oxil.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Plein-les-Watts Festival",
+          "url": "https://pleinleswatts.ch/festival-2026/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Poolbar Festival",
+          "url": "https://www.poolbar.at/programm",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Rümpeltum",
+          "url": "https://rumpeltum.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Ebullition",
+          "url": "https://www.ebull.ch/fr",
+          "status": "ok",
+          "found": 3,
+          "kept": 2
+        },
+        {
+          "name": "Eisenwerk",
+          "url": "https://www.eisenwerk.ch/programm-bilder/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Fri-Son",
+          "url": "https://www.fri-son.ch/fr/programme",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "403 (Bot-Prüfung «Einen Moment bitte»), nach 1 Wiederholung"
+        },
+        {
+          "name": "Gare de Lion",
+          "url": "https://garedelion.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Gaswerk",
+          "url": "https://www.gaswerk.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Gaswerk Eventbar",
+          "url": "https://www.gaswerk-eventbar.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Grabenhalle",
+          "url": "https://www.grabenhalle.ch/programm/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Hirscheneck",
+          "url": "https://www.hirscheneck.ch/veranstaltungen",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Holästei",
+          "url": "https://www.holaestei.ch/events",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "ISC Club",
+          "url": "https://isc-club.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Jazzkantine",
+          "url": "https://www.jazzkantine.com/veranstaltungen",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "KAFF",
+          "url": "https://www.kaff.ch/events",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Kammgarn",
+          "url": "https://kammgarn.ch/",
+          "status": "ok",
+          "found": 3,
+          "kept": 3
+        },
+        {
+          "name": "Kaschemme",
+          "url": "https://www.kaschemme.ch/programm",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Kaserne",
+          "url": "https://kaserne-basel.ch/de",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "KiFF",
+          "url": "https://www.kiff.ch/programm",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Kraftfeld",
+          "url": "https://www.kraftfeld.ch/de/programm.html",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "KUFA",
+          "url": "https://kufa.ch/",
+          "status": "ok",
+          "found": 2,
+          "kept": 2
+        },
+        {
+          "name": "Kulturfabrik Kofmehl",
+          "url": "https://kofmehl.net/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Kulturfabrik Wetzikon",
+          "url": "https://kulti.ch/programm",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "Reeds Festival",
+          "url": "https://www.reeds-festival.ch/line-up",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Lakesplash",
+          "url": "https://lakesplash.ch/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Plein-les-Watts",
+          "url": "https://pleinleswatts.ch/festival-2027/",
+          "status": "ok",
+          "found": 1,
+          "kept": 1
+        },
+        {
+          "name": "Afro-Pfingsten",
+          "url": "https://www.afro-pfingsten.ch/",
+          "status": "empty",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "watchlist",
+          "url": "",
+          "status": "ok",
+          "found": 0,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert schweiz januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "search: concert reggae suisse romande février 2027",
+          "url": "",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "search: dub soundsystem schweiz januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "search: ska konzert schweiz februar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        },
+        {
+          "name": "search: reggae konzert konstanz OR lörrach OR freiburg januar 2027",
+          "url": "",
+          "status": "empty",
+          "found": 1,
+          "kept": 0
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2027-01-01T06:09:45+01:00",
       "runner": "cloud",
       "ok": false,
@@ -31768,29 +32181,6 @@
           "found": 3,
           "kept": 3
         }
-      ]
-    },
-    {
-      "skill": "scrape-shows",
-      "at": "2026-10-13T22:38:30+02:00",
-      "runner": "manual",
-      "added": 0,
-      "updated": 0,
-      "removed": 1,
-      "total": 99,
-      "failed_sources": [],
-      "dropped": [
-        {
-          "title": "Marley's Ghost – A Tribute to Bob Marley (2. Nacht)",
-          "date": "2027-02-20",
-          "venue": "Alte Kaserne Zürich",
-          "city": "Zürich",
-          "url": "https://eventfrog.ch/de/p/konzerte/reggae-ska/live-marley-s-ghost-a-tribute-to-bob-marley-zuerich-7513922214216915200.html",
-          "why": "Keine zweite Nacht: Eventfrog führt EIN Event (Fr. 19.02.2027 21:00 – Sa. 20.02. 23:59, Platzhalter-Ende); «2. Nacht» steht nirgends auf der Seite"
-        }
-      ],
-      "notes": [
-        "Handkorrektur (Review #50): erfundene «2. Nacht» von Marley's Ghost (Alte Kaserne Zürich, 20.02.2027) entfernt – ein Eventfrog-Zeitraum ist eine Show, nicht eine pro Nacht. Die Show vom 19.02. bleibt."
       ]
     }
   ]
