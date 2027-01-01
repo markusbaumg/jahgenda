@@ -312,3 +312,23 @@ Setting: **Search suggestions automatically: yes**
 - Bass Trooperz — dub, found via Noumatrouff
 - Full Dub — dub, found via Noumatrouff
 - Balik — reggae, found via Pont Rouge (Petzi)
+- Bushman — reggae, roots · Rototom 2026
+- The Itals — roots, reggae · Rototom 2026
+- Hollie Cook — reggae, roots, dub · Rototom 2026
+- Tony Matterhorn — dancehall, soundsystem · Rototom 2026
+- King Addies — soundsystem, dancehall · Rototom 2026
+- King Earthquake — dub, soundsystem, roots · Rototom 2026
+- Blackboard Jungle — soundsystem, dub · Rototom 2026
+- Higher Meditation — dub · Rototom 2026
+- Mo Ali — reggae, roots · Rototom 2026
+- Tarraco Reggae — reggae · Rototom 2026
+- Bamby — dancehall · Rototom 2026
+- Mistah Godeh — reggae, roots · Rototom 2026
+- Dahvid Slur — roots, reggae, dancehall · Summerjam 2027, Reggae Jam 2027
+- D'Yani — reggae, dancehall · Summerjam 2027
+- Mista Wicked — reggae · Chiemsee 2026
+- Unlimited Culture — reggae, dancehall · Chiemsee 2026
+- New York Ska-Jazz Ensemble — ska · Mighty Sounds 2026
+- Faintest Idea — ska-punk · Mighty Sounds 2027
+- Spicy Roots — ska · Mighty Sounds 2026
+- V3SKA — ska · Mighty Sounds 2025
