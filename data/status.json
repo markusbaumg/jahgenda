@@ -1,14 +1,11 @@
 {
-  "ok": true,
-  "skill": "scrape-shows",
-  "at": "2027-01-01T06:11:18+01:00",
+  "ok": false,
+  "skill": "harvest-bands",
+  "at": "2027-01-01T07:06:45+01:00",
   "runner": "cloud",
   "counts": {
-    "added": 1,
-    "updated": 0,
-    "removed": 2,
-    "total": 102
+    "added": 0,
+    "total": 432
   },
-  "failed_sources": 1,
-  "error": null
+  "error": "Network blocked: the session's proxy refuses every festival site and Wikipedia (HTTP 403 / host not allowed) – environment needs Network access = Full"
 }
