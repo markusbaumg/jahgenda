@@ -1,7 +1,7 @@
 {
-  "ok": true,
+  "ok": false,
   "skill": "scrape-shows",
-  "at": "2026-12-31T06:22:05+01:00",
+  "at": "2027-01-01T06:09:45+01:00",
   "runner": "cloud",
   "counts": {
     "added": 0,
@@ -9,6 +9,6 @@
     "removed": 0,
     "total": 103
   },
-  "failed_sources": 0,
-  "error": null
+  "failed_sources": 3,
+  "error": "Netzwerk gesperrt: Proxy verweigert alle Quellen (403, Host nicht erlaubt) – Umgebung braucht Network access = Full"
 }

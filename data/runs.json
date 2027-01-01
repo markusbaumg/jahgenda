@@ -3,6 +3,53 @@
   "runs": [
     {
       "skill": "scrape-shows",
+      "at": "2027-01-01T06:09:45+01:00",
+      "runner": "cloud",
+      "ok": false,
+      "error": "Netzwerk gesperrt: Proxy verweigert alle Quellen (403, Host nicht erlaubt) – Umgebung braucht Network access = Full",
+      "added": 0,
+      "updated": 0,
+      "removed": 0,
+      "total": 103,
+      "failed_sources": [
+        "https://skalender.net/ (Proxy 403)",
+        "https://www.petzi.ch/en/search/?q=reggae (Proxy 403)",
+        "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html (Proxy 403)"
+      ],
+      "dropped": [],
+      "notes": [
+        "Netzwerk gesperrt: Proxy verweigert alle Quellen (403, Host nicht erlaubt) – Umgebung braucht Network access = Full",
+        "Daten unverändert; die Seite zeigt weiter den Stand vom letzten guten Lauf."
+      ],
+      "sources": [
+        {
+          "name": "Skalender",
+          "url": "https://skalender.net/",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403"
+        },
+        {
+          "name": "Petzi",
+          "url": "https://www.petzi.ch/en/search/?q=reggae",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403"
+        },
+        {
+          "name": "Eventfrog – Reggae & Ska",
+          "url": "https://eventfrog.ch/de/events/ch/reggae-ska-konzerte.html",
+          "status": "failed",
+          "found": 0,
+          "kept": 0,
+          "error": "Proxy 403"
+        }
+      ]
+    },
+    {
+      "skill": "scrape-shows",
       "at": "2026-12-31T06:22:05+01:00",
       "runner": "cloud",
       "ok": true,
@@ -31744,37 +31791,6 @@
       ],
       "notes": [
         "Handkorrektur (Review #50): erfundene «2. Nacht» von Marley's Ghost (Alte Kaserne Zürich, 20.02.2027) entfernt – ein Eventfrog-Zeitraum ist eine Show, nicht eine pro Nacht. Die Show vom 19.02. bleibt."
-      ]
-    },
-    {
-      "skill": "scrape-shows",
-      "at": "2026-10-13T22:37:39+02:00",
-      "runner": "manual",
-      "added": 0,
-      "updated": 0,
-      "removed": 2,
-      "total": 100,
-      "failed_sources": [],
-      "dropped": [
-        {
-          "title": "Kabaka Pyramid",
-          "date": "2026-10-23",
-          "venue": "L'Usine",
-          "city": "Genève",
-          "url": "https://www.petzi.ch/en/events/61728-kalvingrad-usine-kabaka-pyramid/",
-          "why": "Abgesagt: Petzi (der Ticket-Link der Show) meldet «This event is cancelled»; Skalender führt den Termin noch ohne Hinweis"
-        },
-        {
-          "title": "Dub Inc",
-          "date": "2027-03-18",
-          "venue": "Bierhübeli",
-          "city": "Bern",
-          "url": "https://bierhuebeli.ch/event/dub-inc-reggae-hip-hop-in-bern/",
-          "why": "Abgesagt: bierhuebeli.ch «Konzert von Dub Inc am 18. März 2027 abgesagt»; Skalender führt den Termin noch"
-        }
-      ],
-      "notes": [
-        "Handkorrektur (Review #50): zwei abgesagte Shows entfernt, die der Lauf vom 13.10. 21:51 via Skalender wieder aufgenommen hatte. Eine Absage auf der Venue- oder Ticketseite schlägt den Aggregator."
       ]
     }
   ]
