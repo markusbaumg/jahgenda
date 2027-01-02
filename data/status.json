@@ -1,11 +1,14 @@
 {
-  "ok": true,
-  "skill": "harvest-bands",
-  "at": "2027-01-01T07:11:12+01:00",
+  "ok": false,
+  "skill": "scrape-shows",
+  "at": "2027-01-02T06:09:45+01:00",
   "runner": "cloud",
   "counts": {
-    "added": 20,
-    "total": 452
+    "added": 0,
+    "updated": 0,
+    "removed": 0,
+    "total": 102
   },
-  "error": null
+  "failed_sources": 3,
+  "error": "Netzwerk blockiert: Proxy verweigert alle Quellen (skalender.net, petzi.ch, eventfrog.ch: HTTP 403 host not allowed) – Environment braucht Network access = Full"
 }
